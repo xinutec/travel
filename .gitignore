@@ -1,0 +1,6 @@
+/target
+.env
+/.dev
+/.direnv/
+/test-results/
+node_modules/
