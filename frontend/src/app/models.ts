@@ -1,0 +1,14 @@
+// Wire types shared with the Rust backend.
+//
+// GENERATED from the Rust types by ts-rs (scripts/gen-types.sh → ./generated/)
+// so they can't drift — do not hand-edit ./generated. The gate regenerates and
+// fails if the committed output is stale.
+export type { GmailStatus } from './generated/GmailStatus';
+export type { Kind } from './generated/Kind';
+export type { Leg } from './generated/Leg';
+export type { Me } from './generated/Me';
+export type { Place } from './generated/Place';
+export type { SyncState } from './generated/SyncState';
+export type { TelemetryEvent } from './generated/TelemetryEvent';
+export type { Unread } from './generated/Unread';
+export type { When } from './generated/When';

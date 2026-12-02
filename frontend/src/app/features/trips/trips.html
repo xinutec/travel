@@ -1,0 +1,85 @@
+<section>
+  <h2>Trips</h2>
+
+  @if (unlinked()) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <p>This server reads no Gmail for you, so there is nothing to show.</p>
+        <a mat-stroked-button routerLink="/settings">Settings</a>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (legs.isLoading() && !legs.value().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (legs.error()) {
+    <p class="hint error">Could not load your trips.</p>
+    <button mat-stroked-button (click)="legs.reload()">Retry</button>
+  }
+
+  @if (!legs.isLoading() && !legs.error() && !upcoming().length) {
+    <p class="hint">Nothing booked ahead.</p>
+  }
+
+  <ng-template #day let-day>
+    <h3 class="day">{{ day.label }}</h3>
+    @for (leg of day.legs; track $index) {
+      <mat-card appearance="outlined" class="leg">
+        <mat-card-content>
+          <div class="head">
+            <mat-icon aria-hidden="true">{{ icon(leg.kind) }}</mat-icon>
+            <span class="name">{{ leg.name ?? leg.provider ?? leg.kind }}</span>
+            @if (leg.reference) {
+              <span class="ref tnum" title="Booking reference">{{ leg.reference }}</span>
+            }
+          </div>
+          @if (leg.from || leg.to) {
+            <div class="route">
+              @if (leg.from) {
+                <div class="stop">
+                  <span class="time tnum">{{ clockOf(leg.starts) }}</span>
+                  <span class="place">{{ leg.from.name }}</span>
+                </div>
+              }
+              @if (leg.to) {
+                <div class="stop">
+                  <span class="time tnum">{{ clockOf(leg.ends) }}</span>
+                  <span class="place">{{ leg.to.name }}</span>
+                </div>
+              }
+            </div>
+          }
+          @if (leg.seat || leg.ticket || (leg.provider && leg.name)) {
+            <p class="details">
+              @if (leg.seat) {
+                <span>{{ leg.seat }}</span>
+              }
+              @if (leg.ticket) {
+                <span>{{ leg.ticket }}</span>
+              }
+              @if (leg.provider && leg.name) {
+                <span>{{ leg.provider }}</span>
+              }
+            </p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </ng-template>
+
+  @for (d of upcoming(); track d.key) {
+    <ng-container *ngTemplateOutlet="day; context: { $implicit: d }" />
+  }
+
+  @if (past().length) {
+    <button mat-button class="past-toggle" (click)="showPast.set(!showPast())">
+      {{ showPast() ? 'Hide past trips' : 'Show past trips' }}
+    </button>
+    @if (showPast()) {
+      @for (d of past(); track d.key) {
+        <ng-container *ngTemplateOutlet="day; context: { $implicit: d }" />
+      }
+    }
+  }
+</section>

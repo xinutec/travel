@@ -1,0 +1,15 @@
+//! travel's backend library: the owner's booking mail read from Gmail, what
+//! kitinerary finds in it, and the itinerary built from that. The binary
+//! (`src/main.rs`) is a thin wrapper; tests live in `tests/`.
+
+pub mod config;
+pub mod db;
+pub mod error;
+pub mod extract;
+pub mod gmail;
+pub mod itinerary;
+pub mod nextcloud;
+pub mod pending_login;
+pub mod routes;
+pub mod session;
+pub mod state;

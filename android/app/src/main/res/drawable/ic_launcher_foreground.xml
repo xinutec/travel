@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A suitcase: a handle above a rounded body with two straps cut through
+         it. Solid white, because this same drawable is the <monochrome> layer
+         for themed icons; the straps are holes (evenOdd), not a second colour.
+
+         Drawn on a 64 grid and scaled by 72/64 = 1.125 into the adaptive-icon
+         safe zone. The ink spans x 14..50, y 12..52, so its centre (32, 32)
+         lands on 54,54 at 54 - 1.125 * 32 = 18. -->
+    <group
+        android:scaleX="1.125"
+        android:scaleY="1.125"
+        android:translateX="18"
+        android:translateY="18">
+        <!-- The handle: a frame over the body's top edge. -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M24,14 a2,2 0 0 1 2,-2 h12 a2,2 0 0 1 2,2 v8 h-4 v-6 h-8 v6 h-4 Z" />
+        <!-- The body, with the two straps cut out of it. -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M18,22 h28 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 Z M22,26 h3 v22 h-3 Z M39,26 h3 v22 h-3 Z" />
+    </group>
+</vector>

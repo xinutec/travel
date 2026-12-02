@@ -1,0 +1,168 @@
+import { test, type Page } from '@playwright/test';
+import {
+  expectCleanLayout,
+  expectRecoversFromMissingBundle,
+  expectViewportIsPhone,
+} from '@xinutec/ui-harness';
+import { routesFrom, screens } from '@xinutec/ui-harness/routes';
+
+import type { GmailStatus, Leg, Unread, When } from '../src/app/models';
+
+/**
+ * Phone-width layout checks for travel (412px). Every screen: no text
+ * collisions, nothing spilling past the viewport. The backend is mocked with
+ * busy fixtures — long station names, a train name written as one unbreakable
+ * token, a fare name that runs on — so each screen renders at its fullest.
+ * Everything here is invented.
+ */
+
+const LONG_STATION = 'Saint-Germain-en-Laye Grande Ceinture (Gare routière, quai 4)';
+const UNBROKEN = 'ICExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
+
+const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
+
+const leg = (p: Partial<Leg>): Leg => ({
+  kind: 'train',
+  reference: 'TESTAA',
+  provider: null,
+  name: null,
+  from: null,
+  to: null,
+  starts: w({}),
+  ends: w({}),
+  seat: null,
+  ticket: null,
+  messages: [1],
+  ...p,
+});
+
+// Far ahead, so they are "upcoming" whatever day the suite runs.
+const LEGS: Leg[] = [
+  leg({
+    name: 'TGV INOUI 9999',
+    from: { name: 'Paris Gare de l’Est', country: 'FR' },
+    to: { name: LONG_STATION, country: 'FR' },
+    starts: w({ local: '2099-03-07T15:55', zone: 'America/Argentina/ComodRivadavia' }),
+    ends: w({ local: '2099-03-07T18:34', zone: 'Europe/Berlin' }),
+    seat: 'Coach 12, seat 248',
+    ticket: 'Flex Première Échange et Remboursement Sans Frais Jusqu’au Départ',
+    provider: 'SNCF Voyageurs',
+  }),
+  leg({
+    name: UNBROKEN,
+    reference: '000000000001',
+    from: { name: 'Karlsruhe Hbf', country: 'DE' },
+    to: { name: 'Paris Est', country: 'FR' },
+    starts: w({ local: '2099-03-10T12:08', utc: '2099-03-10T11:08:00Z' }),
+    ends: w({ utc: '2099-03-10T13:51:00Z' }),
+    seat: 'Coach 28, seat 21',
+  }),
+  leg({
+    kind: 'lodging',
+    name: 'Hotel ' + LONG_STATION,
+    reference: null,
+    to: { name: LONG_STATION, country: 'DE' },
+    starts: w({ local: '2099-03-07' }),
+    ends: w({ local: '2099-03-10' }),
+  }),
+  leg({
+    name: 'Eurostar 9000',
+    from: { name: 'London St Pancras', country: 'GB' },
+    to: { name: 'Paris Gare du Nord', country: 'FR' },
+    starts: w({ local: '2000-01-01T08:01', zone: 'Europe/London' }),
+    ends: w({ local: '2000-01-01T11:20', zone: 'Europe/Paris' }),
+  }),
+];
+
+const STATUS = {
+  linked: true,
+  last_sync_at: '2026-11-26T14:00:00Z',
+  last_error: null,
+  messages: 12_345,
+  syncing: null,
+} satisfies GmailStatus;
+
+const UNREAD: Unread[] = [
+  {
+    id: 1,
+    gmail_id: '18c0ffee',
+    received_at: '2026-11-26T14:00:00Z',
+    sender: 'Example Rail <no-reply-very-long-address-for-testing@notifications.rail.example>',
+    subject: 'Your journey ' + UNBROKEN + ' has a new platform and a reminder to bring your ID',
+    error: null,
+  },
+  {
+    id: 2,
+    gmail_id: '18c0ffef',
+    received_at: '2026-11-25T09:00:00Z',
+    sender: 'Example Air <a@air.example>',
+    subject: 'Boarding pass',
+    error: 'the extractor exited exit status: 1: ' + UNBROKEN,
+  },
+];
+
+async function mockApi(page: Page, status: GmailStatus = STATUS): Promise<void> {
+  await page.route('**/api/gmail', (r) => r.fulfill({ json: status }));
+  await page.route('**/api/itinerary', (r) => r.fulfill({ json: LEGS }));
+  await page.route('**/api/unread', (r) => r.fulfill({ json: UNREAD }));
+}
+
+/** Every screen in the route table (`routes.json`), not only those a test opens. */
+for (const { route, url } of screens(routesFrom('e2e/routes.json'), {})) {
+  test(`${route} lays out cleanly @ phone width`, async ({ page }, testInfo) => {
+    await mockApi(page);
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    await expectCleanLayout(page, testInfo);
+  });
+}
+
+test('the suite really runs at phone geometry', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await expectViewportIsPhone(page);
+});
+
+// A service worker can serve an index naming a bundle a later deploy removed, and
+// the app's own update handling is inside that bundle. The recovery is inline in
+// `src/index.html`; this is the check that it is there and works.
+test('a bundle a deploy removed reloads into the app, not a blank screen', async ({ page }) => {
+  await mockApi(page);
+  await expectRecoversFromMissingBundle(page, '/', 'text=TGV INOUI 9999');
+});
+
+test('trips — long names, a zone city, a stay and a past trip fit @ phone width', async ({
+  page,
+}, testInfo) => {
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('ComodRivadavia time').waitFor();
+  await page.getByRole('button', { name: 'Show past trips' }).click();
+  await page.getByText('Eurostar 9000').waitFor();
+  await expectCleanLayout(page, testInfo);
+});
+
+test('not understood — long subjects and a failed read fit @ phone width', async ({
+  page,
+}, testInfo) => {
+  await mockApi(page);
+  await page.goto('/unread');
+  await page.getByText('Boarding pass').waitFor();
+  await expectCleanLayout(page, testInfo);
+});
+
+test('settings — a read in progress lays out cleanly @ phone width', async ({
+  page,
+}, testInfo) => {
+  await mockApi(page, { ...STATUS, syncing: { done: 123, total: 618 } });
+  await page.goto('/settings');
+  await page.getByText('123 of 618').waitFor();
+  await expectCleanLayout(page, testInfo);
+});
+
+test('settings — not linked says so @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page, { ...STATUS, linked: false, last_sync_at: null, messages: 0 });
+  await page.goto('/settings');
+  await page.getByText('reads no Gmail for you').waitFor();
+  await expectCleanLayout(page, testInfo);
+});

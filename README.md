@@ -5,7 +5,7 @@ flights, hotels, events, appointments.
 Reads them from Gmail, extracts them with KDE's kitinerary, keeps the tickets
 offline on the phone, and writes each leg to the calendar.
 
-Design: [`docs/design/overview.md`](docs/design/overview.md). Nothing is built yet.
+Design: [`docs/design/overview.md`](docs/design/overview.md).
 
 ## Link Gmail
 
@@ -14,3 +14,21 @@ Design: [`docs/design/overview.md`](docs/design/overview.md). Nothing is built y
 client is "Xinutec Travel" in the same Google Cloud project as health's, which
 is published to Production so the token does not expire after 7 days. Neither
 the client secret nor the token goes in this repository.
+
+## Develop
+
+Built like music and life: Rust (axum) + Angular 22 + MariaDB, one image
+`xinutec/travel:latest`.
+
+```sh
+nix develop
+./scripts/dev-db.sh             # MariaDB on 127.0.0.1:3307
+cp .env.example .env            # then fill it in
+cargo run
+cd frontend && pnpm install && pnpm start
+```
+
+kitinerary-extractor is Linux only, so on a Mac nothing is extracted; the DB
+tests use `tests/fixtures/stub-extractor.sh` in its place.
+
+`scripts/setup-hooks.sh` activates the commit gate (`gate.dhall`).

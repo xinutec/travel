@@ -1,0 +1,32 @@
+<section>
+  <h2>Not understood</h2>
+  <p class="hint">Booking mail in which no reservation was found.</p>
+
+  @if (messages.isLoading() && !messages.value().length) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (messages.error()) {
+    <p class="hint error">Could not load the list.</p>
+    <button mat-stroked-button (click)="messages.reload()">Retry</button>
+  }
+  @if (!messages.isLoading() && !messages.error() && !messages.value().length) {
+    <p class="hint">Everything read so far was understood.</p>
+  }
+
+  <ul class="messages">
+    @for (m of messages.value(); track m.id) {
+      <li>
+        <a class="subject" [href]="gmail(m.gmail_id)" target="_blank" rel="noopener">
+          {{ m.subject || '(no subject)' }}
+        </a>
+        <span class="meta">
+          <span class="sender">{{ m.sender }}</span>
+          <span class="tnum">{{ received(m.received_at) }}</span>
+        </span>
+        @if (m.error) {
+          <span class="error">Reading failed: {{ m.error }}</span>
+        }
+      </li>
+    }
+  </ul>
+</section>

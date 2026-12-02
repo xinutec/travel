@@ -1,0 +1,31 @@
+{
+  "ceilings": {
+    "acts": 0,
+    "bootstrap": 0,
+    "by_design": 0,
+    "observer_checks": 0,
+    "observes": 0
+  },
+  "subjects": [
+    {
+      "class": "OutOfScope",
+      "path": "scripts/dev-db.sh",
+      "why": ""
+    },
+    {
+      "class": "OutOfScope",
+      "path": "scripts/gen-types.sh",
+      "why": ""
+    },
+    {
+      "class": "OutOfScope",
+      "path": "scripts/google-auth.py",
+      "why": "a person runs it once to link Gmail; it writes a token file and changes nothing else"
+    },
+    {
+      "class": "OutOfScope",
+      "path": "scripts/setup-hooks.sh",
+      "why": ""
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+// Angular Material 3 theme. Red tells travel apart from life and home (green),
+// health (violet), recall (azure), fleetwatch (orange), thoth (cyan) and music
+// (rose).
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$red-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  // The charts' colours, separate from the theme: one blue for every mark, and
+  // a five-step blue ramp for the clock. Both stepped for each scheme and
+  // checked with the dataviz palette validator (--ordinal) against the
+  // surface: monotone, every neighbour apart, the faintest step >= 2:1.
+  --chart-mark: light-dark(#2a78d6, #5598e7);
+  --chart-mark-hover: light-dark(#1c5cab, #86b6ef);
+  --heat-1: light-dark(#86b6ef, #184f95);
+  --heat-2: light-dark(#5598e7, #256abf);
+  --heat-3: light-dark(#2a78d6, #3987e5);
+  --heat-4: light-dark(#1c5cab, #6da7ec);
+  --heat-5: light-dark(#0d366b, #b7d3f6);
+}
+
+// The universal border-box reset every fleet app ships (life/home/health/
+// messages). Without it `width: 100%` + horizontal padding = wider than the
+// viewport — .content's 2×0.75rem padding made every page 24px too wide and
+// horizontally scrollable on the phone.
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+h2 {
+  font: var(--mat-sys-title-large);
+  margin: 0.5rem 0 0.75rem;
+}
+h3 {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 0.4rem;
+}
+
+// Numbers that should align in columns (counts, dates).
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* An icon has exactly one correct size, so it must never absorb flex shrink.
+ * Material ships `mat-icon` with `overflow: hidden`, which costs a flex/grid item
+ * its `min-width: auto` floor — the floor becomes 0, and a squeezed icon is then
+ * CLIPPED rather than scaled, showing a fragment of a glyph. Said once here
+ * rather than per component: it is unconditionally correct, so repeating it in
+ * every stylesheet that happens to flex an icon is noise that also rots
+ * (DL-ANGULAR-ICON-SHRINK). */
+mat-icon {
+  flex-shrink: 0;
+}
+
+// A hint or an error line under a heading.
+.hint {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+
+  &.error {
+    color: var(--mat-sys-error);
+  }
+}

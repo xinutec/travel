@@ -1,0 +1,54 @@
+<section>
+  <h2>Settings</h2>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Gmail</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (status.isLoading() && !status.hasValue()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+      @if (status.error()) {
+        <p class="hint error">Could not load the Gmail link.</p>
+        <button mat-stroked-button (click)="status.reload()">Retry</button>
+      }
+
+      @if (status.hasValue()) {
+        @let s = status.value();
+        @if (!s.linked) {
+          <p class="hint">This server reads no Gmail for you.</p>
+        } @else {
+          <p>Booking mail is read every 15 minutes, read-only.</p>
+          <dl class="facts">
+            <dt>Messages kept</dt>
+            <dd class="tnum">{{ s.messages | number }}</dd>
+            @if (s.last_sync_at) {
+              <dt>Last read</dt>
+              <dd class="tnum">{{ stamp(s.last_sync_at) }}</dd>
+            }
+          </dl>
+
+          @if (syncing()) {
+            <p class="hint tnum">{{ progressText() }}</p>
+            <mat-progress-bar
+              [mode]="percent() === null ? 'indeterminate' : 'determinate'"
+              [value]="percent() ?? 0"
+            />
+          } @else {
+            @if (s.last_error) {
+              <p class="hint error">The last read failed: {{ s.last_error }}</p>
+            }
+            <button mat-stroked-button (click)="syncNow()" [disabled]="busy()">Read new mail</button>
+          }
+        }
+      }
+
+      @if (problem(); as p) {
+        <p class="hint error">{{ p }}</p>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <p class="hint build tnum">Build {{ build.sha }}</p>
+</section>

@@ -1,0 +1,37 @@
+# pnpm runs a dependency's install script only if it is listed here; npm runs
+# them all silently. Keeping that default means the list stays as short as the
+# build needs — the first four fetch or compile a platform binary and do not
+# work without one.
+#
+# @xinutec/ui-harness ships TypeScript and builds itself in `prepare`, so pnpm
+# must be allowed to run it. (@xinutec/ui-scaffold, from the same repo, ships its
+# build and needs no entry.) The key is the resolved codeload URL rather than
+# the package name, because pnpm keys a git dependency by its full spec — so
+# this line has to move whenever the harness commit does.
+#
+# A local install will NOT tell you this entry is missing. The machine-wide
+# store already holds the built harness from a sibling repo, so nothing needs
+# running and the install passes; CI, with a cold store, fails on
+# ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED. Test a change to this file with
+# `pnpm install --store-dir <empty dir>`, never a plain install.
+allowBuilds:
+  "@parcel/watcher": true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+  "@xinutec/ui-harness@https://codeload.github.com/xinutec/ui-harness/tar.gz/fafd65b564fb7d9473bfa652cc34483cee8b8030": true
+
+# Carried across from package.json's npm-format `overrides`, which pnpm does not
+# read. Here and nowhere else: two lists of one constraint drift.
+overrides:
+  ws: ^8.21.0
+  "@babel/core": ^7.29.6
+  esbuild: ^0.28.2
+  # One vite for the workspace: @angular/build pins its own exact vite and vitest
+  # resolves another, so without this the lock carries both.
+  vite: ~8.3.8
+
+# The catalog names only versions a day old (dev-lint tables/deps.dhall);
+# strict, so a younger install fails instead of writing itself an exclusion.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true

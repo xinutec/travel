@@ -1,0 +1,349 @@
+//! The itinerary, built at read time from what kitinerary found in each stored
+//! message (docs/design/overview.md §4).
+//!
+//! ⚠ **A time is shown as the document wrote it, never given an invented
+//! zone.** kitinerary returns three shapes: an object with an offset and an
+//! IANA zone, a UTC instant (`…Z`), and a wall time with no zone at all. A wall
+//! time stays a wall time; a UTC instant with no zone is shown as UTC.
+//!
+//! ⚠ **One leg often arrives twice** — Trainline's email carries the same ICE
+//! as a calendar entry (UTC, no seat) and as a PDF ticket (wall time, seat).
+//! [`merge`] folds legs with the same kind and reference whose dates agree and
+//! whose train or flight numbers do not contradict. Two legs of ONE booking on
+//! ONE day where one lacks a number would also fold; that is the known limit.
+
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use serde::Serialize;
+use serde_json::Value;
+use ts_rs::TS;
+
+/// What sort of reservation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Kind {
+    Train,
+    Bus,
+    Flight,
+    Lodging,
+    Event,
+    Other,
+}
+
+/// A moment as the document gave it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct When {
+    /// Wall time where it happens, `YYYY-MM-DDTHH:MM` (or a date alone).
+    pub local: Option<String>,
+    /// The IANA zone of `local`, when the document named one.
+    pub zone: Option<String>,
+    /// The instant, when the document fixed one.
+    #[ts(type = "string | null")]
+    pub utc: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct Place {
+    pub name: String,
+    pub country: Option<String>,
+}
+
+/// One leg, stay or event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct Leg {
+    pub kind: Kind,
+    /// The booking reference.
+    pub reference: Option<String>,
+    /// Who runs it: "DB AG", an airline, the hotel.
+    pub provider: Option<String>,
+    /// Train or flight number ("ICE 9590", "LH 123"), or the stay's or event's name.
+    pub name: Option<String>,
+    pub from: Option<Place>,
+    pub to: Option<Place>,
+    pub starts: When,
+    pub ends: When,
+    /// "Coach 12, seat 248".
+    pub seat: Option<String>,
+    /// The fare or ticket name ("Super Sparpreis Europa").
+    pub ticket: Option<String>,
+    /// The stored messages it was read from.
+    #[ts(type = "Array<number>")]
+    pub messages: Vec<u64>,
+}
+
+fn text(v: &Value, key: &str) -> Option<String> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+fn number(v: &Value, key: &str) -> Option<String> {
+    match v.get(key)? {
+        Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+/// kitinerary's time value, in any of its three shapes.
+pub fn when(v: Option<&Value>) -> When {
+    let Some(v) = v else {
+        return When::default();
+    };
+    let (raw, zone) = match v {
+        Value::String(s) => (s.trim().to_string(), None),
+        Value::Object(_) => match text(v, "@value") {
+            Some(s) => (s, text(v, "timezone")),
+            None => return When::default(),
+        },
+        _ => return When::default(),
+    };
+    if let Ok(dt) = DateTime::parse_from_rfc3339(&raw) {
+        let utc = dt.with_timezone(&Utc);
+        // An offset of its own is the wall time; a bare `Z` says nothing about
+        // where the train is.
+        let local = if raw.ends_with('Z') && zone.is_none() {
+            None
+        } else {
+            Some(dt.naive_local().format("%Y-%m-%dT%H:%M").to_string())
+        };
+        return When {
+            local,
+            zone,
+            utc: Some(utc),
+        };
+    }
+    if let Ok(dt) = NaiveDateTime::parse_from_str(&raw, "%Y-%m-%dT%H:%M:%S") {
+        return When {
+            local: Some(dt.format("%Y-%m-%dT%H:%M").to_string()),
+            zone,
+            utc: None,
+        };
+    }
+    if let Ok(d) = NaiveDate::parse_from_str(&raw, "%Y-%m-%d") {
+        return When {
+            local: Some(d.format("%Y-%m-%d").to_string()),
+            zone,
+            utc: None,
+        };
+    }
+    When::default()
+}
+
+fn place(v: Option<&Value>) -> Option<Place> {
+    let v = v?;
+    let name = text(v, "name").or_else(|| text(v, "iataCode"))?;
+    let country = v.get("address").and_then(|a| text(a, "addressCountry"));
+    Some(Place { name, country })
+}
+
+fn seat(ticket: Option<&Value>) -> Option<String> {
+    let s = ticket?.get("ticketedSeat")?;
+    let section = text(s, "seatSection");
+    let number = text(s, "seatNumber");
+    match (section, number) {
+        (Some(c), Some(n)) => Some(format!("Coach {c}, seat {n}")),
+        (None, Some(n)) => Some(format!("Seat {n}")),
+        (Some(c), None) => Some(format!("Coach {c}")),
+        (None, None) => None,
+    }
+}
+
+/// One JSON-LD reservation as a leg; `None` for what is not a reservation.
+pub fn leg(r: &Value, message: u64) -> Option<Leg> {
+    let ty = r.get("@type")?.as_str()?;
+    let f = r.get("reservationFor").unwrap_or(&Value::Null);
+    let ticket = r.get("reservedTicket");
+    let mut leg = Leg {
+        kind: Kind::Other,
+        reference: text(r, "reservationNumber"),
+        provider: f
+            .get("provider")
+            .or_else(|| f.get("airline"))
+            .and_then(|p| text(p, "name")),
+        name: None,
+        from: None,
+        to: None,
+        starts: When::default(),
+        ends: When::default(),
+        seat: seat(ticket),
+        ticket: ticket.and_then(|t| text(t, "name")),
+        messages: vec![message],
+    };
+    match ty {
+        "TrainReservation" | "BusReservation" => {
+            leg.kind = if ty == "TrainReservation" {
+                Kind::Train
+            } else {
+                Kind::Bus
+            };
+            leg.name = text(f, "trainNumber")
+                .or_else(|| text(f, "busNumber"))
+                .or_else(|| text(f, "trainName"))
+                .or_else(|| text(f, "busName"));
+            leg.from = place(
+                f.get("departureStation")
+                    .or_else(|| f.get("departureBusStop")),
+            );
+            leg.to = place(f.get("arrivalStation").or_else(|| f.get("arrivalBusStop")));
+            leg.starts = when(f.get("departureTime"));
+            leg.ends = when(f.get("arrivalTime"));
+        }
+        "FlightReservation" => {
+            leg.kind = Kind::Flight;
+            let airline = f.get("airline").and_then(|a| text(a, "iataCode"));
+            leg.name = match (airline, number(f, "flightNumber")) {
+                (Some(a), Some(n)) => Some(format!("{a} {n}")),
+                (None, Some(n)) => Some(n),
+                _ => None,
+            };
+            leg.from = place(f.get("departureAirport"));
+            leg.to = place(f.get("arrivalAirport"));
+            leg.starts = when(f.get("departureTime"));
+            leg.ends = when(f.get("arrivalTime"));
+        }
+        "LodgingReservation" => {
+            leg.kind = Kind::Lodging;
+            leg.name = text(f, "name");
+            leg.to = place(Some(f));
+            leg.starts = when(r.get("checkinTime"));
+            leg.ends = when(r.get("checkoutTime"));
+        }
+        "EventReservation" | "FoodEstablishmentReservation" => {
+            leg.kind = Kind::Event;
+            leg.name = text(f, "name");
+            leg.to = place(f.get("location")).or_else(|| place(Some(f)));
+            leg.starts = when(f.get("startDate").or_else(|| r.get("startTime")));
+            leg.ends = when(f.get("endDate").or_else(|| r.get("endTime")));
+        }
+        t if t.ends_with("Reservation") => {
+            leg.name = text(f, "name");
+            leg.starts = when(r.get("startTime").or_else(|| f.get("startDate")));
+            leg.ends = when(r.get("endTime").or_else(|| f.get("endDate")));
+        }
+        _ => return None,
+    }
+    Some(leg)
+}
+
+/// Every leg in one message's extraction. A stored result is checked to be a
+/// JSON array when it is written (`extract.rs`), so one that no longer reads is
+/// an error to report, not an empty trip.
+pub fn legs(extracted: &str, message: u64) -> Result<Vec<Leg>, serde_json::Error> {
+    Ok(serde_json::from_str::<Vec<Value>>(extracted)?
+        .iter()
+        .filter_map(|r| leg(r, message))
+        .collect())
+}
+
+/// The day it starts, by whichever clock the document gave.
+fn day(w: &When) -> Option<String> {
+    w.local
+        .as_deref()
+        .map(|l| l[..10.min(l.len())].to_string())
+        .or_else(|| w.utc.map(|u| u.format("%Y-%m-%d").to_string()))
+}
+
+fn compact(s: &str) -> String {
+    s.chars()
+        .filter(|c| !c.is_whitespace())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn agree<T: PartialEq>(a: &Option<T>, b: &Option<T>) -> bool {
+    match (a, b) {
+        (Some(x), Some(y)) => x == y,
+        _ => true,
+    }
+}
+
+/// Whether two legs are one leg read twice.
+fn same(a: &Leg, b: &Leg) -> bool {
+    a.kind == b.kind
+        && a.reference.is_some()
+        && a.reference == b.reference
+        && day(&a.starts).is_some()
+        && day(&a.starts) == day(&b.starts)
+        && agree(
+            &a.name.as_deref().map(compact),
+            &b.name.as_deref().map(compact),
+        )
+        && agree(&a.starts.utc, &b.starts.utc)
+        && agree(&a.starts.local, &b.starts.local)
+}
+
+fn fill<T: Clone>(into: &mut Option<T>, from: &Option<T>) {
+    if into.is_none() {
+        into.clone_from(from);
+    }
+}
+
+fn fill_when(into: &mut When, from: &When) {
+    // A zone belongs with the wall time it came with.
+    if into.local.is_none() {
+        into.local.clone_from(&from.local);
+        into.zone.clone_from(&from.zone);
+    }
+    fill(&mut into.utc, &from.utc);
+}
+
+fn absorb(into: &mut Leg, from: &Leg) {
+    fill(&mut into.provider, &from.provider);
+    fill(&mut into.name, &from.name);
+    fill(&mut into.from, &from.from);
+    fill(&mut into.to, &from.to);
+    fill_when(&mut into.starts, &from.starts);
+    fill_when(&mut into.ends, &from.ends);
+    fill(&mut into.seat, &from.seat);
+    fill(&mut into.ticket, &from.ticket);
+    for m in &from.messages {
+        if !into.messages.contains(m) {
+            into.messages.push(*m);
+        }
+    }
+}
+
+/// How full a leg is, so the fuller of two copies leads the merge.
+fn richness(l: &Leg) -> usize {
+    [
+        l.name.is_some(),
+        l.seat.is_some(),
+        l.provider.is_some(),
+        l.starts.zone.is_some(),
+        l.starts.local.is_some(),
+        l.from.as_ref().is_some_and(|p| p.country.is_some()),
+    ]
+    .iter()
+    .filter(|b| **b)
+    .count()
+}
+
+/// Folds copies of one leg together, then orders by when it starts.
+pub fn merge(mut all: Vec<Leg>) -> Vec<Leg> {
+    all.sort_by_key(|l| std::cmp::Reverse(richness(l)));
+    let mut out: Vec<Leg> = Vec::new();
+    for leg in all {
+        match out.iter_mut().find(|o| same(o, &leg)) {
+            Some(o) => absorb(o, &leg),
+            None => out.push(leg),
+        }
+    }
+    out.sort_by_key(sort_key);
+    out
+}
+
+/// UTC when known, else the wall time read as if it were UTC: hours off at
+/// worst, which is ordering, not display.
+fn sort_key(l: &Leg) -> String {
+    match (&l.starts.utc, &l.starts.local) {
+        (Some(u), _) => u.format("%Y-%m-%dT%H:%M").to_string(),
+        (None, Some(local)) => local.clone(),
+        (None, None) => String::from("9999"),
+    }
+}

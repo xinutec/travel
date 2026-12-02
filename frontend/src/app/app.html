@@ -1,0 +1,25 @@
+<div class="main">
+  <!-- The bar every app draws (`@xinutec/ui-scaffold`): the app's name on each
+       tab's screen. -->
+  <ui-scaffold title="Travel">
+    <span class="build tnum" title="running build">{{ build.sha }}</span>
+  </ui-scaffold>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>
+
+<nav class="nav" aria-label="Sections">
+  @for (t of tabs(); track t.path) {
+    <a
+      class="tab"
+      [routerLink]="t.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: t.exact }"
+    >
+      <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+      <span>{{ t.label }}</span>
+    </a>
+  }
+</nav>

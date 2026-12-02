@@ -1,0 +1,253 @@
+//! Bringing the owner's booking mail home: search Gmail, store each new
+//! message verbatim, and run the extractor over it.
+//!
+//! ⚠ **`synced_through` moves only when a run COMPLETES.** A run that dies half
+//! way searches the same window again next time; a message already stored is
+//! skipped by its Gmail id, so an interrupted run costs time and never a gap.
+//! Each search reaches a day behind the mark, because Gmail's `after:` is
+//! coarse and a message can be indexed after its received time.
+
+use anyhow::{Context, Result};
+use chrono::{DateTime, Duration, Utc};
+use sqlx::MySqlPool;
+
+use super::{access_token, message, search, sender_and_subject};
+use crate::config::GmailConfig;
+use crate::extract;
+use crate::state::AppState;
+
+/// Between messages, so a first run's hundreds of fetches stay polite.
+const BETWEEN_MESSAGES: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// How often the owner's mail is read.
+const EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+
+/// What one completed run did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Outcome {
+    pub found: usize,
+    pub stored: usize,
+    pub extracted: usize,
+}
+
+pub async fn synced_through(pool: &MySqlPool, user_id: &str) -> Result<Option<DateTime<Utc>>> {
+    let row: Option<(Option<chrono::NaiveDateTime>,)> =
+        sqlx::query_as("SELECT synced_through FROM gmail_account WHERE user_id = ?")
+            .bind(user_id)
+            .fetch_optional(pool)
+            .await?;
+    Ok(row.and_then(|(t,)| t).map(|t| t.and_utc()))
+}
+
+/// The search for this run: the configured one, from a day behind the mark,
+/// or `backfill_days` back on the first run.
+pub fn query(cfg: &GmailConfig, through: Option<DateTime<Utc>>, now: DateTime<Utc>) -> String {
+    let from = match through {
+        Some(t) => t - Duration::days(1),
+        None => now - Duration::days(i64::from(cfg.backfill_days)),
+    };
+    format!("({}) after:{}", cfg.query, from.timestamp())
+}
+
+async fn known(pool: &MySqlPool, user_id: &str, gmail_id: &str) -> Result<bool> {
+    let n: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM source_message WHERE user_id = ? AND gmail_id = ?",
+    )
+    .bind(user_id)
+    .bind(gmail_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(n > 0)
+}
+
+/// Stores a message verbatim; its row id.
+pub async fn store(pool: &MySqlPool, user_id: &str, m: &super::Message) -> Result<u64> {
+    let (sender, subject) = sender_and_subject(&m.raw);
+    let r = sqlx::query(
+        "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw) \
+         VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(user_id)
+    .bind(&m.id)
+    .bind(m.received_at.naive_utc())
+    .bind(sender.chars().take(1024).collect::<String>())
+    .bind(subject.chars().take(2048).collect::<String>())
+    .bind(&m.raw)
+    .execute(pool)
+    .await?;
+    Ok(r.last_insert_id())
+}
+
+/// Runs the extractor over one stored message and records the answer, or why
+/// there is none.
+pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64) -> Result<bool> {
+    let (raw, received): (Vec<u8>, chrono::NaiveDateTime) =
+        sqlx::query_as("SELECT raw, received_at FROM source_message WHERE id = ?")
+            .bind(id)
+            .fetch_one(pool)
+            .await?;
+    let (extracted, error) = match extract::extract(binary, &raw, received.and_utc()).await {
+        Ok(json) => (Some(json), None),
+        Err(e) => (None, Some(format!("{e:#}"))),
+    };
+    let ok = extracted.is_some();
+    sqlx::query(
+        "UPDATE source_message SET extracted = ?, extract_error = ?, extractor_version = ?, \
+         extracted_at = ? WHERE id = ?",
+    )
+    .bind(extracted)
+    .bind(error)
+    .bind(version)
+    .bind(Utc::now().naive_utc())
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(ok)
+}
+
+/// Every message of this user the current extractor has not read yet: new
+/// ones, and all of them after an upgrade.
+pub async fn stale(pool: &MySqlPool, user_id: &str, version: &str) -> Result<Vec<u64>> {
+    Ok(sqlx::query_scalar(
+        "SELECT id FROM source_message WHERE user_id = ? \
+         AND (extractor_version IS NULL OR extractor_version <> ?) ORDER BY received_at",
+    )
+    .bind(user_id)
+    .bind(version)
+    .fetch_all(pool)
+    .await?)
+}
+
+/// One run for the owner. `progress` hears `(done, total)` per message.
+// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
+pub async fn run(
+    app: &AppState,
+    cfg: &GmailConfig,
+    mut progress: impl FnMut(u32, u32),
+) -> Result<Outcome> {
+    let pool = &app.pool;
+    let user = cfg.owner.as_str();
+    let now = Utc::now();
+    let version = extract::version(&app.cfg.extractor).await?;
+    let token = access_token(&app.http, &app.cfg.google_token_url, cfg).await?;
+    let through = synced_through(pool, user).await?;
+    let ids = search(
+        &app.http,
+        &app.cfg.gmail_base_url,
+        &token,
+        &query(cfg, through, now),
+    )
+    .await
+    .context("searching Gmail")?;
+    let mut outcome = Outcome {
+        found: ids.len(),
+        ..Outcome::default()
+    };
+    let mut newest = through;
+    // Oldest first, so a run cut short has moved forward in order.
+    let fresh: Vec<&String> = {
+        let mut v = Vec::new();
+        for id in ids.iter().rev() {
+            if !known(pool, user, id).await? {
+                v.push(id);
+            }
+        }
+        v
+    };
+    let total = u32::try_from(fresh.len()).unwrap_or(u32::MAX);
+    for (n, id) in fresh.into_iter().enumerate() {
+        let m = message(&app.http, &app.cfg.gmail_base_url, &token, id)
+            .await
+            .with_context(|| format!("fetching message {id}"))?;
+        store(pool, user, &m).await?;
+        outcome.stored += 1;
+        newest = newest.max(Some(m.received_at));
+        progress(u32::try_from(n + 1).unwrap_or(u32::MAX), total);
+        tokio::time::sleep(BETWEEN_MESSAGES).await;
+    }
+    for id in stale(pool, user, &version).await? {
+        if extract_one(pool, &app.cfg.extractor, &version, id).await? {
+            outcome.extracted += 1;
+        }
+    }
+    sqlx::query(
+        "INSERT INTO gmail_account (user_id, synced_through, last_sync_at, last_error) \
+         VALUES (?, ?, ?, NULL) ON DUPLICATE KEY UPDATE \
+         synced_through = VALUES(synced_through), last_sync_at = VALUES(last_sync_at), \
+         last_error = NULL",
+    )
+    .bind(user)
+    .bind(newest.unwrap_or(now).naive_utc())
+    .bind(now.naive_utc())
+    .execute(pool)
+    .await?;
+    Ok(outcome)
+}
+
+/// [`run`] through the app: progress for the settings page, and a failure
+/// recorded on the account rather than only in the log.
+// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
+pub async fn run_for(app: &AppState) -> Result<Outcome> {
+    let cfg = app.cfg.gmail.clone().context("Gmail is not linked")?;
+    let tracker = app.clone();
+    let result = run(app, &cfg, move |done, total| {
+        tracker.set_sync_progress(done, total)
+    })
+    .await;
+    if let Err(e) = &result {
+        sqlx::query(
+            "INSERT INTO gmail_account (user_id, last_sync_at, last_error) VALUES (?, ?, ?) \
+             ON DUPLICATE KEY UPDATE last_sync_at = VALUES(last_sync_at), \
+             last_error = VALUES(last_error)",
+        )
+        .bind(&cfg.owner)
+        .bind(Utc::now().naive_utc())
+        .bind(format!("{e:#}"))
+        .execute(&app.pool)
+        .await?;
+    }
+    result
+}
+
+fn log(result: Result<Outcome>) {
+    match result {
+        Ok(o) => tracing::info!(
+            found = o.found,
+            stored = o.stored,
+            extracted = o.extracted,
+            "Gmail sync done"
+        ),
+        Err(e) => tracing::warn!("Gmail sync failed: {e:#}"),
+    }
+}
+
+/// Starts a run in the background unless one is going; `false` if it was.
+// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
+pub fn spawn(app: &AppState) -> bool {
+    let Some(guard) = app.begin_sync() else {
+        return false;
+    };
+    let app = app.clone();
+    tokio::spawn(async move {
+        let _guard = guard;
+        log(run_for(&app).await);
+    });
+    true
+}
+
+/// Every [`EVERY`], starting at boot.
+// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
+pub async fn periodic(app: AppState) {
+    let mut tick = tokio::time::interval(EVERY);
+    loop {
+        tick.tick().await;
+        if app.cfg.gmail.is_none() {
+            continue;
+        }
+        let Some(guard) = app.begin_sync() else {
+            continue;
+        };
+        log(run_for(&app).await);
+        drop(guard);
+    }
+}

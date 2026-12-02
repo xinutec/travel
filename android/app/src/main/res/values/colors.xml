@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive-icon background, matching the web icon and the page's
+         theme-color (frontend/public/icon.svg, frontend/src/index.html): the
+         red of travel's theme, the one launcher colour no other fleet app uses
+         (its neighbours are blue, indigo, teal, rose, orange and violet). -->
+    <color name="ic_launcher_background">#C62828</color>
+</resources>

@@ -1,0 +1,46 @@
+[
+ {
+  "@context": "http://schema.org",
+  "@type": "TrainReservation",
+  "reservationFor": {
+   "@type": "TrainTrip",
+   "arrivalStation": {"@type": "TrainStation", "name": "Karlsruhe Hbf", "address": {"@type": "PostalAddress", "addressCountry": "DE"}},
+   "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T18:34:00+01:00", "timezone": "Europe/Berlin"},
+   "departureStation": {"@type": "TrainStation", "name": "Paris Gare de l’Est", "address": {"@type": "PostalAddress", "addressCountry": "FR"}},
+   "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T15:55:00+01:00", "timezone": "Europe/Paris"},
+   "trainName": "",
+   "trainNumber": "TGV INOUI 9999"
+  },
+  "reservationNumber": "TESTAA",
+  "reservedTicket": {"@type": "Ticket", "ticketedSeat": {"@type": "Seat", "seatNumber": "248", "seatSection": "12"}}
+ },
+ {
+  "@context": "http://schema.org",
+  "@type": "TrainReservation",
+  "reservationFor": {
+   "@type": "TrainTrip",
+   "arrivalStation": {"@type": "TrainStation", "name": "Paris Gare de l’Est"},
+   "arrivalTime": "2030-03-10T13:51:00Z",
+   "departureStation": {"@type": "TrainStation", "name": "Karlsruhe Hbf"},
+   "departureTime": "2030-03-10T11:08:00Z",
+   "trainName": "",
+   "trainNumber": ""
+  },
+  "reservationNumber": "000000000001"
+ },
+ {
+  "@context": "http://schema.org",
+  "@type": "TrainReservation",
+  "reservationFor": {
+   "@type": "TrainTrip",
+   "arrivalStation": {"@type": "TrainStation", "name": "Paris Est", "address": {"@type": "PostalAddress", "addressCountry": "FR"}},
+   "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-10T14:51:00+01:00", "timezone": "Europe/Paris"},
+   "departureStation": {"@type": "TrainStation", "name": "Karlsruhe Hbf", "address": {"@type": "PostalAddress", "addressCountry": "DE"}},
+   "departureTime": "2030-03-10T12:08:00",
+   "provider": {"@type": "Organization", "name": "DB AG"},
+   "trainNumber": "ICE 9998"
+  },
+  "reservationNumber": "000000000001",
+  "reservedTicket": {"@type": "Ticket", "name": "Super Sparpreis Europa", "ticketedSeat": {"@type": "Seat", "seatNumber": "21", "seatSection": "28"}}
+ }
+]

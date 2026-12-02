@@ -36,9 +36,16 @@ The server reads Gmail itself, with the `gmail.readonly` scope.
   uses a loopback redirect on the Mac. `gmail.readonly` is a restricted scope, so
   the consent screen will warn "unverified app"; for one user this is accepted.
   *Expected to work as health's scopes did; confirm at setup.*
-- **Incremental.** One full search on first link, then `users.history.list` from
-  the stored `historyId` on a timer. Polling, not Pub/Sub push: push needs a GCP
-  topic and a public webhook for a gain of minutes.
+- **Incremental, by search.** Every 15 minutes the configured search runs with
+  `after:` a day behind the newest message a completed run stored; the first
+  run reaches `GMAIL_BACKFILL_DAYS` back (365). Already-stored ids are skipped.
+  Not `users.history.list`: it lists every change in the mailbox and would need
+  the sender filter re-applied by hand. Not Pub/Sub push: a GCP topic and a
+  public webhook for a gain of minutes.
+- **One owner.** `GMAIL_OWNER` names the Nextcloud user the linked Gmail
+  belongs to; any other signed-in user sees an empty app. Linking from inside
+  the app (a Web OAuth client, one link per user) comes when a second person
+  wants it.
 - **What is read.** A Gmail query of known provider senders, plus any message
   with a `.pkpass` attachment. A new provider is one line in that list.
 - **Idempotent.** Keyed on the Gmail message id. Re-reading a message is a no-op;
@@ -56,8 +63,20 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   standards that make a ticket readable without its provider: IATA boarding
   passes, UIC 918.3, ERA FCB/DOSIPAS, VDV, Apple Wallet. Writing that is years of
   someone else's work.
-- **How it is called.** As a process per document, with JSON on stdout. The
-  binary is installed to libexec, not bin; the image build must find it there.
+- **How it is called.** As a process per message, raw RFC 822 on stdin, JSON on
+  stdout (`src/extract.rs`). The image installs Debian trixie's
+  `libkitinerary-bin` (24.12) at
+  `/usr/lib/x86_64-linux-gnu/libexec/kf6/kitinerary-extractor`; nixpkgs has
+  26.08. If 24.12 misses what 26.08 reads, forky's 26.08 is the next step.
+- **What it reads is tickets, not confirmations.** Measured 2026-12-02 over 70
+  days of real train mail with 26.08: Trainline's email gave all three legs
+  (from its attached PDF tickets and calendar file); none of Eurostar's or
+  SNCF's emails gave anything. kitinerary's Eurostar script matches only ticket
+  barcodes, PDFs and Wallet passes, and Eurostar's emails carry none: the ticket
+  is in its dashboard after API. Its SNCF email reader matches the sender and
+  found nothing, so that format has moved on. A provider whose email carries no
+  ticket needs either the ticket file (§6, "Actions") or a parser of our own
+  for its confirmation.
 - **An email it cannot read is not dropped.** It lands on an "unread bookings"
   screen with a link to the message. A silent miss is the failure this app exists
   to prevent.
@@ -76,6 +95,16 @@ Wallet passes. "Has a script" is not "works on today's emails" either. Both get
 settled against real messages (§8).
 
 ## 4. Data model
+
+**As built (first slice):** `source_message` holds each message verbatim with
+kitinerary's JSON beside it and the extractor's version; a newer extractor
+re-reads everything. The itinerary is built at read time from those results
+(`src/itinerary.rs`), so nothing derived is stored. One leg read twice (a
+calendar entry and a PDF ticket) is merged when kind, reference and day agree
+and train or flight numbers do not contradict. A wall time with no zone is
+shown as written; a UTC instant with no zone is shown as UTC.
+
+**When legs need identities of their own** (offline sync, user notes):
 
 - **`reservation`** — one leg or stay: `ulid`, `kind`, `provider`, `booking_ref`,
   `status`, start and end, from and to place, seat or room, the full extracted
@@ -123,8 +152,10 @@ app can load them. Loyalty balances.
 
 ## 8. First slice
 
-Link Gmail → extract → a read-only wallet and itinerary showing the
-Eurostar/TGV/ICE trip of 3–6 Dec 2026, with its barcodes.
+Gmail read every 15 minutes → kitinerary → a read-only itinerary (Trips), the
+mail nothing was found in (Not understood), and the link's status (Settings).
+Offline is the service worker's cache of the API for 30 days. Barcodes, the
+ticket files of providers whose email has none, and RxDB sync come next.
 
 **Real emails never enter this repository.** It will be public like the rest of
 the fleet's apps, and a booking ref plus a surname is enough to manage a
