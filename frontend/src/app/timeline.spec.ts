@@ -18,6 +18,7 @@ function leg(p: Partial<Leg>): Leg {
     seat: null,
     ticket: null,
     cancelled: false,
+    arrive_by: w({}),
     messages: [],
     ...p,
   };
@@ -28,7 +29,7 @@ const eurostar = leg({
   provider: 'Eurostar',
   from: { name: 'London St Pancras Int’l', country: 'GB' },
   to: { name: 'Paris Gare du Nord', country: 'FR' },
-  starts: w({ utc: '2030-03-07T11:31:00Z' }),
+  starts: w({ local: '2030-03-07T11:31', zone: 'Europe/London', utc: '2030-03-07T11:31:00Z' }),
   ends: w({ utc: '2030-03-07T13:51:00Z' }),
 });
 const tgv = leg({
@@ -70,23 +71,47 @@ describe('strip', () => {
 });
 
 describe('next', () => {
-  it('is the first leg not yet gone, with the operator’s ask before it', () => {
-    const n = next([eurostar, tgv], new Date('2030-03-06T20:00:00Z'))!;
-    expect(n.leg).toBe(eurostar);
-    expect(n.early).toBe(true);
-    expect(n.beThere.toISOString()).toBe('2030-03-07T10:16:00.000Z');
+  const evening = new Date('2030-03-06T20:00:00Z');
+
+  it('takes the operator’s own advice for the trip first', () => {
+    const advised = { ...eurostar, arrive_by: w({ local: '2030-03-07T10:20', zone: 'Europe/London' }) };
+    const n = next([advised, tgv], evening)!;
+    expect(n.source).toBe('operator');
+    expect(n.beThere.toISOString()).toBe('2030-03-07T10:20:00.000Z');
     expect(n.station).toBe('London St Pancras Int’l');
   });
 
-  it('asks nothing extra where the operator says nothing', () => {
+  it('reads the advice in the departure’s offset when it has none of its own', () => {
+    // Summer: London is UTC+1, so 09:20 local is 08:20 UTC.
+    const summer = {
+      ...eurostar,
+      starts: w({ local: '2030-07-07T10:31', zone: 'Europe/London', utc: '2030-07-07T09:31:00Z' }),
+      arrive_by: w({ local: '2030-07-07T09:20', zone: 'Europe/London' }),
+    };
+    expect(next([summer], evening)!.beThere.toISOString()).toBe('2030-07-07T08:20:00.000Z');
+  });
+
+  it('falls back to the operator’s general rule, and says so', () => {
+    const n = next([eurostar, tgv], evening)!;
+    expect(n.source).toBe('rule');
+    expect(n.beThere.toISOString()).toBe('2030-03-07T10:16:00.000Z');
+    expect(n.says).toBe('Eurostar’s usual from London');
+  });
+
+  it('asks less of a Premier fare, as Eurostar does', () => {
+    const premier = { ...eurostar, ticket: 'Eurostar Premier' };
+    expect(next([premier], evening)!.beThere.toISOString()).toBe('2030-03-07T11:01:00.000Z');
+  });
+
+  it('is the departure itself where nothing is known', () => {
     const n = next([eurostar, tgv], new Date('2030-03-07T12:00:00Z'))!;
     expect(n.leg).toBe(tgv);
-    expect(n.early).toBe(false);
+    expect(n.source).toBe('departure');
     expect(n.beThere.toISOString()).toBe('2030-03-07T14:55:00.000Z');
   });
 
   it('skips a cancelled leg and is nothing once all have left', () => {
-    expect(next([{ ...eurostar, cancelled: true }, tgv], new Date('2030-03-06T20:00:00Z'))!.leg).toBe(tgv);
+    expect(next([{ ...eurostar, cancelled: true }, tgv], evening)!.leg).toBe(tgv);
     expect(next([eurostar, tgv], new Date('2030-03-08T00:00:00Z'))).toBeNull();
   });
 });

@@ -126,8 +126,8 @@ fn a_departure_day_without_a_time_dates_the_leg_and_merges_with_the_timed_copy()
         "reservationFor": {
             "@type": "TrainTrip",
             "departureDay": "2030-02-26",
-            "departureStation": {"@type": "TrainStation", "name": "GBSPX"},
-            "arrivalStation": {"@type": "TrainStation", "name": "FRPNO"}
+            "departureStation": {"@type": "TrainStation", "name": "GBSPX", "identifier": "benerail:GBSPX"},
+            "arrivalStation": {"@type": "TrainStation", "name": "FRPNO", "identifier": "benerail:FRPNO"}
         }
     }));
     let alone = merge(legs(&dayonly, 1).unwrap());

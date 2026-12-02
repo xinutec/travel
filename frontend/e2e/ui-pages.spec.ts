@@ -33,6 +33,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   seat: null,
   ticket: null,
   cancelled: false,
+  arrive_by: w({}),
   messages: [1],
   ...p,
 });

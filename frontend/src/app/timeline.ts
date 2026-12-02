@@ -72,33 +72,88 @@ export function duration(minutes: number): string {
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
+/** Where the "be there by" time comes from, said on the card. */
+export type Source =
+  /** The operator's own advice for this trip (Eurostar's "Essential info"). */
+  | 'operator'
+  /** An operator's general advice, from [`RULES`]. */
+  | 'rule'
+  /** No advice known: the departure itself. */
+  | 'departure';
+
 /**
- * How early an operator asks you to be there, in minutes, where it says so.
- * Eurostar: its own "essential info" email asked for 10:16 for an 11:31
- * departure (and its gates close 30 minutes before).
+ * How early an operator asks you to be at the station, where it says so in
+ * general. The trip's own advice, when an email gave one, always wins.
  */
-const EARLY: Record<string, number> = { Eurostar: 75 };
+interface Rule {
+  provider: string;
+  /** The zone of the station it leaves from. */
+  zone: string;
+  /** Applies only to a fare whose name matches. */
+  fare?: RegExp;
+  minutes: number;
+  /** How the card says where the number came from. */
+  says: string;
+}
+
+const RULES: Rule[] = [
+  // Eurostar's check-in page: London, Standard and Plus 75–90 min, Premier 30;
+  // Brussels, Standard and Plus 45–60. The lower bound, as Eurostar's own
+  // emails ask for it (10:16 for 11:31).
+  { provider: 'Eurostar', zone: 'Europe/London', fare: /premier/i, minutes: 30, says: 'Eurostar’s usual for Premier' },
+  { provider: 'Eurostar', zone: 'Europe/London', minutes: 75, says: 'Eurostar’s usual from London' },
+  { provider: 'Eurostar', zone: 'Europe/Brussels', minutes: 45, says: 'Eurostar’s usual from Brussels' },
+  // Paris: the page is unclear (one says "at least 30"); Eurostar's own emails
+  // asked for 60 and 65 minutes before 18:02 departures from Gare du Nord.
+  { provider: 'Eurostar', zone: 'Europe/Paris', minutes: 60, says: 'Eurostar’s usual from Paris' },
+];
+
+function rule(leg: Leg): Rule | null {
+  return (
+    RULES.find(
+      (r) =>
+        r.provider === leg.provider &&
+        r.zone === leg.starts.zone &&
+        (!r.fare || r.fare.test(leg.ticket ?? '')),
+    ) ?? null
+  );
+}
 
 export interface Next {
   leg: Leg;
-  /** The instant to be at the station: its departure, less the operator's ask. */
+  /** The instant to be at the station. */
   beThere: Date;
-  /** The operator asked for it; otherwise `beThere` is the departure. */
-  early: boolean;
+  source: Source;
+  /** The rule's own words, when a rule decided it. */
+  says: string | null;
   station: string | null;
 }
 
-/** The first leg that has not left yet, with when to be there. */
+/**
+ * The operator's advice as an instant. The advice is a wall time at the
+ * departure station, so it shares the departure's offset when it has none of
+ * its own.
+ */
+function advised(leg: Leg): Date | null {
+  const a = leg.arrive_by;
+  if (a.utc) return new Date(a.utc);
+  const { local, utc } = leg.starts;
+  if (!a.local || !local?.includes('T') || !utc) return null;
+  const offset = Date.parse(`${local}:00Z`) - Date.parse(utc);
+  return new Date(Date.parse(`${a.local}:00Z`) - offset);
+}
+
+/** The first leg that has not left yet, with when to be there and why. */
 export function next(legs: Leg[], now: Date): Next | null {
   const leg = legs.find((l) => l.starts.utc && Date.parse(l.starts.utc) > now.getTime() && !l.cancelled);
   if (!leg?.starts.utc) return null;
-  const ask = EARLY[leg.provider ?? ''] ?? 0;
-  return {
-    leg,
-    beThere: new Date(Date.parse(leg.starts.utc) - ask * 60_000),
-    early: ask > 0,
-    station: leg.from?.name ?? null,
-  };
+  const departs = Date.parse(leg.starts.utc);
+  const station = leg.from?.name ?? null;
+  const own = advised(leg);
+  if (own) return { leg, beThere: own, source: 'operator', says: null, station };
+  const r = rule(leg);
+  if (r) return { leg, beThere: new Date(departs - r.minutes * 60_000), source: 'rule', says: r.says, station };
+  return { leg, beThere: new Date(departs), source: 'departure', says: null, station };
 }
 
 /** "in 14 h 25", "in 25 min", "now"; past two days, "in 5 days". */

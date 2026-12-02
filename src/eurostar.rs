@@ -26,16 +26,81 @@ use chrono_tz::Tz;
 use serde_json::{Value, json};
 
 /// Changes when what this reads changes, so stored messages are read again.
-pub const VERSION: &str = "travel-eurostar 1";
+pub const VERSION: &str = "travel-eurostar 2";
 
 /// Marks a reservation as part of a complete statement of its booking.
 pub const STATEMENT: &str = "x-travel-statement";
+
+/// When the operator asked you to be at the station, on an advice-only
+/// reservation from its "Essential info" email.
+pub const ARRIVE_BY: &str = "x-travel-arrive-by";
+
+/// Marks a reservation that only advises about a leg read elsewhere; on its
+/// own it is no trip.
+pub const ADVICE: &str = "x-travel-advice";
 
 /// Whether this message is one this module reads.
 pub fn applies(sender: &str, subject: &str) -> bool {
     let from_eurostar = sender.to_ascii_lowercase().contains("@eurostar.com");
     let s = subject.to_ascii_lowercase();
-    from_eurostar && (s.starts_with("booking confirmation") || s.contains("exchange confirmation"))
+    from_eurostar
+        && (s.starts_with("booking confirmation")
+            || s.contains("exchange confirmation")
+            || s.starts_with("essential info for your trip"))
+}
+
+/// What a message from Eurostar says, by its subject: a booking, or the
+/// arrival advice for one trip.
+pub fn read_message(subject: &str, html: &str) -> Option<Vec<Value>> {
+    if subject
+        .to_ascii_lowercase()
+        .starts_with("essential info for your trip")
+    {
+        read_essential(subject, html).map(|v| vec![v])
+    } else {
+        read(html)
+    }
+}
+
+/// "Essential info for your trip to Brussels-Midi on 7 March 2030 –
+/// ref TESTZZ", whose body says "Please arrive at London St Pancras Int'l …"
+/// and then "Arrive at Eurostar departures at: | 10:16". That time is the
+/// operator's own advice for this trip, at that station.
+pub fn read_essential(subject: &str, html: &str) -> Option<Value> {
+    let rest = subject
+        .trim()
+        .strip_prefix("Essential info for your trip to ")?;
+    let (rest, reference) = rest.rsplit_once(" – ref ")?;
+    let (to, date) = rest.rsplit_once(" on ")?;
+    let reference = reference.trim();
+    if reference.len() < 5 || !reference.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let day = NaiveDate::parse_from_str(date.trim(), "%e %B %Y").ok()?;
+    let lines = lines(html);
+    let from = lines.iter().find_map(|l| {
+        l.strip_prefix("Please arrive at ")?
+            .split_once(" at the recommended")
+            .map(|(s, _)| s.to_string())
+    })?;
+    let at = lines
+        .iter()
+        .position(|l| l == "Arrive at Eurostar departures at:")?;
+    let time = NaiveTime::parse_from_str(lines.get(at + 1)?, "%H:%M").ok()?;
+    Some(json!({
+        "@context": "http://schema.org",
+        "@type": "TrainReservation",
+        "reservationNumber": reference,
+        ADVICE: true,
+        ARRIVE_BY: moment(day.and_time(time), &from)?,
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "provider": {"@type": "Organization", "name": "Eurostar"},
+            "departureDay": day.format("%Y-%m-%d").to_string(),
+            "departureStation": {"@type": "TrainStation", "name": from},
+            "arrivalStation": {"@type": "TrainStation", "name": to.trim()},
+        },
+    }))
 }
 
 /// The email's HTML as one value per line: every tag a break, entities decoded.

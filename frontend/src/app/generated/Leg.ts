@@ -32,6 +32,11 @@ ticket: string | null,
  */
 cancelled: boolean, 
 /**
+ * When the operator asked you to be at the station for it, from its own
+ * message about this trip (Eurostar's "Essential info").
+ */
+arrive_by: When, 
+/**
  * The stored messages it was read from.
  */
 messages: Array<number>, };

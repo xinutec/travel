@@ -73,6 +73,9 @@ pub struct Leg {
     pub ticket: Option<String>,
     /// A copy of it said it was cancelled.
     pub cancelled: bool,
+    /// When the operator asked you to be at the station for it, from its own
+    /// message about this trip (Eurostar's "Essential info").
+    pub arrive_by: When,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
@@ -85,6 +88,11 @@ pub struct Leg {
     #[serde(skip)]
     #[ts(skip)]
     pub statement: bool,
+    /// Only advice about a leg read elsewhere (`eurostar::ADVICE`): it adds to
+    /// that leg, and is dropped if there is none.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub advice: bool,
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -217,6 +225,11 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         issued: None,
         statement: r
             .get(crate::eurostar::STATEMENT)
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        arrive_by: when(r.get(crate::eurostar::ARRIVE_BY)),
+        advice: r
+            .get(crate::eurostar::ADVICE)
             .and_then(Value::as_bool)
             .unwrap_or(false),
     };
@@ -366,6 +379,26 @@ fn same(a: &Leg, b: &Leg) -> bool {
         )
         && agree(&a.starts.utc, &b.starts.utc)
         && agree(&timed(&a.starts), &timed(&b.starts))
+        && places_agree(a.from.as_ref(), b.from.as_ref())
+}
+
+/// Whether two names can be one station. Sources write them differently —
+/// "St Pancras", "London St Pancras Int'l"; "Gare du Nord", "Paris Gare du
+/// Nord" — so one containing the other, or both starting with the same word,
+/// is agreement. A day trip's two legs share a booking and a day, and only the
+/// station they leave from tells them apart.
+fn places_agree(a: Option<&Place>, b: Option<&Place>) -> bool {
+    let (Some(a), Some(b)) = (a, b) else {
+        return true;
+    };
+    let (x, y) = (compact(&a.name), compact(&b.name));
+    let first = |s: &str| {
+        s.split_whitespace()
+            .next()
+            .map(str::to_lowercase)
+            .unwrap_or_default()
+    };
+    x.contains(&y) || y.contains(&x) || first(&a.name) == first(&b.name)
 }
 
 /// The wall time when it has a clock part: a day alone agrees with any time on
@@ -398,7 +431,9 @@ fn absorb(into: &mut Leg, from: &Leg) {
     fill_when(&mut into.ends, &from.ends);
     fill(&mut into.seat, &from.seat);
     fill(&mut into.ticket, &from.ticket);
+    fill_when(&mut into.arrive_by, &from.arrive_by);
     into.cancelled |= from.cancelled;
+    into.advice &= from.advice;
     for m in &from.messages {
         if !into.messages.contains(m) {
             into.messages.push(*m);
@@ -424,6 +459,9 @@ fn richness(l: &Leg) -> usize {
 /// Folds copies of one leg together, then orders by when it starts.
 pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
     let mut all = supersede(all);
+    // Newest first, then fullest first: the sort is stable, so of two equally
+    // full copies the newer leads, and its advice is the one kept.
+    all.sort_by_key(|l| std::cmp::Reverse(l.issued));
     all.sort_by_key(|l| std::cmp::Reverse(richness(l)));
     let mut out: Vec<Leg> = Vec::new();
     for leg in all {
@@ -432,6 +470,7 @@ pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
             None => out.push(leg),
         }
     }
+    out.retain(|l| !l.advice);
     out.sort_by_key(sort_key);
     out
 }

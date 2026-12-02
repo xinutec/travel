@@ -53,7 +53,7 @@ fn a_station_it_does_not_know_keeps_its_wall_time_without_a_zone() {
 }
 
 #[test]
-fn only_eurostars_confirmations_are_read() {
+fn only_eurostars_bookings_and_trip_advice_are_read() {
     assert!(applies(
         "Eurostar <noreply@eurostar.com>",
         "Booking confirmation | Thursday, 7 March 2030 - Reference: TESTZZ"
@@ -62,9 +62,13 @@ fn only_eurostars_confirmations_are_read() {
         "Eurostar <noreply@eurostar.com>",
         "Your exchange confirmation | Sunday, 10 March 2030 - Reference: TESTZZ"
     ));
+    assert!(applies(
+        "Eurostar <noreply@eurostar.com>",
+        "Essential info for your trip to Paris Gare du Nord on 7 March 2030 – ref TESTZZ"
+    ));
     assert!(!applies(
         "Eurostar <noreply@eurostar.com>",
-        "Essential info for your trip to Paris"
+        "Your train to London St Pancras International on 07/03/2030 is delayed (ref TESTZZ)"
     ));
     assert!(!applies("Someone <a@rail.example>", "Booking confirmation"));
 }
@@ -106,4 +110,91 @@ fn an_exchange_replaces_the_trip_it_was_exchanged_from() {
         .map(|l| l.starts.local.clone().unwrap()[..10].to_string())
         .collect();
     assert_eq!(days, ["2030-03-21", "2030-03-24"]);
+}
+
+/// An "Essential info" email, shaped as Eurostar's are; contents invented.
+fn essential(to: &str, date: &str, from: &str, time: &str) -> (String, String) {
+    (
+        format!("Essential info for your trip to {to} on {date} – ref TESTDT"),
+        format!(
+            "<html><body><table><tr><td>It’s almost time for your trip to</td></tr>\
+             <tr><td>{to}</td></tr><tr><td>Please arrive at {from} at the recommended arrival \
+             time indicated below.</td></tr><tr><td>Arrive at Eurostar departures at:</td></tr>\
+             <tr><td>{time}</td></tr><tr><td>Local time</td></tr></table></body></html>"
+        ),
+    )
+}
+
+#[test]
+fn the_operators_own_advice_lands_on_the_leg_it_is_for_even_on_a_day_trip() {
+    use travel::eurostar::read_message;
+    // A day trip: both legs under one reference, on one day.
+    let day_trip = RETURN
+        .replace("TESTZZ", "TESTDT")
+        .replace("Sunday, 10 March 2030", "Thursday, 7 March 2030")
+        .replace("18:52", "19:12")
+        .replace("19:57", "20:30");
+    let booking = serde_json::to_string(&read(&day_trip).unwrap()).unwrap();
+    let t = |h| Utc.with_ymd_and_hms(2030, 3, 1, h, 0, 0).unwrap();
+    let mut all = legs_issued(&booking, 1, t(9)).unwrap();
+    for (n, (to, from, time)) in [
+        ("Brussels-Midi", "London St Pancras Int'l", "06:46"),
+        ("London St Pancras Int'l", "Brussels-Midi", "18:27"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (subject, html) = essential(to, "7 March 2030", from, time);
+        let advice = serde_json::to_string(&read_message(&subject, &html).unwrap()).unwrap();
+        all.extend(legs_issued(&advice, 10 + n as u64, t(10)).unwrap());
+    }
+    let merged = merge(all);
+    assert_eq!(merged.len(), 2, "advice is no trip of its own: {merged:#?}");
+    assert_eq!(
+        merged[0].arrive_by.local.as_deref(),
+        Some("2030-03-07T06:46")
+    );
+    assert_eq!(merged[0].arrive_by.zone.as_deref(), Some("Europe/London"));
+    assert_eq!(
+        merged[1].arrive_by.local.as_deref(),
+        Some("2030-03-07T18:27")
+    );
+    assert_eq!(merged[1].arrive_by.zone.as_deref(), Some("Europe/Brussels"));
+}
+
+#[test]
+fn the_newer_of_two_advices_for_one_trip_wins() {
+    use travel::eurostar::read_message;
+    let booking = serde_json::to_string(&read(RETURN).unwrap()).unwrap();
+    let t = |h| Utc.with_ymd_and_hms(2030, 3, 1, h, 0, 0).unwrap();
+    let mut all = legs_issued(&booking, 1, t(8)).unwrap();
+    for (n, (time, at)) in [("06:46", 9), ("06:51", 11)].into_iter().enumerate() {
+        let (s, h) = essential(
+            "Brussels-Midi",
+            "7 March 2030",
+            "London St Pancras Int'l",
+            time,
+        );
+        let s = s.replace("TESTDT", "TESTZZ");
+        let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
+        all.extend(legs_issued(&a, 20 + n as u64, t(at)).unwrap());
+    }
+    let merged = merge(all);
+    assert_eq!(
+        merged[0].arrive_by.local.as_deref(),
+        Some("2030-03-07T06:51")
+    );
+}
+
+#[test]
+fn advice_with_no_booking_to_attach_to_shows_nothing() {
+    use travel::eurostar::read_message;
+    let (s, h) = essential(
+        "Brussels-Midi",
+        "7 March 2030",
+        "London St Pancras Int'l",
+        "06:46",
+    );
+    let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
+    assert!(merge(legs(&a, 1).unwrap()).is_empty());
 }

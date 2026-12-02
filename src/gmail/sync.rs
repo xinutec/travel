@@ -89,7 +89,7 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
             .await?;
     let (extracted, error) = match extract::extract(binary, &raw, received.and_utc()).await {
         Ok(json) if json == "[]" && eurostar::applies(&sender, &subject) => {
-            (Some(read_eurostar(&raw).unwrap_or(json)), None)
+            (Some(read_eurostar(&subject, &raw).unwrap_or(json)), None)
         }
         Ok(json) => (Some(json), None),
         Err(e) => (None, Some(format!("{e:#}"))),
@@ -109,10 +109,10 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
     Ok(ok)
 }
 
-/// Eurostar's confirmation, read by [`eurostar::read`] from the HTML part.
-fn read_eurostar(raw: &[u8]) -> Option<String> {
+/// A message from Eurostar, read by [`eurostar::read_message`] from its HTML.
+fn read_eurostar(subject: &str, raw: &[u8]) -> Option<String> {
     let msg = mail_parser::MessageParser::default().parse(raw)?;
-    let found = eurostar::read(&msg.body_html(0)?)?;
+    let found = eurostar::read_message(subject, &msg.body_html(0)?)?;
     serde_json::to_string(&found).ok()
 }
 
