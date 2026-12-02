@@ -16,8 +16,9 @@ use crate::config::GmailConfig;
 use crate::extract;
 use crate::state::AppState;
 
-/// Between messages, so a first run's hundreds of fetches stay polite.
-const BETWEEN_MESSAGES: std::time::Duration = std::time::Duration::from_millis(100);
+/// Between messages, so a first run's hundreds of fetches stay polite. Gmail
+/// also meters a per-user quota a minute; hitting it waits (`super::get`).
+const BETWEEN_MESSAGES: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// How often the owner's mail is read.
 const EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60);
@@ -159,12 +160,17 @@ pub async fn run(
         let m = message(&app.http, &app.cfg.gmail_base_url, &token, id)
             .await
             .with_context(|| format!("fetching message {id}"))?;
-        store(pool, user, &m).await?;
+        let row = store(pool, user, &m).await?;
         outcome.stored += 1;
+        // Read now, so a run cut short leaves what it fetched already read.
+        if extract_one(pool, &app.cfg.extractor, &version, row).await? {
+            outcome.extracted += 1;
+        }
         newest = newest.max(Some(m.received_at));
         progress(u32::try_from(n + 1).unwrap_or(u32::MAX), total);
         tokio::time::sleep(BETWEEN_MESSAGES).await;
     }
+    // What an older extractor read, or an earlier run stored and never read.
     for id in stale(pool, user, &version).await? {
         if extract_one(pool, &app.cfg.extractor, &version, id).await? {
             outcome.extracted += 1;

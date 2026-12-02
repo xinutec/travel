@@ -1,6 +1,6 @@
 //! Gmail's `format=raw` answer and the headers read from a stored message.
 
-use travel::gmail::{parse_raw, sender_and_subject};
+use travel::gmail::{is_rate_limited, parse_raw, sender_and_subject};
 
 const MESSAGE: &[u8] = b"From: Example Rail <tickets@rail.example>\r\n\
 Subject: =?UTF-8?B?WW91ciB0aWNrZXRzIOKAkyBQYXJpcw==?=\r\n\
@@ -37,4 +37,15 @@ fn the_subject_is_decoded() {
     let (sender, subject) = sender_and_subject(MESSAGE);
     assert_eq!(sender, "Example Rail <tickets@rail.example>");
     assert_eq!(subject, "Your tickets – Paris");
+}
+
+#[test]
+fn a_rate_limit_is_waited_out_and_a_refusal_is_not() {
+    // The answer Gmail gave travel's first backfill, trimmed.
+    let quota = r#"{"error":{"code":403,"message":"Quota exceeded for quota metric 'Total Query Cost'","errors":[{"reason":"rateLimitExceeded"}],"status":"PERMISSION_DENIED","details":[{"reason":"RATE_LIMIT_EXCEEDED"}]}}"#;
+    assert!(is_rate_limited(403, quota));
+    assert!(is_rate_limited(429, ""));
+    let denied = r#"{"error":{"code":403,"errors":[{"reason":"insufficientPermissions"}]}}"#;
+    assert!(!is_rate_limited(403, denied));
+    assert!(!is_rate_limited(404, quota));
 }

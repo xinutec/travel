@@ -94,13 +94,57 @@ async fn get(
     token: &str,
     query: &[(&str, &str)],
 ) -> Result<String, GmailError> {
-    let res = http.get(url).bearer_auth(token).query(query).send().await?;
-    let status = res.status().as_u16();
-    let body = res.text().await?;
-    if status != 200 {
+    let mut waited = 0;
+    loop {
+        let res = http
+            .get(url.as_str())
+            .bearer_auth(token)
+            .query(query)
+            .send()
+            .await?;
+        let status = res.status().as_u16();
+        let retry_after = res
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.trim().parse::<u64>().ok());
+        let body = res.text().await?;
+        if status == 200 {
+            return Ok(body);
+        }
+        if is_rate_limited(status, &body) && waited < RATE_LIMIT_RETRIES {
+            waited += 1;
+            let pause = std::time::Duration::from_secs(retry_after.unwrap_or(60).clamp(1, 300));
+            tracing::info!(
+                status,
+                attempt = waited,
+                "Gmail rate limit; waiting {}s",
+                pause.as_secs()
+            );
+            tokio::time::sleep(pause).await;
+            continue;
+        }
         return Err(GmailError::Http { status, body });
     }
-    Ok(body)
+}
+
+/// How many times one request waits out a rate limit before the run gives up.
+/// The per-user quota is per minute, so a minute's wait clears it.
+const RATE_LIMIT_RETRIES: u32 = 10;
+
+/// Gmail's "slow down": a 429, or a 403 whose reason is a rate or quota limit
+/// (`rateLimitExceeded`, `userRateLimitExceeded`, `RATE_LIMIT_EXCEEDED`). Any
+/// other 403 is a refusal and is not retried.
+pub fn is_rate_limited(status: u16, body: &str) -> bool {
+    status == 429
+        || (status == 403
+            && [
+                "rateLimitExceeded",
+                "userRateLimitExceeded",
+                "RATE_LIMIT_EXCEEDED",
+            ]
+            .iter()
+            .any(|r| body.contains(r)))
 }
 
 /// Every id the search finds, newest first, across all pages.
