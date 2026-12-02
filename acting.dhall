@@ -23,6 +23,10 @@ in  { ceilings =
       [ subject "scripts/dev-db.sh" Class.OutOfScope ""
           , subject "scripts/gen-types.sh" Class.OutOfScope ""
           , subject
+              "scripts/gen-stations.py"
+              Class.OutOfScope
+              "a person runs it to regenerate a committed data file from Wikidata"
+          , subject
               "scripts/google-auth.py"
               Class.OutOfScope
               "a person runs it once to link Gmail; it writes a token file and changes nothing else"

@@ -13,8 +13,8 @@ use sqlx::MySqlPool;
 
 use super::{GmailError, access_token, message, search, sender_and_subject};
 use crate::config::GmailConfig;
-use crate::extract;
 use crate::state::AppState;
+use crate::{eurostar, extract};
 
 /// Between messages, so a first run's hundreds of fetches stay polite. Gmail
 /// also meters a per-user quota a minute; hitting it waits (`super::get`).
@@ -82,12 +82,15 @@ pub async fn store(pool: &MySqlPool, user_id: &str, m: &super::Message) -> Resul
 /// Runs the extractor over one stored message and records the answer, or why
 /// there is none.
 pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64) -> Result<bool> {
-    let (raw, received): (Vec<u8>, chrono::NaiveDateTime) =
-        sqlx::query_as("SELECT raw, received_at FROM source_message WHERE id = ?")
+    let (raw, received, sender, subject): (Vec<u8>, chrono::NaiveDateTime, String, String) =
+        sqlx::query_as("SELECT raw, received_at, sender, subject FROM source_message WHERE id = ?")
             .bind(id)
             .fetch_one(pool)
             .await?;
     let (extracted, error) = match extract::extract(binary, &raw, received.and_utc()).await {
+        Ok(json) if json == "[]" && eurostar::applies(&sender, &subject) => {
+            (Some(read_eurostar(&raw).unwrap_or(json)), None)
+        }
         Ok(json) => (Some(json), None),
         Err(e) => (None, Some(format!("{e:#}"))),
     };
@@ -104,6 +107,23 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
     .execute(pool)
     .await?;
     Ok(ok)
+}
+
+/// Eurostar's confirmation, read by [`eurostar::read`] from the HTML part.
+fn read_eurostar(raw: &[u8]) -> Option<String> {
+    let msg = mail_parser::MessageParser::default().parse(raw)?;
+    let found = eurostar::read(&msg.body_html(0)?)?;
+    serde_json::to_string(&found).ok()
+}
+
+/// What reads the mail, as stored beside each result: kitinerary and this
+/// app's own readers. A change to either reads every message again.
+pub async fn readers(binary: &str) -> Result<String> {
+    Ok(format!(
+        "{} + {}",
+        extract::version(binary).await?,
+        eurostar::VERSION
+    ))
 }
 
 /// Every message of this user the current extractor has not read: new ones,
@@ -131,7 +151,7 @@ pub async fn run(
     let pool = &app.pool;
     let user = cfg.owner.as_str();
     let now = Utc::now();
-    let version = extract::version(&app.cfg.extractor).await?;
+    let version = readers(&app.cfg.extractor).await?;
     let mut token = access_token(&app.http, &app.cfg.google_token_url, cfg).await?;
     let through = synced_through(pool, user).await?;
     let ids = search(

@@ -19,6 +19,11 @@
     },
     {
       "class": "OutOfScope",
+      "path": "scripts/gen-stations.py",
+      "why": "a person runs it to regenerate a committed data file from Wikidata"
+    },
+    {
+      "class": "OutOfScope",
       "path": "scripts/google-auth.py",
       "why": "a person runs it once to link Gmail; it writes a token file and changes nothing else"
     },

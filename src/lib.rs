@@ -5,6 +5,7 @@
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod eurostar;
 pub mod extract;
 pub mod gmail;
 pub mod itinerary;
@@ -13,3 +14,4 @@ pub mod pending_login;
 pub mod routes;
 pub mod session;
 pub mod state;
+pub mod stations;

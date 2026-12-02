@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { httpResource } from '@angular/common/http';
+import { MatExpansionModule } from '@angular/material/expansion';
 
 import { Unread as UnreadMessage } from '../../models';
 import { LoadState } from '../../shared/load-state';
+import { bySender } from './groups';
 
 const RECEIVED = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -18,12 +20,13 @@ const RECEIVED = new Intl.DateTimeFormat('en-GB', {
 @Component({
   selector: 'app-unread',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadState],
+  imports: [MatExpansionModule, LoadState],
   templateUrl: './unread.html',
   styleUrl: './unread.scss',
 })
 export class Unread {
   readonly messages = httpResource<UnreadMessage[]>(() => '/api/unread', { defaultValue: [] });
+  readonly groups = computed(() => bySender(this.messages.value()));
 
   readonly received = (iso: string) => RECEIVED.format(new Date(iso));
   /** The message in Gmail's web app. */

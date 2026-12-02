@@ -18,7 +18,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 /// What sort of reservation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum Kind {
@@ -76,6 +76,15 @@ pub struct Leg {
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
+    /// When the message it was read from arrived.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub issued: Option<DateTime<Utc>>,
+    /// Read from a message that states the whole booking as it now stands
+    /// (`eurostar::STATEMENT`), so it outranks what older messages said.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub statement: bool,
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -159,7 +168,14 @@ impl When {
 
 fn place(v: Option<&Value>) -> Option<Place> {
     let v = v?;
-    let name = text(v, "name").or_else(|| text(v, "iataCode"))?;
+    let mut name = text(v, "name").or_else(|| text(v, "iataCode"))?;
+    // kitinerary keeps a station code as the name it could not resolve
+    // ("FRPNO"); a known code reads as the station instead.
+    if let Some(known) = text(v, "identifier").and_then(|id| crate::stations::name(&id))
+        && text(v, "identifier").is_some_and(|id| id.ends_with(&format!(":{name}")))
+    {
+        name = known.to_string();
+    }
     let country = v.get("address").and_then(|a| text(a, "addressCountry"));
     Some(Place { name, country })
 }
@@ -198,6 +214,11 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         cancelled: text(r, "reservationStatus")
             .is_some_and(|s| s.ends_with("ReservationCancelled")),
         messages: vec![message],
+        issued: None,
+        statement: r
+            .get(crate::eurostar::STATEMENT)
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
     };
     match ty {
         "TrainReservation" | "BusReservation" => {
@@ -274,6 +295,40 @@ pub fn legs(extracted: &str, message: u64) -> Result<Vec<Leg>, serde_json::Error
         .iter()
         .filter_map(|r| leg(r, message))
         .collect())
+}
+
+/// [`legs`], knowing when the message arrived, which [`merge`] needs to let a
+/// newer statement of a booking replace an older one.
+pub fn legs_issued(
+    extracted: &str,
+    message: u64,
+    issued: DateTime<Utc>,
+) -> Result<Vec<Leg>, serde_json::Error> {
+    let mut found = legs(extracted, message)?;
+    for l in &mut found {
+        l.issued = Some(issued);
+    }
+    Ok(found)
+}
+
+/// Drops what a newer statement of the same booking replaced: Eurostar's
+/// exchange confirmation restates the booking, so the trip it was exchanged
+/// from is no trip at all.
+fn supersede(all: Vec<Leg>) -> Vec<Leg> {
+    let mut newest: std::collections::HashMap<(Kind, String), DateTime<Utc>> =
+        std::collections::HashMap::new();
+    for l in &all {
+        if let (true, Some(r), Some(t)) = (l.statement, &l.reference, l.issued) {
+            let e = newest.entry((l.kind, r.clone())).or_insert(t);
+            *e = (*e).max(t);
+        }
+    }
+    all.into_iter()
+        .filter(|l| match (&l.reference, l.issued) {
+            (Some(r), Some(t)) => newest.get(&(l.kind, r.clone())).is_none_or(|n| t >= *n),
+            _ => true,
+        })
+        .collect()
 }
 
 /// The day it starts, by whichever clock the document gave.
@@ -367,7 +422,8 @@ fn richness(l: &Leg) -> usize {
 }
 
 /// Folds copies of one leg together, then orders by when it starts.
-pub fn merge(mut all: Vec<Leg>) -> Vec<Leg> {
+pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
+    let mut all = supersede(all);
     all.sort_by_key(|l| std::cmp::Reverse(richness(l)));
     let mut out: Vec<Leg> = Vec::new();
     for leg in all {

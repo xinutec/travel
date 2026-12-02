@@ -1,6 +1,6 @@
 <section>
   <h2>Not understood</h2>
-  <p class="hint">Booking mail in which no reservation was found.</p>
+  <p class="hint">Booking mail in which no reservation was found, by sender.</p>
 
   <app-load-state
     [loading]="messages.isLoading() && !messages.value().length"
@@ -11,20 +11,30 @@
     (retry)="messages.reload()"
   />
 
-  <ul class="messages">
-    @for (m of messages.value(); track m.id) {
-      <li>
-        <a class="subject" [href]="gmail(m.gmail_id)" target="_blank" rel="noopener">
-          {{ m.subject || '(no subject)' }}
-        </a>
-        <span class="meta">
-          <span class="sender">{{ m.sender }}</span>
-          <span class="tnum">{{ received(m.received_at) }}</span>
-        </span>
-        @if (m.error) {
-          <span class="error">Reading failed: {{ m.error }}</span>
-        }
-      </li>
+  <mat-accordion multi>
+    @for (g of groups(); track g.key) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title class="sender-key">{{ g.key }}</mat-panel-title>
+          <mat-panel-description class="tnum">{{ g.messages.length }}</mat-panel-description>
+        </mat-expansion-panel-header>
+        <ul class="messages">
+          @for (m of g.messages; track m.id) {
+            <li>
+              <a class="subject" [href]="gmail(m.gmail_id)" target="_blank" rel="noopener">
+                {{ m.subject || '(no subject)' }}
+              </a>
+              <span class="meta">
+                <span class="sender">{{ m.sender }}</span>
+                <span class="tnum">{{ received(m.received_at) }}</span>
+              </span>
+              @if (m.error) {
+                <span class="error">Reading failed: {{ m.error }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </mat-expansion-panel>
     }
-  </ul>
+  </mat-accordion>
 </section>

@@ -166,3 +166,46 @@ async fn a_failed_read_is_kept_with_its_reason() {
             .contains("/nonexistent/extractor")
     );
 }
+
+#[tokio::test]
+async fn a_eurostar_confirmation_kitinerary_cannot_read_is_read_and_shown() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    let html = include_str!("fixtures/eurostar_return.html");
+    let raw = format!(
+        "From: Eurostar <noreply@eurostar.com>\r\n\
+         Subject: Booking confirmation | Thursday, 7 March 2030 - Reference: TESTZZ\r\n\
+         Content-Type: text/html; charset=utf-8\r\n\r\n{html}"
+    );
+    let id = store(
+        &pool,
+        OWNER,
+        &Message {
+            id: "m5".into(),
+            received_at: Utc::now(),
+            raw: raw.into_bytes(),
+        },
+    )
+    .await
+    .unwrap();
+    // The stand-in extractor finds nothing in it, as kitinerary does.
+    assert!(extract_one(&pool, &stub(), "stub 1", id).await.unwrap());
+
+    let app = app(pool.clone());
+    let legs = get(&app, &pool, OWNER, "/api/itinerary").await;
+    let eurostar: Vec<_> = legs
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|l| l["provider"] == "Eurostar")
+        .collect();
+    assert_eq!(eurostar.len(), 2, "{legs}");
+    assert_eq!(eurostar[0]["seat"], "Coach 3, seat 41");
+    let unread = get(&app, &pool, OWNER, "/api/unread").await;
+    assert!(
+        unread
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["gmail_id"] != "m5")
+    );
+}

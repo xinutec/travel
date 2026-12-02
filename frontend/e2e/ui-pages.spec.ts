@@ -160,6 +160,9 @@ test('not understood — long subjects and a failed read fit @ phone width', asy
 }, testInfo) => {
   await mockApi(page);
   await page.goto('/unread');
+  // Grouped by sender and collapsed: open both, so the long lines are measured.
+  await page.getByText('rail.example', { exact: true }).click();
+  await page.getByText('air.example', { exact: true }).click();
   await page.getByText('Boarding pass').waitFor();
   await expectCleanLayout(page, testInfo);
 });

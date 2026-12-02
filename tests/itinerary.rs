@@ -193,3 +193,28 @@ fn markup_that_is_not_a_reservation_yields_nothing() {
     let t = one(serde_json::json!({"@type": "EmailMessage", "description": "Review your stay"}));
     assert!(legs(&t, 1).unwrap().is_empty());
 }
+
+#[test]
+fn a_station_left_as_its_code_reads_as_the_station() {
+    // Eurostar's barcode names stations by Benerail code; kitinerary places
+    // them but keeps the code as the name.
+    let t = one(serde_json::json!({
+        "@type": "TrainReservation",
+        "reservationNumber": "TESTCC",
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "departureDay": "2030-02-26",
+            "departureStation": {"@type": "TrainStation", "name": "GBSPX", "identifier": "benerail:GBSPX"},
+            "arrivalStation": {"@type": "TrainStation", "name": "FRPNO", "identifier": "benerail:FRPNO"}
+        }
+    }));
+    let l = &legs(&t, 1).unwrap()[0];
+    assert_eq!(l.from.as_ref().unwrap().name, "St Pancras");
+    assert_eq!(l.to.as_ref().unwrap().name, "Gare du Nord");
+
+    // A real name is kept, even when the code is known.
+    let mut named: serde_json::Value = serde_json::from_str(&t).unwrap();
+    named[0]["reservationFor"]["departureStation"]["name"] = "London St Pancras Int'l".into();
+    let l = &legs(&named.to_string(), 1).unwrap()[0];
+    assert_eq!(l.from.as_ref().unwrap().name, "London St Pancras Int'l");
+}

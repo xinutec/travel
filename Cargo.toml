@@ -41,6 +41,8 @@ chrono-tz = "0.10"
 base64 = "0.22"
 # Sender and subject of a stored message, MIME-decoded.
 mail-parser = "1"
+# Entities in the HTML of an email read without kitinerary (src/eurostar.rs).
+html-escape = "0.3"
 anyhow = "1"
 thiserror = "2"
 # Generates the frontend TS interfaces from these Rust types (see scripts/

@@ -1,0 +1,5923 @@
+# Benerail code<TAB>name, from Wikidata P8448. Regenerate: scripts/gen-stations.py
+ATAAE	Melk
+ATAAH	St. Pölten Hauptbahnhof
+ATAAO	Wels Hauptbahnhof
+ATABF	Neumarkt-Kallham
+ATABM	Wien Meidling
+ATABR	Wiener Neustadt Hauptbahnhof
+ATACA	Mürzzuschlag
+ATADP	Leoben Hauptbahnhof
+ATAEX	Dorfgastein
+ATAFA	Schwaz
+ATAFQ	Lustenau
+ATAGN	Schladming
+ATAGR	Bahnhof Eben im Pongau
+ATAGU	Lienz
+ATAHJ	Selzthal
+ATAHM	Gmunden
+ATAHZ	Bad Ischl
+ATAIM	Bad Aussee
+ATAJH	Graz Ostbahnhof-Messe
+ATALA	Innsbruck Hauptbahnhof
+ATANT	St. Anton am Arlberg
+ATAPU	Attnang-Puchheim
+ATATT	Amstetten
+ATBAM	Bruck an der Mur
+ATBIS	Bischofshofen
+ATBLU	Bludenz
+ATBRE	Bahnhof Bregenz
+ATBXL	Brixlegg
+ATFEL	Feldkirch
+ATFWN	Vienna Airport
+ATFWT	Fritzens-Wattens
+ATGBT	Golling-Abtenau
+ATGRZ	Graz Hauptbahnhof
+ATHFG	Hopfgarten im Brixental
+ATHHM	Bahnhof Hohenems
+ATHIT	Hall in Tirol
+ATHTH	Wien Hütteldorf
+ATIMS	Imst-Pitztal
+ATINW	Innsbruck Westbahnhof
+ATJEN	Jenbach
+ATKDL	Kundl
+ATKLG	Klagenfurt Hauptbahnhof
+ATKUF	Kufstein
+ATLAN	Landeck-Zams
+ATMYH	Mayrhofen im Zillertal
+ATOTZ	Ötztal
+ATSAL	Salzburg Hauptbahnhof
+ATSSV	Schwarzach-St. Veit
+ATSTV	St. Valentin
+ATVIC	Villach Hbf
+ATWIH	Wien Hauptbahnhof
+ATWIW	Vienna West
+ATWOR	Wörgl Hauptbahnhof
+BEAAD	Lembeek
+BEAAL	Aalst
+BEAAR	Aarschot
+BEAAS	Aarsele
+BEABC	Antwerp-Central
+BEABG	Tamines
+BEABL	Péruwelz
+BEABT	Brussels Airport-Zaventem
+BEACB	Froyennes
+BEACR	Acren
+BEADL	Anderlecht
+BEAIS	Aiseau
+BEALB	Antwerpen-Luchtbal
+BEALK	Alken
+BEALR	Angleur
+BEALT	Aalter
+BEAMA	Amay
+BEAMP	Ampsin
+BEAND	Andenne
+BEANE	Anseremme
+BEANG	Antoing
+BEANS	Ans
+BEANZ	Anzegem
+BEAPP	Appelterre
+BEARC	Archennes
+BEARL	Arlon
+BEASE	Asse
+BEASS	Assesse
+BEATH	Ath
+BEAUB	Aubange
+BEAUV	Auvelais
+BEAYE	Aye
+BEAYW	Aywaille
+BEAZU	Antwerp-South
+BEBAA	Baasrode-South
+BEBAD	Balegem-Dorp
+BEBAL	Balen
+BEBAN	Bastogne-North
+BEBAR	Barvaux
+BEBAS	Bastogne-South
+BEBAZ	Balegem-Zuid
+BEBBG	Bambrugge
+BEBCE	Brussels-Central
+BEBDA	Buda
+BEBDL	Boondael
+BEBEA	Beauraing
+BEBEE	Beersel
+BEBEI	Beignée
+BEBEL	Bellem
+BEBER	Beverlo
+BEBEU	Beuzet
+BEBEV	Beveren
+BEBEX	Bertrix
+BEBGD	Begijnendijk
+BEBHM	Antwerp-Berchem
+BEBIA	Bierset-Awans
+BEBIE	Bierges-Walibi
+BEBIL	Bilzen
+BEBIN	Binche
+BEBKR	Bokrijk
+BEBLC	Braine-le-Comte
+BEBLE	Bleret
+BEBLM	Blanmont
+BEBLN	Blaton
+BEBLR	Berlaar
+BEBMI	Brussels-South
+BEBML	Bomal
+BEBNM	Beernem
+BEBNO	Brussels-North
+BEBOC	Bockstael
+BEBOE	Boechout
+BEBOH	Bas-Oha
+BEBOI	Booischot
+BEBOK	Boortmeerbeek
+BEBOO	Boom
+BEBOR	Bornem
+BEBOS	Boitsfort
+BEBOU	Bouwel
+BEBOV	Saint-Denis-Bovesse
+BEBQL	Brussels-Luxembourg
+BEBRA	Bracquegnies
+BEBRC	Brugelette
+BEBRD	Bordet
+BEBRE	Bressoux
+BEBRG	Brugge
+BEBRL	Braine-l'Alleud
+BEBRN	Beringen
+BEBSE	Belsele
+BEBSP	Brugge-Sint-Pieters
+BEBSS	Bissegem
+BEBSU	Boussu
+BEBUG	Buggenhout
+BEBUI	Buizingen
+BEBUR	Burst
+BEBVD	Beervelde
+BEBWV	Basse-Wavre
+BEBXW	Brussels-West
+BEBZE	Berzée
+BECAC	Cambron-Casteau
+BECAR	Carnières
+BECBG	Carlsbourg
+BECBL	Comblain-la-Tour
+BECDI	Chapelle-Dieu
+BECDS	Château-de-Seilles
+BECHE	Chênée
+BECHO	Charleroi-West
+BECHS	Charleroi-Central
+BECHT	Châtelet
+BECIN	Ciney
+BECIR	Courrière
+BECLN	Callenelle
+BECMO	Céroux-Mousty
+BECMT	Courcelles-Motte
+BECOM	Comines
+BECON	Brussels-Congress
+BECOO	Coo
+BECOU	Couvin
+BECPS	Chapois
+BECSE	Court-Saint-Étienne
+BECSH	Cour-sur-Heure
+BECTC	Couillet
+BECTE	Chastre
+BEDAV	Dave-Saint-Martin
+BEDBG	Duinbergen
+BEDEI	Deinze
+BEDEL	Delta
+BEDEW	Denderleeuw
+BEDHK	De Hoek
+BEDIE	Vivier d'Oie
+BEDIG	Diegem
+BEDIK	Diksmuide
+BEDIL	Dilbeek
+BEDIN	Dinant
+BEDIP	Diepenbeek
+BEDIS	Diest
+BEDMD	Dendermonde
+BEDOL	Dolhain-Gileppe
+BEDPA	De Panne
+BEDPI	De Pinte
+BEDRO	Drongen
+BEDSG	Sint-Gillis
+BEDUF	Duffel
+BEECA	Écaussinnes
+BEEDE	Ede
+BEEEK	Eeklo
+BEEIC	Eichem
+BEEIN	Eine
+BEEKE	Ekeren
+BEEKN	Eke-Nazareth
+BEEME	Erpe-Mere
+BEENG	Enghien
+BEENS	Engis
+BEEPP	Eppegem
+BEEQV	Erquelinnes-Village
+BEERB	Erbisœul
+BEERE	Erembodegem
+BEERN	Ernage
+BEERP	Erps-Kwerps
+BEERQ	Erquelinnes
+BEESL	Essene-Lombeek
+BEESN	Essen
+BEESX	Esneux
+BEETT	Etterbeek
+BEEUP	Eupen
+BEEVR	Evere
+BEEZE	Ezemaal
+BEFAC	Franchimont
+BEFAI	Fraipont
+BEFAL	Florival
+BEFAM	Familleureux
+BEFAR	Farciennes
+BEFAU	Faux
+BEFEX	Fexhe-le-Haut-Clocher
+BEFIR	Franière
+BEFLA	Flawinne
+BEFLE	Fleurus
+BEFLF	Floreffe
+BEFLG	Flémalle-Grande
+BEFLH	Flémalle-Haute
+BEFLO	Florenville
+BEFLR	Florée
+BEFOE	Forest-East
+BEFOM	Forest-South
+BEFON	Fontaine-Valmont
+BEFOR	Forrières
+BEFRA	Frameries
+BEFRC	Forchies
+BEGAL	Galmaarden
+BEGAS	Gastuche
+BEGAV	Gavere-Asper
+BEGBG	Gentbrugge
+BEGDA	Gent-Dampoort
+BEGDV	Godarville
+BEGEC	Gendron-Celles
+BEGED	Gedinne
+BEGEE	Geel
+BEGEL	Genval
+BEGEM	Gembloux
+BEGEN	Genk
+BEGER	Geraardsbergen
+BEGHL	Ghlin
+BEGLP	Gouy-lez-Piéton
+BEGLY	Genly
+BEGNT	Gent-Sint-Pieters
+BEGOD	Godinne
+BEGOU	Gouvy
+BEGRA	Graide
+BEGRB	Groot-Bijgaarden
+BEGRM	Germoir
+BEGRO	Groenendaal
+BEGRS	Spa-Géronstère
+BEGRU	Grupont
+BEGTR	Gontrode
+BEHAB	Habay
+BEHAI	Hainin
+BEHAL	Halle
+BEHAM	Hamoir
+BEHAN	Hansbeke
+BEHAR	Harelbeke
+BEHAS	Hasselt
+BEHAU	Haute-Flône
+BEHAV	Havré
+BEHAY	Halanzy
+BEHCH	Harchies
+BEHCT	Haacht
+BEHEE	Heverlee
+BEHEH	Hergenrath
+BEHEI	Heide
+BEHEL	Herzele
+BEHEM	Hemiksem
+BEHEN	Haren
+BEHER	Herseaux
+BEHES	Herentals
+BEHET	Herent
+BEHEU	Heusden
+BEHEV	Hever
+BEHIL	Hillegem
+BEHLT	Hoeilaart
+BEHMB	Hambos
+BEHMT	Hamont
+BEHNY	Hennuyères
+BEHOB	Heist-op-den-Berg
+BEHOF	Hofstade
+BEHOL	Holleken
+BEHON	Hony
+BEHOP	Hoboken-Polder
+BEHOV	Hove
+BEHRG	Houraing
+BEHRN	Herne
+BEHRP	Hourpes
+BEHRS	Haren-South
+BEHSH	Ham-sur-Heure
+BEHSS	Ham-sur-Sambre
+BEHST	Heist
+BEHTL	Herstal
+BEHTT	Haaltert
+BEHUI	Huizingen
+BEHUY	Huy
+BEHVN	Haversin
+BEHYT	Houyet
+BEHZD	Heizijde
+BEIDD	Iddergem
+BEIDE	Idegem
+BEIEM	Ingelmunster
+BEIEP	Ieper
+BEIZE	Izegem
+BEJAM	Jamioulx
+BEJBE	Jambes-Est
+BEJEM	Rochefort-Jemelle
+BEJES	Jemappes
+BEJET	Jette
+BEJLV	Juslenville
+BEJMB	Jambes
+BEJOB	Saint-Job
+BEJSM	Jemeppe-sur-Meuse
+BEJSS	Jemeppe-sur-Sambre
+BEJUR	Jurbise
+BEKAL	Kalmthout
+BEKAP	Kapellen
+BEKEB	Aalst-Kerrebroek
+BEKES	Kessel
+BEKIE	Kiewit
+BEKIJ	Kijkuit
+BEKNO	Knokke
+BEKOB	Kapelle-op-den-Bos
+BEKOG	Kortenberg
+BEKOK	Kortemark
+BEKOR	Kortrijk
+BEKOZ	Koksijde
+BEKTK	Kontich-Lint
+BEKWA	Kwatrecht
+BELAB	Labuissière
+BELAD	Landelies
+BELAI	Sclaigneaux
+BELAN	Landen
+BELAS	La Louvière-South
+BELAZ	La Louvière-Centre
+BELCP	Campinaire
+BELDG	Landegem
+BELDZ	Londerzeel
+BELEB	Lebbeke
+BELED	Lede
+BELEE	Leuze
+BELEI	Leignon
+BELEM	Leman
+BELEO	Leopoldsburg
+BELES	Lessines
+BELEU	Leuven
+BELEV	Leval
+BELGG	Liège-Guillemins
+BELGY	Ligny
+BELHP	La Hulpe
+BELIB	Libramont
+BELIC	Lichtervelde
+BELID	Lierde
+BELIE	Liedekerke
+BELIL	Lillois
+BELIN	Linkebeek
+BELIR	Lier
+BELIS	Liers
+BELJO	Liège-Carré
+BELNG	Langdorp
+BELNS	Lens
+BELOB	Lobbes
+BELOD	Lodelinsart
+BELOK	Lokeren
+BELOM	Lommel
+BELON	Lonzée
+BELOT	Lot
+BELOU	Louvain-la-Neuve
+BELPA	Liège-Saint-Lambert
+BELRO	La Roche
+BELSC	Sclessin
+BELSS	Lissewege
+BELTN	Lustin
+BELUT	Luttre
+BEMAA	Maria-Aalter
+BEMAB	Sint-Mariaburg
+BEMAD	Malderen
+BEMAF	Maffle
+BEMAG	Mariembourg
+BEMAL	Marloie
+BEMAN	Manage
+BEMAP	Marchienne-au-Pont
+BEMAR	Marbehan
+BEMAU	Maubray
+BEMAY	Mazy
+BEMCN	Mechelen-Nekkerspoel
+BEMEC	Mechelen
+BEMEE	Melle
+BEMEF	Marche-en-Famenne
+BEMEH	Melreux-Hotton
+BEMEI	Meiser
+BEMEK	Melkouwen
+BEMEL	Melsele
+BEMEN	Menen
+BEMER	Merode
+BEMES	Messancy
+BEMEY	Méry
+BEMIM	Milmort
+BEMLD	Marche-les-Dames
+BEMLE	Marche-lez-Écaussinnes
+BEMLM	Mollem
+BEMOD	Mortsel-Deurnesteenweg
+BEMOE	Moensberg
+BEMOG	Mortsel-Oude-God
+BEMOL	Mol
+BEMOM	Momalle
+BEMOO	Moortsele
+BEMOR	Mortsel-Liersesteenweg
+BEMOS	Moustier
+BEMOU	Mouscron
+BEMOW	Morlanwelz
+BEMRB	Merelbeke
+BEMRT	Mortsel
+BEMRZ	Marchienne-Zone
+BEMSG	Mont-Saint-Guibert
+BEMSY	Masnuy-Saint-Pierre
+BEMTM	Merchtem
+BEMUI	Muizen
+BEMUN	Munkzwalm
+BEMVA	Mévergnies-Attre
+BENAN	Naninne
+BENAT	Natoye
+BENDD	Antwerpen-Noorderdokken
+BENEE	Neerpelt
+BENES	Nessonvaux
+BENEU	Neufchâteau
+BENEV	Neufvilles
+BENIE	Niel
+BENIJ	Nijlen
+BENIM	Nimy
+BENIN	Ninove
+BENIV	Nivelles
+BENKP	Noorderkempen
+BENKW	Nieuwkerken-Waas
+BENME	Namêche
+BENOS	Nossegem
+BENWD	Neerwinden
+BEOBA	Obaix-Buzet
+BEOBO	Obourg
+BEODG	Oudegem
+BEOHE	Oud-Heverlee
+BEOKG	Okegem
+BEOLE	Olen
+BEOOK	Oostkamp
+BEOPW	Opwijk
+BEOST	Oostende
+BEOTT	Ottignies
+BEOUD	Oudenaarde
+BEOVE	Overpelt
+BEPAP	Papignies
+BEPCN	Pont-à-Celles
+BEPDS	Pont-de-Seraing
+BEPEC	Pécrot
+BEPEI	Pepinster-Cité
+BEPEP	Pepinster
+BEPHI	Philippeville
+BEPLS	Paliseul
+BEPOI	Poix-Saint-Hubert
+BEPOP	Poperinge
+BEPRO	Profondsart
+BEPRY	Pry
+BEPSR	Poulseur
+BEPTN	Piéton
+BEPUU	Puurs
+BEQMO	Mons
+BEQNM	Namur
+BEQRG	Quaregnon
+BEQUE	Quévy
+BEQUI	Quiévrain
+BEREB	Rebaix
+BEREN	Ronse
+BERIV	Rivage
+BERIX	Rixensart
+BERMC	Remicourt
+BERNS	Rhisnes
+BEROE	Roeselare
+BERON	Ronet
+BEROX	Roux
+BERSG	Ruisbroek-Sauvegarde
+BERUI	Ruisbroek
+BESAB	Berchem-Sainte-Agathe
+BESAG	Saint-Ghislain
+BESBE	Sart-Bernard
+BESBK	Schendelbeke
+BESCE	Schelle
+BESCH	Schoonaarde
+BESCK	Schaarbeek
+BESCL	Schellebelle
+BESCM	Stockem
+BESDB	Sint-Denijs-Boekel
+BESDW	Scheldewindeke
+BESGR	Sint-Genesius-Rode
+BESHL	Schulen
+BESHU	Brussels-Schuman Station
+BESII	Sinaai
+BESIL	Silly
+BESIM	Simonis
+BESIN	Sint-Niklaas
+BESIT	Sint-Truiden
+BESJW	Sint-Joris-Weert
+BESKP	Serskamp
+BESKW	Sint-Katelijne-Waver
+BESLY	Sleidinge
+BESMB	Sint-Martens-Bodegem
+BESOI	Soignies
+BESPA	Spa
+BESSS	Solre-sur-Sambre
+BESTA	Statte
+BESYE	Sy
+BETES	Testelt
+BETET	Tour and Taxis
+BETHE	Theux
+BETHG	Terhagen
+BETHI	Thieu
+BETHN	Thuin
+BETHU	Thulin
+BETIE	Tienen
+BETIL	Tilff
+BETIT	Tielt
+BETIY	Tilly
+BETLB	Tollembeek
+BETLN	Tielen
+BETMS	Temse
+BETNT	Ternat
+BETON	Tongeren
+BETOR	Torhout
+BETOU	Tournai
+BETRO	Trooz
+BETRP	Trois-Ponts
+BETUB	Tubize
+BETUR	Turnhout
+BEUCA	Uccle-Calevoet
+BEUST	Uccle-Stalle
+BEVEC	Verviers-Central
+BEVEP	Verviers-Palais
+BEVER	Vertrijk
+BEVIE	Vielsalm
+BEVIL	Vilvoorde
+BEVIR	Virton
+BEVIS	Visé
+BEVIV	Viville
+BEVLT	Veltem
+BEVLV	Villers-la-Ville
+BEVMB	Viane-Moerbeke
+BEVNE	Veurne
+BEVOR	Voroux
+BEVPO	Ville-Pommerœul
+BEVTE	Vichte
+BEVYF	Vijfhuizen
+BEWAA	Waarschoot
+BEWAM	Waremme
+BEWAR	Waregem
+BEWAV	Wavre
+BEWCT	Walcourt
+BEWDE	Weerde
+BEWDG	Wondelgem
+BEWDT	Wildert
+BEWEL	Welkenraedt
+BEWER	Wervik
+BEWES	Wespelaar-Tildonk
+BEWET	Wetteren
+BEWEZ	Wezemaal
+BEWIC	Wichelen
+BEWIJ	Wijgmaal
+BEWIL	Willebroek
+BEWLL	Welle
+BEWOF	Wolfstee
+BEWTL	Waterloo
+BEWVG	Wevelgem
+BEYVG	Yves-Gomezée
+BEYVO	Yvoir
+BEZBG	Zandbergen
+BEZDG	Zedelgem
+BEZDR	Zolder
+BEZEE	Zeebrugge-Dorp
+BEZEL	Zele
+BEZET	Zeebrugge-Strand
+BEZGM	Zingem
+BEZIC	Zichem
+BEZLK	Zellik
+BEZON	Zonhoven
+BEZOT	Zottegem
+BEZVT	Zaventem
+BEZWA	Zwankendamme
+BEZWI	Zwijndrecht
+BGAAC	Svilengrad
+BGAAD	Burgas Railway Station
+BGAAE	Gorna Oryahovitsa Railway Station
+BGDGN	Dragoman
+BGRUR	Ruse Razpredelitelna
+CHAAC	Maienfeld
+CHAAE	Uznach
+CHAAF	Turgi
+CHAAG	Betten Talstation
+CHAAH	Campocologno
+CHAAI	Les Verrières
+CHAAJ	Domat/Ems
+CHAAK	Filisur
+CHAAL	Ilanz
+CHAAM	Jenaz
+CHAAN	La Chaux-de-Fonds
+CHAAO	Klosters Dorf
+CHAAP	Küblis
+CHAAQ	Mörel
+CHAAT	Oberalppass
+CHAAU	Oberwald
+CHAAV	Sursee
+CHAAX	Pontresina
+CHAAY	Poschiavo
+CHABA	Randa
+CHABB	Reckingen
+CHABC	Winterthur
+CHABD	Reichenau-Tamins
+CHABF	St. Niklaus
+CHABG	Samedan
+CHABH	Schiers
+CHABI	Sedrun
+CHABJ	Stalden-Saas
+CHABK	Täsch
+CHABL	Tavanasa-Breil/Brigels
+CHABM	Thusis
+CHABO	Tiefencastel
+CHABP	Tirano
+CHABQ	Trun
+CHABR	Versam-Safien
+CHABS	Wil
+CHABV	Courgenay
+CHABX	Château-d'Oex
+CHABY	Chernex
+CHACB	Montbovon
+CHACC	Rougemont
+CHACD	Lenk im Simmental
+CHACE	Railway station SBB
+CHACF	Saanenmöser
+CHACG	Schönried
+CHACH	Solothurn
+CHACJ	Wildegg
+CHACK	Bassecourt
+CHACM	Grandgourt
+CHACO	Winterthur Grüze
+CHACP	Winterthur Seen
+CHACQ	Biberbrugg
+CHACR	Münsingen
+CHACS	Rheineck
+CHACW	Lichtensteig
+CHACX	Yverdon-les-Bains
+CHACY	Weite
+CHACZ	Wengen
+CHADA	Schönenwerd
+CHADB	Wädenswil
+CHADC	Islikon
+CHADD	Zermatt
+CHADF	Zürich Oerlikon
+CHADG	Courtelary
+CHADH	Vernayaz
+CHADK	Salgesch
+CHADM	Leissigen
+CHADN	Ziegelbrücke
+CHADO	Travers
+CHADQ	Moutier
+CHADR	Hohtenn
+CHADS	Thalwil
+CHADT	Andermatt
+CHADU	Wohlen
+CHADV	Wiesendangen
+CHADY	Weinfelden
+CHADZ	Villeneuve
+CHAEA	Sonceboz-Sombeval
+CHAEB	Münsterlingen-Scherzingen Station
+CHAEC	Rorschach Hafen
+CHAED	Rorschach
+CHAEE	Mendrisio
+CHAEF	Courtételle
+CHAEG	Oberwinterthur
+CHAEI	Rotkreuz
+CHAEK	Dottikon-Dintikon
+CHAEL	Wetzikon
+CHAEM	Rivera-Bironico
+CHAEN	Courtemaîche
+CHAEO	Ausserberg
+CHAEP	Leuk
+CHAEQ	Walchwil
+CHAER	Gordola
+CHAES	Riazzino-Cugnasco
+CHAEU	Tenero
+CHAEV	Melide
+CHAEX	Trübbach
+CHAEY	Allaman
+CHAFB	Goldach
+CHAFC	Liestal
+CHAFD	Mörschwil
+CHAFI	Riddes
+CHAFM	Därligen
+CHAFO	Gampel-Steg
+CHAFQ	Ardon
+CHAFS	Les Marécottes
+CHAFT	Sulgen
+CHAFV	Laufen
+CHAFW	Romont FR
+CHAFY	Cadenazzo
+CHAFZ	Puidoux
+CHAGA	Martigny
+CHAGB	Landquart
+CHAGD	St-Maurice
+CHAGE	Courchavon
+CHAGF	Bulle
+CHAGG	Finhaut
+CHAGK	Eglisau
+CHAGL	Vallorbe
+CHAGM	Rheinfelden AG
+CHAGN	Pratteln
+CHAGO	Arth-Goldau
+CHAGP	Etzwilen
+CHAGR	Alp Grüm
+CHAGS	Turtmann
+CHAGU	Flamatt
+CHAGW	Glarus
+CHAGX	Giubiasco
+CHAHA	Nyon
+CHAHB	Buix
+CHAHC	Huttwil
+CHAHD	Koblenz
+CHAHE	Flawil
+CHAHF	Langnau im Emmental
+CHAHG	Neuhausen
+CHAHH	Charrat-Fully
+CHAHI	Raron
+CHAHJ	Bülach
+CHAHK	Murten/Morat
+CHAHL	Courfaivre
+CHAHO	Nesslau-Neu St. Johann
+CHAHP	Oensingen
+CHAHQ	Konolfingen
+CHAHS	Orsières
+CHAHT	Kreuzlingen
+CHAHU	Payerne
+CHAHV	Roche VD
+CHAHX	Rolle
+CHAHY	Linthal
+CHAHZ	Schwarzenburg
+CHAIC	Tavannes
+CHAIE	Nänikon-Greifensee
+CHAIF	St-Ursanne
+CHAII	Dübendorf
+CHAIK	Schwanden
+CHAIL	Palézieux
+CHAIM	Schwerzenbach
+CHAIN	Morges
+CHAIO	Zug
+CHAIQ	St-Imier
+CHAIR	Airolo
+CHAIS	Saxon
+CHAIT	Faulensee
+CHAIV	Chamoson-St-Pierre-de-Clages
+CHAIW	Evionnaz
+CHAIX	Rapperswil SG
+CHAIY	Sissach
+CHAIZ	Sevelen
+CHAJA	Muri AG
+CHAJB	Räfis-Burgerau
+CHAJC	Othmarsingen
+CHAJD	Zürich Hauptbahnhof
+CHAJF	Lausanne
+CHAJG	Grenchen Nord
+CHAJM	Zurich Altstetten
+CHAJN	Zürich Enge
+CHAJO	Zurich Airport
+CHAKE	Lauterbrunnen
+CHAKJ	Scuol-Tarasp
+CHALS	Chêne-Bourg
+CHBAS	Basel SBB
+CHBBG	Bergün/Bravuogn
+CHBBZ	Brig Bahnhofplatz
+CHBCA	Biasca
+CHBCT	Boncourt
+CHBDF	Burgdorf
+CHBDS	Baden
+CHBEX	Bex
+CHBGG	Brugg
+CHBLH	Bellach
+CHBNN	Brunnen
+CHBRE	Brienz
+CHBRH	Brünig-Hasliberg
+CHBRN	Bern
+CHBRZ	Bad Ragaz
+CHBSI	Bassins
+CHBUC	Buchs
+CHCRN	Celerina
+CHCUR	La Cure
+CHDDF	Davos Dorf
+CHDMU	Disentis/Mustér
+CHDOR	Dornach-Arlesheim
+CHERS	Erstfeld
+CHFAI	Faido
+CHFLL	Flüelen
+CHFRU	Frutigen
+CHFSC	Fiesch
+CHGAE	Geneva Airport
+CHGEN	Genolier
+CHGIR	Givrins
+CHGLV	Glovelier
+CHGMN	Gümmenen
+CHGPP	Goppenstein
+CHGRS	Grenchen Süd
+CHGSC	Göschenen
+CHGTK	Gelterkinden
+CHGVA	Genève-Cornavin
+CHHZB	Herzogenbuchsee
+CHIKW	Interlaken West
+CHIMM	Immensee
+CHINS	Ins
+CHKAR	Küssnacht am Rigi
+CHKRZ	Kerzers
+CHKST	Klosters Platz
+CHLAS	L'Asse
+CHLCM	La Chèvrerie-Monterêt
+CHLEY	Leysin-Feydey
+CHLGI	La Givrine
+CHLJO	La Joy-Clinique
+CHLUG	Lugano
+CHLVU	La Vuarpillière
+CHMEI	Meiringen
+CHMEN	Meilen
+CHMUI	Le Muids
+CHMUR	Mürren
+CHPLZ	Les Plantaz
+CHPRA	Les Pralies
+CHQGL	St. Gallen
+CHQNC	Neuchâtel
+CHRIP	Gornergrat
+CHRZR	Arzier
+CHSAC	Sachseln
+CHSCE	St-Cergue
+CHSCP	Schüpfheim
+CHSGL	Sagliains
+CHSIR	Sion
+CHSMA	St. Margrethen
+CHSPM	St. Peter-Molinis
+CHSTA	Stein-Säckingen
+CHSTS	Stans
+CHSUC	Sus-Châtel
+CHTRX	Trélex
+CHVIT	Vitznau
+CHWOL	Wolfenschiessen
+CHZDC	Aigle
+CHZDI	Bellinzona
+CHZDK	Bienne
+CHZDS	Chiasso
+CHZDT	Chur
+CHZDW	Delémont
+CHZHB	Engelberg
+CHZHF	Fribourg
+CHZHJ	Grindelwald
+CHZHK	Gstaad
+CHZHR	Kandersteg
+CHZJF	Les Diablerets
+CHZJI	Locarno
+CHZJP	Montreux
+CHZKA	Sargans
+CHZKO	Sierre/Siders
+CHZKZ	Vevey
+CHZLB	Visp
+CHZLN	Porrentruy
+CHZTG	Interlaken Ost
+CHZUH	Zurich Hardbrücke
+CHZUZ	Zuoz
+CZAAA	Adamov
+CZAAB	Bakov nad Jizerou
+CZAAF	Bělá pod Bezdězem
+CZAAG	Bělčice
+CZAAH	Benešov nad Ploučnicí
+CZAAI	Benešov u Prahy
+CZAAJ	Beroun
+CZAAK	Bílina
+CZAAM	Blansko
+CZAAN	Blatná
+CZAAO	Blatno u Jesenice
+CZAAP	Blížejov
+CZAAQ	Bludov
+CZAAS	Bělotín
+CZAAT	Biskupice u Luhačovic
+CZAAU	Blažovice
+CZAAW	Bohutice
+CZAAX	Bojkovice
+CZAAY	Branná
+CZABA	Bohuslavice u Kyjova (train station)
+CZABB	Brankovice
+CZABH	Brniště
+CZABJ	Brno hlavní nádraží
+CZABN	Chomutov
+CZABO	Brno-Slatina
+CZABP	Brno-Královo Pole
+CZABQ	Bruntál
+CZABS	Břest
+CZABT	Březno u Chomutova
+CZABU	Brumov
+CZABW	Břeclav
+CZABX	Březnice
+CZABY	Bučovice
+CZABZ	Bylnice (train station)
+CZACA	Bystřice pod Hostýnem
+CZACB	Bzenec
+CZACE	Mariánské Lázně
+CZACG	Čáslav
+CZACH	Častolovice
+CZACJ	Čerčany
+CZACL	Česká Kamenice
+CZACM	Bohumín
+CZACO	Česká Metuje
+CZACR	České Velenice
+CZACS	Český Těšín
+CZACT	Číčenice
+CZACV	Čimelice
+CZACY	Praha Masarykovo nádraží
+CZADA	Choceň
+CZADB	Chodov
+CZADD	Chomutov město railway stop
+CZADE	Chotěboř
+CZADF	Chrast u Chrudimi
+CZADG	Chrudim
+CZADI	Dětmarovice
+CZADJ	Děčín central
+CZADK	Děčín východ
+CZADM	Dobronín
+CZADN	Dobřany
+CZADQ	Dolní Lipka
+CZADR	Dolní Žleb
+CZADS	Domašov nad Bystřicí
+CZADT	Domažlice
+CZADU	Doudleby nad Orlicí
+CZAEA	Dvůr Králové nad Labem
+CZAEB	Drahotuše
+CZAEE	Františkovy Lázně
+CZAEF	Frenštát pod Radhoštěm
+CZAEG	Frýdek-Místek
+CZAEH	Frýdlant nad Ostravicí
+CZAEK	Golčův Jeníkov město (train station)
+CZAEL	Zlín střed
+CZAEM	Zlín-Louky
+CZAEN	Zlín-Malenovice (train station)
+CZAEO	Zlín-Malenovice zastávka
+CZAEP	Zlín-Prštné
+CZAET	Hanušovice
+CZAEU	Havířov
+CZAEV	Havlíčkův Brod
+CZAEX	Hlinsko v Čechách
+CZAEZ	Hluboká nad Vltavou-Zámostí
+CZAFA	Hodkovice nad Mohelkou
+CZAFB	Hodonín
+CZAFC	Holešov (train station)
+CZAFD	Holýšov
+CZAFF	Horažďovice předměstí
+CZAFH	Horní Cerekev
+CZAFI	Horní Moštěnice
+CZAFJ	Horní Branná
+CZAFK	Horní Lideč
+CZAFL	Horní Lipová
+CZAFM	Horní Suchá
+CZAFN	Hořice v Podkrkonoší
+CZAFO	Hořovice
+CZAFP	Hostinné
+CZAFQ	Hradčovice
+CZAFR	Hladké Životice (train station)
+CZAFS	Hradec Králové hlavní nádraží
+CZAFT	Hrádek nad Nisou
+CZAFU	Hranice na Moravě (train station)
+CZAFV	Hronov (train station)
+CZAFX	Hrubá Voda
+CZAFY	Hrušovany nad Jevišovkou-Šanov
+CZAGA	Hulín (train station)
+CZAGD	Ivanovice na Hané
+CZAGE	Jablonné nad Orlicí
+CZAGF	Jablonné v Podještědí
+CZAGG	Návsí
+CZAGH	Jaroměř
+CZAGI	Jaroměřice nad Rokytnou
+CZAGJ	Jedlová
+CZAGK	Jeřmanice
+CZAGL	Jeseník
+CZAGN	Jeseník nad Odrou
+CZAGO	Jestřabice
+CZAGP	Jistebník
+CZAGQ	Jičín
+CZAGS	Jihlava
+CZAGT	Jince
+CZAGV	Jindřichův Hradec
+CZAGX	Kadaň-Prunéřov
+CZAHB	Karlovy Vary-Dvory railway stop
+CZAHC	Karviná Main Station
+CZAHD	Kladno
+CZAHE	Klášterec nad Ohří
+CZAHF	Klatovy (train station)
+CZAHG	Kojetín
+CZAHH	Kolín
+CZAHJ	Kopidlno
+CZAHK	Kostelec u Jihlavy (train station)
+CZAHL	Kostelec nad Orlicí město
+CZAHN	Krásná Lípa
+CZAHS	Kralupy nad Vltavou
+CZAHU	Krnov (train station)
+CZAHV	Kroměříž (train station)
+CZAHY	Křinec
+CZAHZ	Křižanov
+CZAIA	Kunčice nad Labem
+CZAIB	Kunovice
+CZAIC	Kunovice-Loučka
+CZAID	Kunovice zastávka
+CZAIE	Křenovice dolní nádraží
+CZAIF	Kutná Hora hlavní nádraží
+CZAII	Kyjov
+CZAIJ	Kyjov zastávka
+CZAIM	Křižanovice
+CZAIO	Lázně Kynžvart
+CZAIQ	Letohrad
+CZAIR	Letovice
+CZAIT	Liberec
+CZAIU	Libuň
+CZAIV	Lichkov
+CZAIW	Lipník nad Bečvou (train station)
+CZAIX	Lipová Lázně
+CZAJA	Lipová Lázně zastávka
+CZAJD	Litoměřice horní nádraží
+CZAJE	Litoměřice Město
+CZAJF	Lochovice (train station)
+CZAJG	Lomnice nad Popelkou
+CZAJH	Louny
+CZAJK	Lovosice
+CZAJN	railway station Luhačovice
+CZAJO	Luka nad Jihlavou
+CZAJQ	Lužná u Rakovníka
+CZAJR	Lysá nad Labem
+CZAJS	Malá Skála
+CZAJV	Marefy
+CZAJX	Martinice v Krkonoších
+CZAKA	Mělník
+CZAKB	Meziměstí
+CZAKE	Mikulovice (train station)
+CZAKF	Milevsko
+CZAKG	Milotice nad Opavou
+CZAKH	Mimoň
+CZAKI	Miroslav
+CZAKK	Milín
+CZAKL	Milovice
+CZAKM	Mladá Boleslav Main Station
+CZAKN	Mnichovo Hradiště
+CZAKQ	Moravské Budějovice (train station)
+CZAKR	Moravský Beroun
+CZAKS	Moravský Krumlov
+CZAKT	Moravský Písek
+CZAKU	Most
+CZAKV	Náchod
+CZAKX	Náměšť nad Oslavou (train station)
+CZAKY	Nepomuk
+CZAKZ	Neratovice
+CZALA	Nezamyslice
+CZALB	Nezdenice (train station)
+CZALC	Nemotice
+CZALD	Nesovice
+CZALE	Nevojice
+CZALG	Návojná
+CZALK	Nová Paka město
+CZALM	Nové Město nad Metují
+CZALP	Nový Bydžov
+CZALQ	Nové Sedlo u Lokte
+CZALR	Nymburk hlavní nádraží
+CZALS	Nymburk město
+CZALT	Nýřany
+CZALU	Obrataň
+CZALV	Obrnice
+CZALW	Okříšky
+CZALX	Olbramovice (train station)
+CZALY	Olomouc hlavní nádraží
+CZALZ	Opava východ
+CZAMA	Opava západ
+CZAMB	Opočno pod Orlickými horami
+CZAMD	Ostrava-Kunčice
+CZAME	Ostrava-Svinov
+CZAMF	Ostrava-Mariánské Hory (train station)
+CZAMG	Ostrava-Vítkovice
+CZAMH	Ostravice
+CZAMI	Ostroměř
+CZAMJ	Ostrov nad Ohř
+CZAMK	Ostrožská Nová Ves
+CZAMM	Otrokovice
+CZAMP	Pardubice hlavní nádraží
+CZAMS	Petrovice u Karviné
+CZAMV	Písek
+CZAMW	Planá u Mariánských Lázní (train station)
+CZAMX	Plasy
+CZANA	Plzeň-Jižní Předměstí
+CZANB	Počátky-Žirovnice
+CZANC	Podbořany
+CZANE	Poděbrady (train station)
+CZANF	Police nad Metují
+CZANH	Polom
+CZANI	Polichno
+CZANK	Potštejn
+CZANL	Potůčník
+CZANM	Popovice u Uherského Hradiště (train station)
+CZANN	Poteč
+CZANP	Praha-Bubny
+CZANQ	Praha-Dejvice
+CZANR	Praha-Holešovice
+CZANT	Praha-Libeň
+CZANU	Praha-Smíchov
+CZANV	Praha-Vršovice
+CZANW	Praha-Vysočany
+CZANZ	Prosenice
+CZAOA	Prostějov
+CZAOB	Protivín
+CZAOC	Přerov
+CZAOD	Přeštice
+CZAOE	Příbram
+CZAOG	Říkovice
+CZAOH	Radomyšl
+CZAOJ	Rakovník (train station)
+CZAOK	Ramzová (train station)
+CZAOL	Ražice
+CZAOM	Rokycany
+CZAON	Pardubice-Rosice nad Labem (train station)
+CZAOO	Roudnice nad Labem
+CZAOP	Rousínov
+CZAOR	Rožnov pod Radhoštěm
+CZAOS	Ruda nad Moravou
+CZAOT	Rumburk
+CZAOW	Rybniště
+CZAOX	Rychnov u Jablonce nad Nisou
+CZAOY	Řetenice
+CZAPA	Sedlice
+CZAPB	Semily
+CZAPF	Skalice nad Svitavou
+CZAPG	Skrbovice
+CZAPH	Skrochovice
+CZAPI	Slaný
+CZAPJ	Slavičín
+CZAPK	Slavkov u Brna
+CZAPN	Soběslav
+CZAPP	Sokolov
+CZAPS	Stará Paka
+CZAPT	Staré Město u Uherského Hradiště
+CZAPU	Staré Splavy railway stop
+CZAPZ	Strakonice
+CZAQB	Stříbro
+CZAQC	Studenec
+CZAQD	Studénka
+CZAQF	Suchdol nad Odrou
+CZAQG	Sušice
+CZAQH	Světlá nad Sázavou
+CZAQI	Svitavy
+CZAQJ	Svoboda nad Úpou
+CZAQO	Šlapanice
+CZAQS	Šumice
+CZAQT	Šumná
+CZAQU	Šumperk
+CZAQW	Švihov u Klatov
+CZAQX	Tábor
+CZAQZ	Teplice nad Metují
+CZARA	Tlumačov
+CZARB	Teplice v Čechách
+CZARC	Tišnov
+CZARI	Tršnice
+CZARJ	Třebenice
+CZARK	Trutnov hlavní nádraží
+CZARL	Třebechovice pod Orebem
+CZARM	Třebíč
+CZARN	Třeboň
+CZARO	Třemešná ve Slezsku
+CZARP	Třinec
+CZARR	Turnov
+CZARS	Týniště nad Orlicí (train station)
+CZART	Uherské Hradiště
+CZARU	Uherský Ostroh
+CZARV	Uherský Brod (train station)
+CZARW	Újezdec u Luhačovic
+CZARY	Uničov
+CZASA	Ústí nad Labem-Střekov
+CZASB	Ústí nad Labem západ
+CZASC	Ústí nad Orlicí
+CZASE	Valašské Klobouky
+CZASF	Valašské Meziříčí
+CZASG	Valšov
+CZASH	Varnsdorf
+CZASI	Velký Osek
+CZASJ	Veselí nad Lužnicí
+CZASK	Veselí nad Moravou
+CZASL	Vojtanov
+CZASQ	Vrchlabí (train station)
+CZASR	Vlkoš
+CZASS	Vésky
+CZAST	Vracov
+CZASU	Vsetín
+CZASV	Všetaty
+CZASW	Vyškov na Moravě
+CZASZ	Záhorovice
+CZATA	Zastávka u Brna
+CZATC	Zdice
+CZATG	Zlonice
+CZATH	Záhlinice
+CZATI	Znojmo
+CZATK	Zbiroh (train station)
+CZATN	Žamberk
+CZATP	Žatec
+CZATQ	Žatec západ (train station)
+CZATR	Žďár nad Sázavou
+CZATS	Žďárec u Skutče
+CZATT	Železná Ruda město
+CZATU	Železný Brod
+CZBDN	Brno dolní nádraží
+CZCBJ	České Budějovice
+CZCHB	Cheb
+CZCTB	Česká Třebová
+CZDUC	Duchcov railway stop
+CZKVV	Karlovy Vary
+CZLIP	Česká Lípa hlavní nádraží
+CZOHN	Ostrava hlavní nádraží
+CZPHN	Praha hlavní nádraží
+CZPZN	Plzeň hlavní nádraží
+CZUNL	Ústí nad Labem central
+CZZNM	Zábřeh na Moravě
+DEAAB	Beratzhausen
+DEAAC	Bienenbüttel
+DEAAF	Bodenheim
+DEAAG	Neckarsulm
+DEAAI	Buxtehude
+DEAAJ	Ebelsbach-Eltmann
+DEAAL	Aalen Central
+DEAAO	Feucht
+DEAAP	Geltendorf
+DEAAQ	Grevenbroich
+DEAAR	Grub am Forst railway stop
+DEAAS	Guntersblum
+DEAAT	Dülmen
+DEAAU	Haiger
+DEAAV	Hamburg-Neugraben
+DEAAW	Aachen West
+DEAAY	Herrenberg
+DEAAZ	Hochstadt-Marktzeuln
+DEABB	Leese-Stolzenau
+DEABE	Erftstadt
+DEABG	Aschaffenburg Hauptbahnhof
+DEABH	Allensbach
+DEABK	Nackenheim railway stop
+DEABM	Nördlingen
+DEABN	Höxter-Ottbergen
+DEABP	Pleinfeld
+DEABR	Oker
+DEABS	Schwetzingen
+DEABT	Siedlinghausen
+DEABU	Silbach
+DEABV	Speicher
+DEABW	Sünching
+DEABX	Stade
+DEABY	Stadtoldendorf
+DEABZ	Straßkirchen
+DEACB	Stuttgart-Vaihingen
+DEACC	Utting
+DEACD	Waghäusel
+DEACE	Waigolshausen
+DEACG	Wickede (Ruhr)
+DEACI	Wiesloch-Walldorf
+DEACJ	Winnenden
+DEACK	Wattenscheid
+DEACM	Zeil
+DEACN	Werl
+DEACO	Winningen (Mosel)
+DEACS	Altena (Westf)
+DEACX	Aha
+DEACZ	Arzberg (Oberfr)
+DEADA	Au
+DEADB	Augustfehn
+DEADC	Aulendorf
+DEADD	Altenbeken
+DEADE	Amberg
+DEADF	Ansbach
+DEADG	Altglashütten-Falkau railway stop
+DEADH	Achim
+DEADK	Assmannshausen
+DEADO	Adorf (Vogtl)
+DEADQ	Bacharach
+DEADR	Bad Ems
+DEADT	Bad Schussenried
+DEADU	Bad Harzburg
+DEADV	Bad Hönningen
+DEADW	Bad Kissingen
+DEADX	Bad Liebenzell
+DEADZ	Bad Pyrmont
+DEAEE	Bad Sooden-Allendorf
+DEAEF	Bad Teinach-Neubulach
+DEAEG	Bad Zwischenahn
+DEAEH	Baiersbronn
+DEAEI	Bamberg
+DEAEJ	Bayerisch Eisenstein / Železná Ruda-Alžbětín
+DEAEM	Bad Bentheim
+DEAEN	Berchtesgaden Hauptbahnhof
+DEAEP	Bestwig
+DEAEQ	Bad Steben
+DEAEY	Böblingen
+DEAFA	Börßum railway stop
+DEAFD	Affaltrach
+DEAFE	Brilon-Wald
+DEAFG	Bünde (Westf)
+DEAFI	Burgkunstadt
+DEAFL	Bremerhaven-Lehe
+DEAFQ	Braubach
+DEAFR	Bodenwöhr Nord
+DEAFU	Bernau am Chiemsee
+DEAFY	Castrop-Rauxel Central Station
+DEAGA	Cham (Oberpfalz)
+DEAGB	Augsburg Central Station
+DEAGD	Deggendorf Central Station
+DEAGF	Detmold
+DEAGH	Diepholz
+DEAGI	Dießen
+DEAGL	Dinslaken
+DEAGM	Donauwörth
+DEAGP	Diebach
+DEAGQ	Dollbergen
+DEAGT	Agatharied
+DEAGV	Dornstetten
+DEAGX	Eichstätt Bahnhof
+DEAHA	Bad Bevensen
+DEAHB	Elmshorn
+DEAHD	Ahrweiler Markt train stop
+DEAHE	Emden Außenhafen
+DEAHG	Bitburg-Erdorf
+DEAHH	Erkrath
+DEAHI	Erlangen
+DEAHJ	Erzingen (Baden)
+DEAHK	Eschweiler Central Station
+DEAHL	Ahlen (Westfalen)
+DEAHM	Ehrang
+DEAHN	Euerdorf
+DEAHQ	Eutingen im Gäu
+DEAHR	Eystrup
+DEAHS	Emsdetten
+DEAHT	Eschwege
+DEAHU	Ahrbrück train stop
+DEAHW	Ennepetal (Gevelsberg)
+DEAHY	Aletshausen
+DEAIA	Finnentrop
+DEAIB	Fischen
+DEAIC	Flensburg
+DEAID	Freising
+DEAIF	Frankenthal Central Station
+DEAIG	Fröndenberg
+DEAII	Friedrichssegen
+DEAIJ	Freudenstadt Hauptbahnhof
+DEAIK	Freudenstadt Stadt
+DEAIL	Alfter-Impekoven
+DEAIM	Feldberg-Bärental
+DEAIO	Freienohl
+DEAIP	Furth im Wald
+DEAIQ	Freiburg-Littenweiler
+DEAIS	Gaggenau
+DEAIT	Geldern
+DEAIU	Hannover Hauptbahnhof
+DEAIV	Gerolstein
+DEAJA	Grafing Bahnhof
+DEAJB	Gotteszell
+DEAJC	Gräfendorf
+DEAJD	Frechen-Königsdorf
+DEAJF	Gunzenhausen
+DEAJH	Gaildorf West
+DEAJJ	Grafenau
+DEAJK	Greven
+DEAJN	Altenbamberg
+DEAJP	Bordesholm
+DEAJU	Haltern am See
+DEAJV	Altenfeld (Rhön)
+DEAJX	Hammerau
+DEAJZ	Haßfurt
+DEAKD	Hann. Münden
+DEAKE	Hofgeismar
+DEAKF	Altenseelbach
+DEAKG	Herborn
+DEAKH	Haste (Han)
+DEAKI	Herzogenrath
+DEAKJ	Hildesheim Central Station
+DEAKL	Hirschau
+DEAKP	Hirschaid
+DEAKQ	Hersbruck (links Pegnitz)
+DEAKR	Horb
+DEAKS	Heidenheim
+DEAKT	Hünfeld
+DEAKU	Hude
+DEAKV	Hilden
+DEAKX	Harsdorf
+DEALA	Kobern-Gondorf
+DEALB	Albig
+DEALE	Hergatz
+DEALF	Hämelerwald
+DEALH	Gifhorn
+DEALI	Ibbenbüren
+DEALK	Ingolstadt Central Station
+DEALM	Immensen-Arpke
+DEALQ	Dreieich-Götzenhain
+DEALS	Jossa
+DEALU	Treis-Karden
+DEALV	Albstadt-Laufen Ort
+DEALX	Albstadt-Lautlingen
+DEALY	Kall
+DEALZ	Keitum
+DEAMC	Kassel-Wilhelmshöhe
+DEAMF	Kaufering
+DEAMJ	Klais
+DEAMK	Kleve
+DEAML	Kaub
+DEAMM	Königswinter
+DEAMN	Kamen
+DEAMS	Korbach
+DEAMW	Altersbach railway stop
+DEAMX	Kronach
+DEAMY	Kyllburg
+DEAMZ	Klotten
+DEANB	Füssen
+DEANC	Krefeld-Uerdingen
+DEAND	Andernach
+DEANE	Friedrichstadt
+DEANF	Kreuztal
+DEANG	Neckargemünd
+DEANN	Landshut (Bay) Hbf
+DEANP	Langenargen
+DEANR	Angersdorf
+DEANT	Lauda
+DEANU	Lauf (rechts Pegnitz)
+DEANV	Laupheim West
+DEANX	Lehrte
+DEANY	Iserlohn-Letmathe
+DEANZ	Anzenkirchen
+DEAOC	Altmorschen
+DEAOH	Lörrach central
+DEAOI	Lohr Bahnhof
+DEAOJ	Lorch (Rhein)
+DEAOK	Ludwigsburg
+DEAOL	Ludwigsstadt
+DEAOM	Ludwigsthal
+DEAON	Landstuhl
+DEAOT	Lübeck-Travemünde Hafen
+DEAOU	Lübeck-Travemünde Strand
+DEAOW	Lüneburg
+DEAOX	Lünen Central Station
+DEAPA	Leverkusen Mitte
+DEAPB	Meckesheim
+DEAPC	Metzingen (Württ)
+DEAPD	Alzey South
+DEAPE	Ammern railway stop
+DEAPI	Marburg
+DEAPK	Amsdorf railway stop
+DEAPL	Markt Bibart
+DEAPM	Marienhafe
+DEAPN	Marsberg
+DEAPP	Appenweier
+DEAPR	Melle
+DEAPU	Meppen
+DEAPW	Michelaubrück
+DEAPX	Merzig (Saar)
+DEAPY	Mettlach
+DEAQA	Mönchengladbach Hauptbahnhof
+DEAQB	Morlesau
+DEAQC	Mühlacker
+DEAQG	Murnau
+DEAQH	Kehl
+DEAQJ	Meschede
+DEAQM	Murrhardt
+DEAQO	Mittenwald
+DEAQQ	Öhringen Central Station
+DEAQS	Angersbach
+DEAQT	Nagold
+DEAQU	Bahnhof Neheim-Hüsten
+DEAQY	Creußen (Oberfr)
+DEARE	Aachen-Rothe Erde
+DEARF	Neuss Central Station
+DEARI	Neustadt am Rübenberge
+DEARK	Arnstadt central
+DEARL	Neu-Ulm
+DEARM	Neukirchen (b Sulzbach-Rosenberg)
+DEARN	Achern
+DEARO	Ahrensburg-Gartenholz
+DEARP	Nabburg
+DEARS	Arnstadt Süd railway stop
+DEART	Neuwied
+DEARV	Norden
+DEARW	Nordholz
+DEARY	Nortorf
+DEARZ	Niederlahnstein
+DEASA	Niebüll
+DEASC	Aschendorf
+DEASD	Aschersleben
+DEASF	Aldingen
+DEASJ	Oberkotzau
+DEASK	Oberhausen Central Station
+DEASL	Oberndorf (Neckar)
+DEASM	Oberstaufen
+DEASO	Oberwesel
+DEASP	Oberstdorf
+DEASQ	Annweiler-Sarnstall
+DEASS	Aßlar
+DEAST	Olsberg
+DEASU	Opladen
+DEASV	Osterburken
+DEASW	Osterholz-Scharmbeck
+DEATC	Anzefahr railway halt
+DEATD	Osnabrück Central Station
+DEATE	Ardey
+DEATH	Parsberg
+DEATJ	Peine
+DEATK	Piding
+DEATL	Gummersbach
+DEATM	Arenshausen railway stop
+DEATP	Plochingen
+DEATR	Altomünster
+DEATT	Pressig-Rothenkirchen
+DEATX	Plattling
+DEATZ	Achterwehr
+DEAUC	Rastede
+DEAUE	Aue (Sachs)
+DEAUF	Recklinghausen Central Station
+DEAUG	Regen
+DEAUH	Arnschwang
+DEAUI	Remagen
+DEAUJ	Remscheid Central Station
+DEAUK	Remscheid-Lennep
+DEAUN	Rheine
+DEAUO	Aschaffenburg Hochschule
+DEAUP	Rheinhausen
+DEAUQ	Rheydt Central Station
+DEAUT	Rosenheim
+DEAUV	Regensburg Central Station
+DEAUX	Rotenburg (Fulda)
+DEAUZ	Roth
+DEAVA	Rottweil
+DEAVC	Rüsselsheim
+DEAVE	Bahnhof Ravensburg
+DEAVF	Asselheim
+DEAVG	Roding
+DEAVN	Aue-Wingeshausen
+DEAVO	Auehütte railway stop
+DEAVQ	Saarlouis Central Station
+DEAVS	Bad Säckingen
+DEAVT	Einbeck-Salzderhelden
+DEAVU	Salzgitter-Bad
+DEAVV	Salzgitter-Ringelheim
+DEAVX	Sande
+DEAVZ	Sankt Goar
+DEAWD	Schüttorf
+DEAWE	Schwäbisch Gmünd
+DEAWG	Schifferstadt
+DEAWH	Schleswig
+DEAWI	Scherfede
+DEAWM	Schorndorf
+DEAWO	Alte Wöhr
+DEAWP	Seebrugg
+DEAWQ	Schwabach
+DEAWT	Schwandorf
+DEAWU	Schluchsee railway stop
+DEAWW	Schweinfurt Stadt
+DEAWX	Außenried
+DEAWY	Seesen
+DEAWZ	Schwäbisch Hall
+DEAXA	Siegburg/Bonn
+DEAXB	Siegen Hauptbahnhof
+DEAXC	Auw an der Kyll
+DEAXE	Solingen Central Station
+DEAXI	Schwelm
+DEAXJ	Speyer Central Station
+DEAXK	Stadthagen
+DEAXL	Steinach (b Rothenburg o d Tauber)
+DEAXN	Straubing
+DEAXO	Stubben
+DEAXP	Stadtallendorf
+DEAXR	Bad Staffelstein
+DEAXS	Stuttgart-Bad Cannstatt
+DEAXT	Sankt Ingbert
+DEAXV	Schwarzenbach (Saale)
+DEAXW	St. Goarshausen
+DEAXX	Sulzbach-Rosenberg
+DEAYB	Springe
+DEAYH	Stadtprozelten
+DEAYK	Süderbrarup
+DEAYM	Teisendorf
+DEAYP	Titisee
+DEAYQ	Tostedt
+DEAYR	Triefenried
+DEAYS	Treuchtlingen
+DEAYT	Treysa
+DEAYV	Traunstein
+DEAYW	Troisdorf
+DEAYX	Tuttlingen
+DEAYY	Altheim (Hess)
+DEAZD	Trebgast
+DEAZG	Übersee
+DEAZM	Unterlüß
+DEAZQ	Vienenburg
+DEAZV	Vechelde
+DEAZY	Pocking
+DEAZZ	Kevelaer
+DEBAB	Bad Höhenstadt
+DEBAD	Bad Doberan
+DEBAF	Wächtersbach
+DEBAG	Waiblingen
+DEBAH	Bayreuth Central Station
+DEBAI	Baiersdorf
+DEBAJ	Wanne-Eickel Central Station
+DEBAK	Warburg
+DEBAM	Weiden (Oberpf)
+DEBAN	Banteln
+DEBAR	Barnstorf
+DEBAX	Westheim-Langendorf
+DEBAY	Bayerbach
+DEBAZ	Bautzen
+DEBBB	Basel Badischer Bahnhof
+DEBBD	Wilhelmshaven
+DEBBE	Bad Bellingen railway stop
+DEBBF	Willebadessen
+DEBBG	Bonn-Bad Godesberg
+DEBBI	Bad Birnbach
+DEBBL	Witten Central Station
+DEBBN	Witzenhausen Nord
+DEBBP	Wolfenbüttel
+DEBBQ	Wolfsburg Central Station
+DEBBR	Bad Breisig
+DEBBS	Boppard-Bad Salzig
+DEBBU	Wunstorf
+DEBBV	Wesel
+DEBBX	Wertheim
+DEBBY	Bahnhof Wilster
+DEBBZ	Bad Bergzabern
+DEBCA	Bad Camberg
+DEBCB	Wremen
+DEBCC	Wrist
+DEBCE	Wuppertal-Oberbarmen
+DEBCH	Berlin-Charlottenburg
+DEBCL	Bockum-Hövel
+DEBCM	Werdohl
+DEBCS	Bobingen
+DEBCT	Bad Aibling
+DEBCU	Dettelbach Bahnhof
+DEBCW	Bad Oldesloe
+DEBCY	Mindelheim
+DEBDD	Bahnhof Biedenkopf
+DEBDF	Wittlich Central Station
+DEBDG	Holzkirchen
+DEBDM	Bad Dürkheim
+DEBDN	Pfarrkirchen
+DEBDP	Leutkirch
+DEBDQ	Barnten
+DEBDR	Baddeckenstedt
+DEBDT	Herbolzheim (Breisgau)
+DEBDU	Emmendingen
+DEBDY	Aachen Central Station
+DEBEA	Bermatingen-Ahausen
+DEBEB	Hamburg Sternschanze
+DEBEC	Beckingen (Saar)
+DEBEF	Malsfeld-Beiseförth
+DEBEG	Munich Central Station
+DEBEK	Puttgarden
+DEBEL	Bennigsen
+DEBEN	Bogen
+DEBER	Bersenbrück
+DEBES	Beeskow
+DEBEX	Bergtheim
+DEBEY	Berlin Savignyplatz
+DEBFD	Bitterfeld
+DEBFE	Bodenfelde
+DEBFH	Bad Friedrichshall-Kochendorf
+DEBFJ	Ahlhorn
+DEBFW	Berlin Zoologischer Garten
+DEBGB	Berlin-Gesundbrunnen
+DEBGE	Burg- und Nieder-Gemünden
+DEBGL	Bergisch Gladbach
+DEBGS	Bad Griesbach (Schwarzwald)
+DEBGW	Berghausen (bei Wittgenstein)
+DEBGZ	Bergheim (Erft)
+DEBHB	Bühl (Baden)
+DEBHC	Berlin-Hohenschönhausen
+DEBHE	Bad Hersfeld
+DEBHF	Berlin Central Station
+DEBHJ	Bärenhecke-Johnsbach railway stop
+DEBHL	Bruchsal
+DEBHT	Bocholt
+DEBHX	Babenhausen Langstadt
+DEBHY	Benshausen railway stop
+DEBIB	Bietigheim-Bissingen
+DEBIE	Bietingen
+DEBIG	Bingen Central Station
+DEBIN	Ebing railway stop
+DEBIQ	Bigge
+DEBIR	Birresborn
+DEBIW	Bischofswerda
+DEBIX	Bibra railway stop
+DEBKB	Bückeburg
+DEBKE	Blankenese
+DEBKG	Backnang
+DEBKN	Bad Kreuznach
+DEBKO	Bad König
+DEBKQ	Brake bei Bielefeld
+DEBKR	Bad Krozingen
+DEBKY	Blankenberg (Meckl)
+DEBLA	Bretleben
+DEBLB	Bad Lobenstein
+DEBLD	Bochum-Langendreer
+DEBLE	Bad Kleinen
+DEBLF	Bielefeld Central Station
+DEBLG	Bad Berleburg
+DEBLH	Brohl
+DEBLL	Berlin-Lichtenberg
+DEBLM	Bahnhof Blumenberg
+DEBLN	Blaubeuren
+DEBLO	Bielefeld Ost
+DEBLQ	Blankenheim (Kr Sangerhausen)
+DEBLU	Balingen Süd
+DEBMB	Bad Homburg
+DEBML	Berlin Ostbahnhof
+DEBMS	Bad Münster am Stein
+DEBMX	Bettmannsäge
+DEBNC	Bad Nenndorf
+DEBNE	Bad Neustadt (Saale)
+DEBNF	Bad Honnef (Rhein)
+DEBNH	Bad Nauheim
+DEBNU	Bennungen railway stop
+DEBNX	Beuna (Geiseltal) railway stop
+DEBOD	Bodenmais
+DEBOE	Buchloe
+DEBOH	Bonn Hauptbahnhof
+DEBOK	Borken (Hess)
+DEBOL	Binolen
+DEBON	Bonn-Beuel
+DEBOT	Bottrop Central Station
+DEBOY	Bad Oeynhausen Süd
+DEBPF	Bopfingen
+DEBPP	Boppard Central Station
+DEBQQ	Bengel
+DEBRC	Bramsche
+DEBRE	Bremen Hauptbahnhof
+DEBRF	Burgdorf
+DEBRH	Bremerhaven Hauptbahnhof
+DEBRI	Breisach
+DEBRK	Berlin-Karlshorst
+DEBRN	Bernau
+DEBRR	Bredelar
+DEBRS	Eberswalde Central Station
+DEBRU	Brühl
+DEBRZ	Britz
+DEBSA	Bad Sachsa railway stop
+DEBSC	Bad Schönborn-Kronau
+DEBSD	Bad Salzungen
+DEBSF	Bad Saulgau
+DEBSH	Bensheim
+DEBSK	Dortmund-Derne
+DEBSM	Bad Sobernheim
+DEBSP	Berlin-Spandau
+DEBSR	Berlin Südkreuz
+DEBSU	Bad Schandau
+DEBSW	Braunschweig Central Station
+DEBSX	Berlin-Schöneberg
+DEBTE	Bad Bodenteich
+DEBTH	Barth
+DEBTL	Bad Tölz
+DEBTN	Bretten
+DEBTR	Bernterode
+DEBTW	Berlin Treptower Park
+DEBTZ	Betzdorf (Sieg)
+DEBUG	Buggingen railway stop
+DEBUN	Büttgen
+DEBUR	Burhafe
+DEBUT	Steinfurt-Burgsteinfurt
+DEBVE	Balve
+DEBVG	Bad Vilbel-Gronau stop
+DEBWA	Berlin-Wannsee
+DEBWD	Brackwede
+DEBWH	Bad Wimpfen-Hohenstadt
+DEBWK	Leverkusen Chempark
+DEBWZ	Berlin Westkreuz
+DEBXB	Bremen-Burg
+DEBXG	Bahnhof Braunschweig-Gliesmarode
+DEBXH	Brandenburg Central Station
+DEBXQ	Bad Abbach
+DEBXR	Bubenreuth
+DEBYN	Bad Oeynhausen
+DEBZB	Butzbach
+DEBZW	Bützow
+DEBZX	Batzenhäusle
+DEBZY	Bitzfeld
+DECAL	Calberlah
+DECAP	Capelle (Westf)
+DECAR	Castrop-Rauxel-Merklinde
+DECAU	Castrop-Rauxel Süd
+DECBE	Cossebaude
+DECBO	Eschelbronn
+DECCA	Bretten Rechberg
+DECCB	Bretten-Ruit
+DECCE	Bretzfeld
+DECCQ	Brucken
+DECCR	Bruchhausen (b Ettlingen)
+DECCS	Bruchköbel
+DECCU	Bruchsal am Mantel
+DECCZ	Bruckberg
+DECEL	Celle
+DECFD	Coesfeld (Westf)
+DECHE	Chemnitz Hauptbahnhof
+DECLA	Clarholz
+DECLD	Cloppenburg
+DECLW	Calw
+DECLZ	Cadolzburg
+DECMF	Cottbus-Merzdorf railway stop
+DECMT	Chemnitz Mitte railway stop
+DECOB	Coburg
+DECOE	Cölbe
+DECON	Coburg Nord railway stop
+DECOQ	Coburg-Neuses railway stop
+DECOT	Cottbus central
+DECQK	Büches-Düdelsheim
+DECQR	Buldern
+DECQY	Bürgeln
+DECRH	Crailsheim
+DECRM	Crimmitschau railway stop
+DECSC	Aachen Schanz
+DECSD	Chemnitz Süd
+DECSW	Cottbus-Sandow railway stop
+DECUX	Cuxhaven
+DECWD	Cottbus-Willmersdorf Nord railway stop
+DECYE	Burglauer
+DECYF	Burgsinn
+DECYI	Burkhardswalde-Maxen railway stop
+DECZL	Cranzahl
+DEDAB	Dannenberg Ost
+DEDAE	Dachrieden
+DEDAF	Daufenbach
+DEDAG	Dachwig railway stop
+DEDAH	Dahlem (Eifel)
+DEDAI	Dahlbruch
+DEDAJ	Dahl
+DEDAN	Darmstadt-Arheilgen
+DEDAU	Dausenau
+DEDBF	Dachau Bahnhof
+DEDBG	Dieburg
+DEDBI	Deißlingen Mitte
+DEDBR	Dissen-Bad Rothenfelde
+DEDBU	Dettingen (Main) railway halt
+DEDBV	Dettingen (Teck)
+DEDCB	Deuben (b Zeitz) railway stop
+DEDCC	Deuerling
+DEDCG	Darching
+DEDCK	Dietzenbach Bahnhof
+DEDCN	Dietzhausen
+DEDCZ	Dohna (Sachs)
+DEDDG	Donaueschingen Allmendshofen railway stop
+DEDDL	Dörfles-Esbach railway stop
+DEDED	Dedenhausen
+DEDEE	Düren
+DEDEF	Dellfeld
+DEDEG	Bedburg
+DEDEL	Delmenhorst
+DEDEM	Demmin
+DEDEO	Dellfeld Ort
+DEDET	Darmstadt-Eberstadt
+DEDEU	Dernau
+DEDEW	Dernbach (Westerw)
+DEDEZ	Delitzsch unt Bf
+DEDFA	Düsseldorf-Rath
+DEDFN	Dresden Flughafen
+DEDFZ	Düsseldorf-Reisholz
+DEDHB	Bad Herrenalb
+DEDHF	Dessau Central Station
+DEDHM	Dalheim
+DEDIK	Dreikirchen
+DEDIL	Dillenburg
+DEDIM	Dienheim
+DEDIN	Dingolfing
+DEDIZ	Diez
+DEDKS	Darmstadt-Kranichstein
+DEDLN	Denzlingen
+DEDMB	Dombühl
+DEDME	Dagebüll Mole
+DEDMI	Dresden Mitte
+DEDND	Darmstadt Nord
+DEDNE	Donaueschingen
+DEDOF	Dorfen Bahnhof
+DEDOH	Döbeln Central Station
+DEDOT	Darmstadt Ost
+DEDRD	Bad Rodach (b Coburg)
+DEDRN	Dresden-Neustadt
+DEDRS	Dresden Central Station
+DEDSA	Dreieich-Dreieichenhain
+DEDSB	Dreieich-Offenthal
+DEDSC	Dreieich-Sprendlingen
+DEDSD	Darmstadt Süd
+DEDSG	Drensteinfurt
+DEDST	Darmstadt Central Station
+DEDTH	Duckterath
+DEDTK	Durmersheim
+DEDTL	Durmersheim Nord
+DEDTM	Dortmund Central Station
+DEDUB	Düsseldorf-Benrath
+DEDUF	Düsseldorf Airport
+DEDUH	Düsseldorf Central Station
+DEDUI	Duisburg Central Station
+DEDUU	Düsseldorf-Unterrath
+DEDWN	Darmstadt-Wixhausen stop
+DEDWR	Dudweiler
+DEDXA	Dornstetten-Aach
+DEDZN	Ditzingen
+DEDZO	Düsseldorf Zoo
+DEEAR	Ernstthal am Rennsteig
+DEEBB	Eberbach
+DEEBC	Etzbach
+DEEBE	Ebenhausen (Unterfr)
+DEEBM	Ebermannstadt
+DEEBN	Baar-Ebenhausen
+DEEBS	Essen-Borbeck Süd
+DEECK	Eckardtsleben railway stop
+DEECZ	Echzell
+DEEDB	Erdeborn railway stop
+DEEDE	Ediger-Eller
+DEEDF	Eltersdorf
+DEEDH	Edesheim (Pfalz)
+DEEDR	Leipzig-Engelsdorf goods
+DEEDU	Ehingen (Donau)
+DEEEA	Elsterwerda
+DEEFB	Effolderbach
+DEEFD	Eisfeld
+DEEGE	Schwerte-Ergste
+DEEGF	Eggenfelden
+DEEGG	Eggmühl
+DEEGU	Elgersburg
+DEEGZ	Ergenzingen
+DEEHD	Eisenhüttenstadt
+DEEHE	Eichen (Kr Siegen)
+DEEHF	Ellhofen
+DEEHL	Essen-Hügel
+DEEHN	Emmelshausen
+DEEHQ	Elfershausen-Trimberg
+DEEIC	Eichenberg
+DEEIF	Eiserfeld (Sieg)
+DEEIL	Eilenburg
+DEEIO	Eisenach Opelwerk railway stop
+DEEIS	Eisenach Central Station
+DEEIT	Eichstätt Stadt
+DEEKH	Eckartshausen-Ilshofen
+DEEKS	Essen-Kray Süd
+DEEKU	Erkersreuth railway stop
+DEELF	Einsiedlerhof
+DEELH	Eschenlohe
+DEELL	Ellental
+DEELR	Ellrich
+DEELS	Bad Elster railway stop
+DEELT	Eltville
+DEELW	Ellwangen
+DEELX	Elz (Kr Limburg/Lahn) Süd
+DEELZ	Elz (Kr Limburg/Lahn)
+DEEME	Emden Central Station
+DEEMM	Emmerich
+DEEND	Erfurt Nord
+DEENG	Engen
+DEENZ	Enzisweiler
+DEEOR	Ehrang Ort
+DEEPA	Eppertshausen
+DEEPH	Eppelsheim (Rheinhess)
+DEERB	Erlangen-Bruck
+DEERF	Erfurt Central Station
+DEERG	Erding
+DEERH	Ehringshausen (Kr Wetzlar)
+DEERK	Erkelenz
+DEERN	Ebern
+DEERP	Erpel (Rhein)
+DEERR	Erbach (Rheingau)
+DEERS	Engers
+DEESA	Essen-Altenessen
+DEESD	Eschborn-Süd
+DEESH	Eschede
+DEESL	Esslingen (Neckar)
+DEESP	Enspel
+DEESS	Essen Central Station
+DEETH	Etterzhausen railway halt
+DEETS	Ettenhausen railway stop
+DEETT	Ettlingen West
+DEETZ	Etzelwang
+DEEUB	Eutingen (Baden)
+DEEUK	Euskirchen-Kuchenheim
+DEEUN	Eutingen im Gäu Nord
+DEEUR	Essen-Überruhr
+DEEUS	Euskirchen
+DEEWG	Eiswoog
+DEEXL	Elxleben railway stop
+DEEZB	Enzberg
+DEEZH	Elzach
+DEFAA	Fröndenberg-Frömern
+DEFAC	Fachingen (Lahn)
+DEFAP	Friedrich Wilhelmshütte
+DEFAS	Friedelhausen
+DEFAY	Frickhofen
+DEFBA	Fischbachau
+DEFBB	Fürth-Burgfarrnbach
+DEFBH	Fellbach
+DEFBK	Fürstenfeldbruck
+DEFBS	Schönefeld (bei Berlin)
+DEFBX	Freusburg Siedlung
+DEFBZ	Freihung
+DEFCI	Frankleben
+DEFCO	Förtschendorf
+DEFCS	Fornsbach
+DEFCV	Förbau
+DEFDB	Fürth-Dambach
+DEFDF	Friedrichshafen-Fischbach
+DEFDH	Friedrichshafen Stadt
+DEFDM	Friedrichsthal (Saar) Mitte
+DEFDR	Bad Friedrichshall Central Station
+DEFDY	Ferndorf (Kr Siegen)
+DEFEC	Felsberg-Wolfershausen
+DEFED	Felsberg-Altenbrunslar
+DEFEE	Felde
+DEFEH	Frankfurt Eschersheim
+DEFEK	Faurndau
+DEFEL	Feldhausen
+DEFFF	Frankfurt Airport long-distance
+DEFGB	Freiburg (Breisgau) Central Station
+DEFGM	Frankfurt Griesheim
+DEFHA	Flöha
+DEFHL	Fronhausen (Lahn)
+DEFIH	Friedberg (Hess)
+DEFIL	Filsen
+DEFLB	Fallersleben
+DEFLN	Flechtingen
+DEFMH	Flomersheim
+DEFMM	Frankfurt Rödelheim
+DEFNR	Frankfurt Niederrad
+DEFOE	Föhren
+DEFQF	Frommern
+DEFQS	Klingenbrunn
+DEFRA	Frankfurt (Main) Hbf
+DEFRD	Friedrichshafen Hafen
+DEFRF	Frankfurt Airport regional
+DEFRH	Frankfurt Höchst
+DEFRL	Freilassing
+DEFRM	Fremersdorf
+DEFRO	Frankfurt (Oder)
+DEFRR	Friedrichsdorf
+DEFRU	Frauenau
+DEFRW	Freiburg-Wiehre
+DEFSL	Frankfurt Sindlingen
+DEFSM	Frankfurt-Sossenheim
+DEFUB	Fürth Central Station
+DEFUF	Fürfurt
+DEFUL	Fuldatal-Ihringshausen
+DEFUN	Fürth-Unterfarrnbach
+DEFUU	Fürth-Unterfürberg
+DEFWT	Fürth Westvorstadt
+DEFZN	Freiburg-Zähringen railway stop
+DEGAA	Gau Algesheim
+DEGAB	Gau Bickelheim
+DEGAH	Gangloffsömmern railway stop
+DEGAI	Garbeck
+DEGAO	Gaubüttelbrunn
+DEGAR	Gebra (Hainleite) railway stop
+DEGAT	Gehlberg
+DEGAV	Geiselhöring
+DEGAX	Geising railway stop
+DEGAY	Geilhausen
+DEGBE	Guben
+DEGBG	Gräfenberg
+DEGBH	Euskirchen-Großbüllesheim
+DEGBO	Grünebach Ort
+DEGBW	Grambow railway stop
+DEGBX	Geraberg railway stop
+DEGCE	Gernrode-Niederorschel railway stop
+DEGCG	Gernsheim
+DEGCH	Geroldshausen
+DEGCN	Gettenau-Bingenheim
+DEGCU	Gießen Erdkauter Weg
+DEGCW	Gießen Oswaldsgarten
+DEGDF	Gronsdorf
+DEGDH	Gundersheim (Rheinhess)
+DEGDK	Glesch
+DEGDM	Glückauf railway stop
+DEGDS	Godramstein
+DEGEE	Geestgottberg railway stop
+DEGEF	Felsberg-Gensungen
+DEGEL	Gelsenkirchen Central Station
+DEGEM	Görlitz-Weinhübel railway stop
+DEGEN	Genthin
+DEGEO	Görsbach railway stop
+DEGES	Gera Süd railway stop
+DEGFD	Gersfeld (Rhön)
+DEGFE	Grafling-Arzting
+DEGFK	Grebenstein
+DEGFR	Griefstedt railway stop
+DEGFT	Gutenfürst
+DEGFZ	Gröditz (b Riesa)
+DEGGB	Gengenbach
+DEGGC	Groß Ammensleben
+DEGGK	Güterglück
+DEGGN	Göttingen
+DEGGY	Großarmschlag
+DEGHG	Garching (Alz)
+DEGHH	Großen Linden
+DEGHI	Großengottern
+DEGHK	Großenlüder
+DEGHL	Großfurra railway stop
+DEGHS	Großkrotzenburg
+DEGHT	Augsburg Haunstetter Straße
+DEGIB	Großröhrsdorf railway stop
+DEGIC	Großrudestedt railway stop
+DEGIE	Gießen
+DEGIG	Großwalbur railway stop
+DEGIR	Girod
+DEGIT	Großhesselohe Isartalbahnhof
+DEGIX	Gundelsdorf railway stop
+DEGIY	Gundelshausen
+DEGIZ	Greiz
+DEGJB	Gündlkofen
+DEGJD	Gutach (Breisgau)
+DEGJF	Guthmannshausen
+DEGLA	Gladbeck West
+DEGLG	Gardelegen
+DEGLK	Geilenkirchen
+DEGLN	Gelnhausen
+DEGLW	Gennweiler
+DEGMH	Germersheim
+DEGMM	Gemünden (Main)
+DEGMN	Grevesmühlen
+DEGMR	Germersheim Mitte/Rhein
+DEGMS	Augsburg Morellstraße
+DEGMX	Germersheim Süd/Nolte
+DEGNB	Alsdorf Grünebacherhütte
+DEGNW	Grunow (Niederlausitz)
+DEGOA	Gotha
+DEGOE	Göppingen
+DEGOH	Augsburg-Oberhausen
+DEGOM	Gottmadingen
+DEGOP	Görlitz
+DEGOS	Goslar
+DEGRA	Gera Central Station
+DEGRH	Gelsenkirchen-Rotthausen
+DEGRO	Gronau (Westf)
+DEGRT	Edermünde-Grifte
+DEGRU	Haan-Gruiten
+DEGRW	Greifswald
+DEGSC	Gaißach
+DEGSH	Geisenheim
+DEGSL	Gütersloh Central Station
+DEGST	Grünstadt
+DEGSZ	Galgenschanze
+DEGTA	Geitau railway stop
+DEGTB	Gerstungen
+DEGTE	Güsten
+DEGTH	Baunatal-Guntershausen
+DEGTW	Güstrow
+DEGWN	Grafenwiesen
+DEGXX	Goldhausen
+DEGZB	Günzburg
+DEGZH	Grenzach
+DEHAC	Haarhausen railway stop
+DEHAD	Halle (Saale) Central Station
+DEHAG	Hagenow Land
+DEHAH	Hausham
+DEHAL	Hamburg-Altona
+DEHAO	Hähnichen
+DEHAP	Hähnlein-Alsbach
+DEHAQ	Haidenaab-Göppmannsbühl
+DEHAR	Haar
+DEHAU	Hanau Central Station
+DEHAV	Haiger Obertor
+DEHAW	Hagen-Westerbauer
+DEHAX	Hailer-Meerholz
+DEHAY	Hainburg Hainstadt
+DEHBA	Haitz-Höchst
+DEHBD	Halberstadt  Oststraße railway stop
+DEHBG	Herrnburg
+DEHBH	Helmbrechts
+DEHBI	Hannover Bismarckstraße
+DEHBK	Halstenbek
+DEHBN	Heilbronn Central Station
+DEHBR	Dessauer Brücke railway stop
+DEHBS	Halberstadt central
+DEHBW	Krefeld-Hohenbudberg Chempark
+DEHBX	Heimbach (Nahe)
+DEHCA	Halle Südstadt
+DEHCB	Hachenburg
+DEHDA	Hamburg Dammtor
+DEHDG	Hodenhagen
+DEHDN	Hervest-Dorsten
+DEHDO	Herdorf
+DEHEB	Herne-Börnig
+DEHEE	Hamm-Heessen
+DEHEG	Herlasgrün
+DEHEJ	Hesepe
+DEHEN	Hegne
+DEHEP	Hammelburg
+DEHEQ	Hammelburg Ost
+DEHER	Beerfelden Hetzbach
+DEHET	Hetzerath
+DEHEX	Hennen
+DEHFD	Herford
+DEHFG	Hannover Flughafen
+DEHFL	Hittfeld
+DEHFP	Harra Nord
+DEHFQ	Harras (Thür) railway stop
+DEHFX	Hofeld
+DEHGA	Haunetal-Neukirchen
+DEHGC	Haupeltshofen
+DEHGF	Hausen railway stop
+DEHGH	Hamburg Hauptbahnhof
+DEHGL	Häuserhof
+DEHGT	Hohegrete
+DEHGW	Hedersdorf
+DEHGZ	Heidelberg-Schlierbach/Ziegelhausen
+DEHHA	Hamburg-Harburg
+DEHHB	Herxheim am Berg
+DEHHG	Hagen-Heubing
+DEHHP	Hirschhorn (Pfalz)
+DEHHS	Harthaus
+DEHHX	Heimersheim train stop
+DEHIN	Hilpoltstein
+DEHIR	Hirschhorn (Neckar)
+DEHIS	Heldrungen railway stop
+DEHIW	Helmsdorf (b Pirna) railway stop
+DEHIY	Helmstadt (Baden)
+DEHJA	Hemmerde
+DEHJI	Herbertingen Ort
+DEHJL	Herbolzheim (Jagst)
+DEHJP	Hergershausen
+DEHJQ	Heringen (Helme)
+DEHJS	Herleshausen railway stop
+DEHKD	Hannover-Kleefeld
+DEHKK	Heidelberg-Altstadt
+DEHKU	Hettenhausen stop
+DEHKW	Hetschburg railway stop
+DEHLA	Hamelin
+DEHLG	Heiligenstein (Pfalz)
+DEHLH	Hannover-Leinhausen
+DEHLI	Hilchenbach
+DEHLJ	Hildburghausen
+DEHLL	Hilchenbach Hillnhütten
+DEHLN	Haldensleben
+DEHLQ	Himmelstadt
+DEHLS	Hirsau
+DEHLT	Heilbronn Trappensee
+DEHMA	Hadamar
+DEHMB	Hamburg-Bergedorf
+DEHML	Höchst Hetschbach
+DEHMM	Höchst Mümling-Grumbach
+DEHMX	Höhmühlbach
+DEHNA	Hannover-Anderten-Misburg
+DEHND	Hanau Nord
+DEHNL	Hohenebra Ort train stop
+DEHNR	Herne
+DEHNS	Hannover-Nordstadt
+DEHNU	Hohenleuben railway stop
+DEHOB	Holzheim (b Neuss)
+DEHOC	Hochstätten (Pfalz)
+DEHOF	Hof Central Station
+DEHOG	Salzgitter-Immendorf
+DEHOH	Hockenheim
+DEHOJ	Hohenwestedt
+DEHOL	Hohenlimburg
+DEHOT	Höchst (Odenw)
+DEHOU	Höllenthal
+DEHOW	Holzwickede
+DEHOY	Hochspeyer
+DEHOZ	Holzminden
+DEHPA	Holzdorf (b Weimar)
+DEHPF	Holzhau
+DEHPH	Holzhausen (Kr Siegen)
+DEHPN	Hoppecke
+DEHPR	Horb-Heiligenfeld
+DEHQA	Hörschel railway stop
+DEHQB	Hörselgau railway stop
+DEHQZ	Huttenheim
+DEHRA	Hockeroda railway stop
+DEHRR	Horrem
+DEHRW	Ahrweiler
+DEHSE	Hosena
+DEHSG	Herrsching
+DEHSI	Hauenstein Mitte
+DEHSM	Heilbronn Sülmertor
+DEHSN	Holthusen
+DEHSO	Hildesheim Ost
+DEHSP	Hauenstein (Pfalz)
+DEHSQ	Hochstetten (Nahe)
+DEHST	Hettstedt
+DEHSZ	Hohensuelzen
+DEHTH	Herrath
+DEHTR	Hattingen (Ruhr)
+DEHTX	Hattert
+DEHTZ	Hatzenport
+DEHUS	Husum
+DEHVE	Hagen-Vorhalle
+DEHVH	Hannover-Vinnhorst
+DEHWA	Hannover Karl-Wiechert-Allee
+DEHWD	Hoyerswerda
+DEHWN	Hagen-Wehringhausen
+DEHWS	Heidelberg-Weststadt/Südstadt
+DEHWT	Hanau West
+DEHZH	Heinzenhausen
+DEIDN	Idstein (Taunus)
+DEIGL	Igel
+DEIHH	Iserlohnerheide
+DEILE	Ilmenau Pörlitzer Höhe railway stop
+DEILF	Ilmenau-Roda railway stop
+DEILN	Iserlohn
+DEIMB	Immendingen Mitte
+DEIME	Immenreuth
+DEIMG	Imsweiler
+DEIMI	Immendingen
+DEIMM	Immenstadt
+DEIND	Insheim
+DEING	Ingelbach
+DEIOB	Idar-Oberstein
+DEISN	Ingolstadt Nord
+DEITL	Ittling
+DEITT	Ittlingen
+DEIZH	Itzehoe
+DEJBG	Jüterbog
+DEJEA	Jena Paradies railway stop
+DEJEN	Jena Saalbahnhof
+DEJFE	Jägersfreude
+DEJGS	Johanngeorgenstadt
+DEJUE	Jünkerath
+DEJWT	Jena West
+DEJZN	Jena-Zwätzen railway stop
+DEKAL	Kempten (Allgäu) Hauptbahnhof
+DEKAP	Kapellen-Drusweiler
+DEKAQ	Kamen-Methler
+DEKAR	Bad Karlshafen
+DEKAT	Katlenburg railway stop
+DEKAW	Karlsruhe West
+DEKBA	Karlsdorf
+DEKBG	Kreuzberg (Ahr)
+DEKBH	Kamp-Bornhofen
+DEKBR	Kaufbeuren
+DEKCB	Kerkerbach
+DEKCL	Kirch Göns
+DEKCV	Kirchenlamitz Ost
+DEKCW	Kirchentellinsfurt
+DEKDA	Kirchheim (Teck) Süd
+DEKDG	Kirchscheidungen railway stop
+DEKDN	Köndringen railway stop
+DEKDO	Krefeld-Oppum
+DEKDR	Karlsruhe-Durlach
+DEKDV	Klein Gerau
+DEKEA	Kaldenkirchen
+DEKED	Kleinfurra
+DEKEE	Kleingemünden
+DEKEI	Kleinjena railway stop
+DEKEL	Kleinröhrsdorf railway stop
+DEKEN	Köthen
+DEKES	Kettwig Stausee
+DEKFB	Klein Flottbek
+DEKFN	Kollnau railway stop
+DEKGD	Kothmaißling
+DEKGE	Klinge
+DEKGF	Köttewitz railway stop
+DEKGG	Kötzschau railway stop
+DEKGM	Kredenbach
+DEKGT	Kaiserslautern Kennelgarten
+DEKGW	Kreuztal-Littfeld
+DEKHH	Kassel-Harleshausen
+DEKHI	Kalthof (Iserlohn)
+DEKHJ	Krumbach (Schwab) Schule
+DEKHP	Krumpa railway stop
+DEKHS	Karthaus
+DEKIA	Kranichfeld railway stop
+DEKIB	Kindsbach
+DEKID	Küntrop
+DEKIE	Kiel Central
+DEKIF	Kupfermühle
+DEKIH	Küps railway stop
+DEKIN	Kirn
+DEKIS	Kierspe
+DEKIW	Halt Klein Winternheim-Ober Olm
+DEKIZ	Kirnsulzbach
+DEKKL	Karlsruhe-Knielingen
+DEKKZ	Küstrin-Kietz
+DEKLB	Kirchenlaibach
+DEKLL	Koblenz-Lützel
+DEKLM	Hilgenroth Kloster Marienthal
+DEKLN	Krefeld-Linn
+DEKLP	Kaiserslautern Pfaffwerk
+DEKLT	Kaiserslautern Hauptbahnhof
+DEKLW	Kaiserslautern West
+DEKLX	Hohenecken
+DEKMB	Karlsruhe-Mühlburg
+DEKNE	Knöringen-Essingen
+DEKNF	Knautnaundorf
+DEKNN	Könnern
+DEKOB	Koblenz Central Station
+DEKOD	Köln Messe/Deutz
+DEKOG	Koblenz-Güls
+DEKOH	Cologne Central Station
+DEKOI	Kohlscheid
+DEKOL	Kordel
+DEKOQ	Kottenheim
+DEKOR	Kornwestheim
+DEKOW	Koblenz-Moselweiß
+DEKOX	Königsstollen train stop
+DEKPR	Krupunder
+DEKPT	Konstanz-Petershausen
+DEKRF	Krefeld Central Station
+DEKRK	Kreimbach-Kaulbach
+DEKRN	Kreuz Konz
+DEKRS	Kreiensen
+DEKRT	Kollmarsreute railway stop
+DEKRU	Kruft
+DEKRW	Kronweiler
+DEKSF	Kassel Central Station
+DEKSX	Kaisersesch
+DEKTG	Bad Kötzting
+DEKTL	Korntal
+DEKTN	Kattenes
+DEKTT	Kestert
+DEKTZ	Kitzingen
+DEKUL	Kulmbach
+DEKWG	Kettwig
+DEKWH	Königs Wusterhausen
+DEKWT	Konstanz-Wollmatingen
+DEKZE	Bad König Zell
+DEKZF	Katzenfurt
+DEKZG	Katzwang
+DEKZN	Kenzingen
+DELAA	Hannover Messe/Laatzen
+DELAB	Lauenförde-Beverungen
+DELAD	Lollar
+DELAE	Langenhahn
+DELAF	Laufenburg (Baden) Ost
+DELAH	Lampertheim
+DELAM	Lam
+DELAN	Langenhagen Pferdemarkt
+DELAO	Landau (Pfalz) West
+DELAQ	Landsweiler-Reden
+DELAR	Laurenburg (Lahn)
+DELAS	Laubenheim (Nahe)
+DELAT	Lathen
+DELBB	Albbruck
+DELBO	Blaibach (Oberpf)
+DELCA	Laaber
+DELCC	Laberweinting
+DELCL	Lang Göns
+DELCS	Langeneichstädt railway stop
+DELCZ	Langenprozelten
+DELDC	Letmathe Dechenhöhle
+DELDD	Langenstein
+DELDQ	Lauchheim
+DELDW	Lauenstein (Sachs) railway stop
+DELED	Leutesdorf (Rhein)
+DELEE	Leer (Ostfriesl)
+DELEG	Leonberg
+DELEH	Lehmen
+DELEI	Leiferde bei Gifhorn
+DELEJ	Leipzig Central Station
+DELEL	Leichlingen
+DELEN	Lengerich
+DELES	Leubsdorf (Rhein)
+DELFD	Leinefelde
+DELFE	Ludwigsfelde
+DELFJ	Legefeld railway stop
+DELGN	Löffingen
+DELHF	Leipzig/Halle Airport
+DELHL	Lembeck
+DELHS	Lendringsen
+DELIB	Limbach (b Homburg, Saar)
+DELIG	Lingenfeld
+DELIL	Leuna Werke Nord railway stop
+DELIM	Limburg Süd
+DELIN	Lindau-Insel
+DELIO	Leuna Werke Süd railway stop
+DELIP	Lippstadt
+DELIS	Lichtenfels
+DELIV	Lichtenthal
+DELIX	Lieblos
+DELIZ	Liederbach (Taunus)-Oberliederbach Liederbach Süd
+DELJD	Lindach
+DELJK	Lispenhausen
+DELJL	Listerscheid
+DELJQ	Lohmen railway stop
+DELJR	Bahnhof Löhnberg
+DELJU	Loitsch-Hohenleuben
+DELJW	Loppenhausen
+DELJY	Lorchhausen
+DELKG	Lörzenbach-Fahrenbach
+DELKZ	Luckenau railway stop
+DELLE	Ludwigsau-Friedlos
+DELLF	Ludwigschorgast
+DELLH	Ludwigshöhe
+DELLI	Luhe
+DELLJ	Luhe-Wildenau
+DELLK	Lünern
+DELLQ	Lütter
+DELLS	Lützel
+DELME	Lauterbach Mole railway stop
+DELMH	Ludwigshafen-Mundenheim
+DELNA	Ilmenau
+DELNF	Langenfeld
+DELNH	Landau (Pfalz) Hauptbahnhof
+DELNZ	Löcknitz
+DELOE	Löf
+DELOH	Löhne (Westf)
+DELOW	Lohnweiler
+DELRF	Leverkusen-Rheindorf
+DELRG	Ludwigshafen-Rheingönheim
+DELSC	Leverkusen-Manfort
+DELSN	Albstadt-Ebingen
+DELTG	Altötting
+DELTR	Altenburg
+DELUB	Lübberstedt
+DELUC	Lüdenscheid
+DELUD	Ludwigshafen Central Station
+DELUE	Lörrach-Stetten
+DELUG	Ludwigslust
+DELUH	Ludwigshafen-Oggersheim
+DELUK	Lübeck
+DELUL	Lutherstadt Eisleben
+DELUN	Lunestedt
+DELUS	Lübeck-St. Jürgen
+DELVE	Alte Veste
+DELVH	Köln-Lövenich
+DELWD	Luckenwalde
+DELWG	Lutherstadt Wittenberg Hauptbahnhof
+DELZE	Alzey
+DEMAG	Magdeburg Central Station
+DEMAI	Mainaschaff railway halt
+DEMAJ	Mainhausen Zellhausen
+DEMAK	Mainleus
+DEMAL	Maulburg railway stop
+DEMAR	Marktschorgast
+DEMAS	Mannheim-Seckenheim
+DEMAU	Magdeburg-Buckau
+DEMAW	Mallersdorf
+DEMBA	Mußbach
+DEMBF	Manndorf
+DEMBG	Merseburg Central Station
+DEMBM	Maria Veen
+DEMBN	Marienborn
+DEMBX	Marksuhl
+DEMCA	Marktleuthen Station
+DEMCJ	Martinlamitz
+DEMCK	Martinroda railway stop
+DEMCN	Malchin
+DEMCV	Mausheim
+DEMCX	Mechterstädt railway stop
+DEMCZ	Meckenheim Industriepark
+DEMDB	Mudersbach
+DEMDC	Meeder railway stop
+DEMDE	Magdeburg-Eichenweiler railway stop
+DEMDH	Magdeburg-Herrenkrug railway stop
+DEMDN	Meitingen
+DEMDO	Meitzendorf railway stop
+DEMDS	Magdeburg Südost
+DEMEE	Mersch (Westf)
+DEMEF	Merseburg Bergmannsring railway stop
+DEMEH	Markt Erlbach
+DEMEM	Memmingen
+DEMEN	Meinersen
+DEMEP	Messinghausen
+DEMER	Mering
+DEMFD	Malsfeld
+DEMFM	Mittel Gründau
+DEMFO	Mittelschmalkalden railway stop
+DEMFP	Mittelsinn
+DEMFX	Möhringen Bahnhof
+DEMFY	Möhringen Rathaus
+DEMGC	Monbach-Neuhausen
+DEMGF	Mörlenbach
+DEMGJ	Mücheln (Geiseltal) - Stadt railway stop
+DEMGK	Mücheln (Geiseltal)
+DEMGM	Muggensturm
+DEMGN	Mühlacker Rößlesweg
+DEMGP	Mühlbach (b Pirna) railway stop
+DEMHB	München Hackerbrücke
+DEMHE	München (b Bad Berka) railway stop
+DEMHF	Mannheim-Handelshafen
+DEMHG	Mannheim Central Station
+DEMHP	Magdeburg Hasselbachplatz railway stop
+DEMHR	Mehltheuer
+DEMIT	Michelstadt
+DEMJC	Münchsmünster
+DEMJD	Münnerstadt
+DEMJE	Münster (Hessen)
+DEMKF	Meckelfeld
+DEMKK	Maikammer-Kirrweiler
+DEMKN	Munderkingen
+DEMKZ	Marktredwitz
+DEMLB	Mürlenbach
+DEMNE	Mannheim-Neckarstadt
+DEMNF	Michendorf
+DEMNN	Meiningen
+DEMOE	Mönchröden railway stop
+DEMOF	Mörfelden
+DEMON	Montabaur
+DEMOO	Moosburg
+DEMOS	Moselkern
+DEMOX	Moers
+DEMRC	Markt Schwaben
+DEMRL	Monreal
+DEMRM	Mertesheim
+DEMRS	Marburg Süd
+DEMSB	Miesenbach
+DEMSC	Maschen
+DEMSS	Meißen
+DEMST	Mellrichstadt
+DEMSX	Münster-Sarmsheim
+DEMTH	Meissen Triebischtal
+DEMTS	Martinstein
+DEMUE	Munich East
+DEMUM	Müden (Mosel)
+DEMUN	Münster Central Station
+DEMUP	Munich Pasing
+DEMWA	Münchweiler (Alsenz)
+DEMWR	Münchweiler (Rodalb)
+DEMXB	Miltenberg
+DEMXL	Mosel
+DEMXN	Markelfingen
+DEMZI	Monzingen
+DEMZK	Mainz-Kastel
+DEMZS	Mainz Römisches Theater
+DENAB	Nidda
+DENAC	Nagold-Iselshausen
+DENAD	Nagold-Steinberg
+DENAF	Narsdorf railway stop
+DENAK	Neuss Am Kaiser
+DENAM	Namedy
+DENAS	Nassau (Lahn)
+DENAT	Nebra
+DENAU	Nauen
+DENBH	Annaberg-Buchholz unt Bahnhof
+DENBJ	Nehren
+DENBK	Neidenstein
+DENBO	Namborn
+DENBQ	Nemsdorf-Göhrendorf railway stop
+DENBS	Annaberg-Buchholz Süd
+DENCD	Neuburg (Kammel)
+DENCE	Neudenau
+DENCH	Neukieritzsch
+DENCN	Neuenstein
+DENCR	Neuhaus-Igelshieb railway stop
+DENCS	Neuhausen (b Cottbus)
+DENDB	Niedererbach
+DENDF	Niedaltdorf
+DENDG	Neunkirchen (Kr Siegen)
+DENDH	Niederheimbach
+DENDI	Neunkirchen (Saar) Wellesweiler
+DENDO	Nieder Olm
+DENDP	Neuses (b Kronach) railway stop
+DENDS	Niederschelden
+DENDX	Neidenfels
+DENDY	Neustadt (b Coburg)
+DENEB	Neubrandenburg
+DENEC	Neckarsteinach
+DENEI	Neu-Isenburg
+DENEJ	Nidderau-Windecken
+DENEM	Neuenmarkt-Wirsberg
+DENEN	Neue Schenke railway stop
+DENEO	Nieder Ohmen
+DENEP	Neuruppin West
+DENER	Neuenrade
+DENEU	Neukirchen (Inn)
+DENEW	Neustadt Central Station
+DENFE	Niederdorfelden
+DENFF	Niederspier railway stop
+DENFG	Niederdresselndorf
+DENFJ	Niederhadamar
+DENFO	Niedermittlau
+DENFS	Niederraunau
+DENFU	Niedersachswerfen
+DENFV	Niederschelden Nord
+DENFW	Niederschlottwitz railway stop
+DENFX	Flörsheim-Dalsheim
+DENGD	Niederwalluf
+DENGJ	Niederwinden railway stop
+DENGK	Niederzeuzheim
+DENGL	Niefern
+DENGU	Nohra (b Weimar) railway stop
+DENGV	Nohra (Wipper) railway stop
+DENGW	Nordhausen-Salza railway stop
+DENHE	Norheim
+DENHM	Nordenham
+DENHV	Niederhövels
+DENIE	Nienburg (Weser)
+DENKM	Anklam
+DENLW	Niederlinxweiler
+DENMD	Düsseldorf-Angermund
+DENME	Norddeich Mole
+DENMO	Niedermohr
+DENNG	Neubiberg
+DENOD	Nordstemmen
+DENOF	Norf
+DENOH	Nohen
+DENON	Nordhausen
+DENOR	Norddeich
+DENOT	Northeim (Han)
+DENRU	Nidderau
+DENSB	Densborn
+DENSD	Neuss Süd
+DENSG	Ernsgaden
+DENTG	Neuötting
+DENTZ	Neustrelitz Central Station
+DENUE	Nuremberg Central Station
+DENUK	Nürtingen
+DENVN	Nievern
+DENWS	Stuttgart Neuwirtshaus
+DEOBA	Obererbach
+DEOBD	Obermohr
+DEOBE	Oberhaid
+DEOBF	Obernhof (Lahn)
+DEOBG	Oranienburg
+DEOBL	Oberlenningen
+DEOBN	Oberboihingen
+DEOBR	Obergries
+DEOBS	Oberhausen-Holten
+DEOBT	Obertraubling
+DEOBX	Oberlinxweiler
+DEOBZ	Ostseebad Binz
+DEOCK	Ockenheim
+DEODE	Oebisfelde
+DEODF	Ohlsdorf
+DEOEB	Oberbettingen-Hillesheim
+DEOED	Ölbronn-Dürrn
+DEOER	Oerlenbach
+DEOET	Ötigheim
+DEOEV	Oeventrop
+DEOEW	Oestrich-Winkel
+DEOEX	Ötisheim
+DEOFF	Offenau
+DEOFH	Oftersheim
+DEOGM	Graal-Müritz railway stop
+DEOHB	Ostheim (b Butzbach)
+DEOLE	Olpe
+DEOLF	Otzberg Lengfeld
+DEONN	Ottobrunn
+DEOOS	Oberhausen-Osterfeld Süd
+DEOQQ	Oberröblingen (Helme)
+DEOSE	Oberhausen-Sterkrade
+DEOSI	Obersinn
+DEOSL	Oberursel (Taunus)
+DEOSP	Osterspai
+DEOST	Ohlstadt
+DEOTZ	Oschatz
+DEOWC	Owen (Teck)
+DEOWE	Öhringen West
+DEOWH	Ober Widdersheim
+DEOWN	Oberwerrn
+DEOWZ	Oberoderwitz
+DEOXH	Obergrunstedt railway stop
+DEOXM	Oberlauscha railway stop
+DEOXT	Oberrohn
+DEOXY	Oberschlottwitz railway stop
+DEPAA	Pirna
+DEPAD	Paderborn Central Station
+DEPAN	Paderborn Nord
+DEPAS	Passau Hauptbahnhof
+DEPBL	Poppenbüttel
+DEPBR	Pinneberg
+DEPCN	Pirna-Copitz Nord railway stop
+DEPCT	Potsdam Charlottenhof railway stop
+DEPDF	Prisdorf
+DEPDH	Plüderhausen
+DEPDO	Paindorf
+DEPDP	Potsdamer Platz regional
+DEPFF	Paffendorf
+DEPFL	Pfalzel
+DEPFO	Pforzheim Central Station
+DEPFS	Pfronten-Steinach
+DEPGN	Pegnitz
+DEPHP	Philippsheim
+DEPIH	Pirmasens Hauptbahnhof
+DEPKA	Perkam
+DEPKF	Pankofen
+DEPKO	Pasewalk Ost
+DEPLA	Apolda
+DEPLD	Plaidt
+DEPLE	Plettenberg
+DEPLH	Pullach
+DEPLU	Prenzlau
+DEPOB	Plauen (Vogtl) ob
+DEPOI	Poikam
+DEPOM	Pommern (Mosel)
+DEPOP	Poppenhausen
+DEPOR	Porta Westfalica
+DEPOS	Potsdam central
+DEPPS	Potsdam Park Sanssouci
+DEPRD	Pfronten-Ried
+DEPRS	Prösen railway stop
+DEPSG	Pösing
+DEPSN	Pirmasens Nord
+DEPSW	Prösen West railway stop
+DEPTS	Partenstein
+DEPWK	Pasewalk
+DEPWN	Porz-Wahn
+DEPZA	Probstzella
+DEPZK	Putzkau railway stop
+DEQBB	Baden-Baden Haueneberstein
+DEQBE	Beelen
+DEQBG	Quedlinburg
+DEQBO	Bochum Hbf
+DEQBQ	Balgheim
+DEQBR	Baden-Baden Rebland
+DEQHD	Heidelberg Central Station
+DEQKA	Karlsruhe Central Station
+DEQMZ	Mainz Central Station
+DEQQB	Barleben
+DEQUA	Quakenbrück
+DEQUL	Ulm Hauptbahnhof
+DEQWU	Würzburg Central Station
+DEQXF	Bobstadt
+DEQXN	Bodelshausen
+DEQXO	Bodenrode railway stop
+DEQXS	Böhmhof
+DEQXW	Bönen
+DEQXZ	Bonn Helmholtzstraße
+DEQYG	Bork (Westf)
+DEQYM	Bösensell
+DEQYN	Bösperde
+DEQYZ	Braunsbedra
+DEQZA	Braunsbedra Pfännerhall railway stop
+DEQZC	Bredenbek
+DEQZD	Brehna railway stop
+DEQZF	Breitenbrunn (Schwab)
+DEQZJ	Breitungen (Werra) railway stop
+DERAA	Ruhland
+DERAD	Radolfzell
+DERAL	Radldorf (Niederbay)
+DERAM	Ramstein
+DERAN	Ramsen
+DERAR	Bergen auf Rügen
+DERAS	Rastatt
+DERAT	Ranstadt
+DERAX	Regenstauf
+DERBA	Rodenbach (b Hanau)
+DERBD	Rodenbach (Dillkr)
+DERBE	Reuth (b Erbendorf)
+DERBK	Reinbek
+DERBQ	Rückersbacher Schlucht
+DERCE	Richen (b Eppingen)
+DERCI	Reichertshausen (Ilm)
+DERCJ	Reichenbach (Fils)
+DERCP	Regensburg-Prüfening
+DERCY	Reichelsheim (Wett)
+DERDM	Rückersdorf (Mittelfr)
+DERDR	Riedrode
+DEREC	Rech
+DEREG	Renningen
+DEREI	Reihen
+DEREK	Reckweilerhof
+DEREN	Rendsburg
+DERER	Rentrisch
+DERET	Speyer Nord-West
+DEREU	Reutlingen Central Railway Station
+DERFD	Reinhardsbrunn-Friedrichroda railway stop
+DERFE	Rehfelde
+DERGL	Riegel-Malterdingen
+DERGX	Roigheim
+DERHB	Rheinbrohl
+DERHE	Rheinhausen Ost
+DERHH	Rheinbach
+DERHN	Rhens
+DERHR	Rheinzabern Rappengasse
+DERHS	Recklinghausen Süd
+DERHW	Rheda-Wiedenbrück
+DERHX	Rheinsheim
+DERHY	Rohr (Thür) railway stop
+DERHZ	Rheinzabern Alte Römerstraße
+DERIE	Ried
+DERIG	Ringleben-Gebesee
+DERIM	Rimbach
+DERIW	Rieschweiler
+DERKM	Derkum
+DERLM	Raumland-Markhausen
+DERLN	Riedlingen
+DERLU	Röslau
+DERLX	Roßla
+DERMG	Remscheid-Güldenwerth
+DERMO	Rummenohl
+DERMQ	Rot-Malsch
+DERMY	Rödermark-Urberach
+DERNK	Rieneck
+DERNW	Rathenow
+DEROC	Rockenhausen
+DEROD	Rodalben
+DERON	Rheydt-Odenkirchen
+DEROQ	Rönshausen
+DEROS	Rostock Central Station
+DEROT	Rotenhain
+DEROX	Ronshausen railway stop
+DEROZ	Roßbach (Pfalz)
+DERQY	Reinsdorf (b Nebra) railway stop
+DERRD	Redwitz (Rodach) railway stop
+DERRH	Rösrath
+DERRI	Reurieth railway stop
+DERSA	Riesa
+DERSC	Rietschen railway stop
+DERSG	Rosenau (b Grafenau)
+DERSL	Ramsenthal
+DERSP	Rösrath-Stümpen
+DERSS	Rissen
+DERSY	Riestedt
+DERTA	Rödental
+DERTM	Rödental Mitte railway stop
+DERTW	Reutlingen West
+DERTZ	Rothenbürg
+DERUF	Rülzheim Freizeitzentrum
+DERUH	Ruhstorf
+DERUN	Rumeln
+DERWD	Rentweinsdorf
+DERWH	Rentwertshausen
+DERWU	Rietheim
+DERYS	Rottershausen
+DERZL	Rätzlingen
+DERZZ	Retzbach-Zellingen
+DESAC	Sachsenheim
+DESAH	Saarhölzbach
+DESAL	Sallach
+DESAM	Salmtal
+DESAN	Sanderbusch
+DESAR	Sassenroth
+DESAU	Saulheim
+DESBE	Spremberg
+DESBJ	Sand (Niederbay)
+DESBK	Saarbrücken Central Station
+DESBR	Strausberg
+DESBT	Sanssouci
+DESBY	Sättelstädt railway stop
+DESCC	Schaidt
+DESCD	Schandelah
+DESCG	Schiffweiler
+DESCI	Schirnding
+DESCJ	Schoden-Ockfen
+DESCL	Schliengen
+DESCV	Schalkau Mitte railway stop
+DESCW	Schwerin Central Station
+DESCZ	Bad Lauterberg im Harz Barbis railway stop
+DESDA	Sömmerda
+DESDC	Seebach (bei Mühlhausen) railway stop
+DESDU	Selbitz
+DESDW	Seligenstadt (b Würzburg)
+DESDY	Selm
+DESEB	Sangerhausen
+DESEG	Seubersdorf
+DESEJ	Seulbitz
+DESEL	Siegen-Geisweid
+DESEN	Sankt Egidien
+DESEP	Siglingen
+DESER	Serrig
+DESES	Silberhausen railway stop
+DESEY	Singlis
+DESFJ	Steinach (Thür) Süd railway stop
+DESFK	Schafbrücke
+DESFM	Steinau (Straße)
+DESFN	Sindelfingen
+DESFP	Steinbach-Hallenberg
+DESFR	Senftenberg
+DESGD	Sagard railway stop
+DESGI	Sterbfritz
+DESGQ	Stift Keppel-Allenbach
+DESGT	Stuttgart Central Station
+DESGU	Schongau
+DESGV	Stockhausen (Lahn)
+DESGW	Seelow-Gusow
+DESGY	Stockstadt (Main)
+DESGZ	Stockstadt (Rhein)
+DESHB	Simmelsdorf-Hüttenbach
+DESHH	Schwäbisch Hall-Hessental
+DESHL	Suhl
+DESHM	Schopfheim
+DESHX	Struthütten
+DESIA	Sinzheim
+DESIC	Sinzheim Nord
+DESIG	Sigmaringen
+DESIN	Singen (Hohentwiel)
+DESJQ	Suhl-Heinrichs railway stop
+DESJS	Sülzbach
+DESJT	Sulzbach (Murr)
+DESJW	Sulzbach-Rosenberg Hütte
+DESJX	Sülzbach Schule
+DESJZ	Sülzenbrücken railway stop
+DESLE	Eßleben
+DESLS	Schliersee
+DESNN	Steinen
+DESNZ	Sassnitz
+DESOC	Sollstedt
+DESOD	Bad Soden-Salmünster
+DESOF	Solms
+DESOL	Soltau (Han)
+DESON	Sondershausen
+DESOO	Sondern
+DESOS	Soest (Germany)
+DESPA	Spay
+DESPB	Spaichingen Mitte
+DESPD	Speikern
+DESPE	Speyer Nord-West
+DESPN	Spaichingen
+DESPR	Sprendlingen (Rheinhess)
+DESQB	Schülldorf
+DESQC	Schüptitz railway stop
+DESQG	Schwabsberg
+DESQO	Schwallungen railway stop
+DESQP	Schwalmstadt-Wiera
+DESQZ	Schwarzenfeld (Oberpf)
+DESSD	Essen Süd
+DESSG	Bahnhof Solingen-Schaberg
+DESSN	Süßen
+DESST	Selb Stadt railway stop
+DESTC	Contwig-Stambach
+DESTE	Stegenwaldhaus
+DESTF	Steinefrenz
+DESTH	St Thomas
+DESTI	Steinalben
+DESTL	Stendal Central Station
+DESTM	Schmidtheim
+DESTP	Steinfeld (Pfalz)
+DESTR	Stralsund Hauptbahnhof
+DESTT	Steinweiler
+DESTW	Steinwenden
+DESUD	Suchsdorf
+DESVD	Schneverdingen
+DESVN	Scheven train stop
+DESWF	Schweinfurt Central Station
+DESWH	Schwanheide railway stop
+DESWL	St. Wendel
+DESWO	Odendorf
+DESWS	Schwörstadt
+DESXG	Sinzing
+DESXK	Scheppach
+DESXO	Schifferstadt Süd
+DESXS	Schirgiswalde-Kirschau railway stop
+DESXZ	Schlierbach (Kr Schwalm-Eder)
+DESYD	Schmalnau
+DESYG	Schmölln (Oberlausitz) railway stop
+DESZB	Schöneck-Kilianstädten
+DESZC	Schöneck-Oberdorfelden
+DESZK	Schönstedt railway stop
+DESZL	Salzwedel
+DESZU	Schopfloch (b Freudenstadt)
+DESZY	Satzvey
+DESZZ	Schrezheim
+DETAA	Taben
+DETBD	Tübingen-Derendingen
+DETBF	Trossingen
+DETBS	Pflaumloch
+DETBX	Tübingen-Lustnau
+DETDF	Thesdorf
+DETEE	Tegernsee
+DETEW	Teltow
+DETFB	Trochtelfingen (b Bopfingen)
+DETFN	Tiefenau
+DETGX	Thüngersheim
+DETHF	Thaleischweiler-Fröschen
+DETHL	Trais-Horloff
+DETHU	Thür
+DETHX	Theißen
+DETLG	Tuttlingen Gänsäcker
+DETLS	Tuttlingen Schulen
+DETMD	Teningen-Mundingen railway stop
+DETME	Tangermünde railway stop
+DETML	Türkismühle
+DETMR	Themar
+DETPN	Templin
+DETPT	Trompet
+DETRD	Tannroda railway stop
+DETRQ	Triebes railway stop
+DETRW	Teterow
+DETSN	Tessin
+DETSS	Thansüß
+DETSX	Teutschenthal Ost railway stop
+DETTW	Tantow
+DETTX	Trechtingshausen
+DETUB	Tübingen Hbf
+DETUZ	Tutzing
+DEUBB	Urbach (b Schorndorf)
+DEUDF	Undorf
+DEUDR	Uder railway stop
+DEUEZ	Ürzig (DB)
+DEUGN	Auggen railway stop
+DEUHB	Uhlerborn
+DEUHG	Uhingen
+DEULG	Unterlenningen
+DEULZ	Uelzen
+DEUME	Ueckermünde railway stop
+DEUMH	Urmersbach train stop
+DEUML	Bad Münstereifel
+DEUMS	Untermaßfeld railway stop
+DEUNF	Unfriedsdorf
+DEUNH	Bahnhof Unterhaching
+DEUNK	Unkel
+DEUNN	Unna
+DEUNR	Untergriesheim
+DEUNX	Unnau-Korb train stop
+DEUOT	Ulm Ost
+DEURG	Unterföhring
+DEURM	Mülheim-Kärlich
+DEURR	Urmitz Rheinbrücke
+DEUSZ	Sulzbachtal
+DEUWE	Wiesbaden Central Station
+DEUWP	Wuppertal Central Station
+DEUZD	Usch-Zendscheid
+DEVAH	Vachdorf railway stop
+DEVAL	Vallendar
+DEVCH	Vach
+DEVEE	Veilsdorf
+DEVGT	Velgast
+DEVIA	Viernau railway stop
+DEVIC	Vilseck
+DEVIE	Villingen-Schwenningen Eisstadion
+DEVIM	Villmar
+DEVIR	Viersen
+DEVKN	Völklingen
+DEVOD	Vormwald
+DEVOH	Vogelweh
+DEVOI	Voigtstedt railway stop
+DEVOM	Vormwald Dorf
+DEVON	Volkringhausen
+DEVOR	Vorra (Pegnitz)
+DEVOX	Vohburg
+DEVXE	Velden (b Hersbruck)
+DEWAD	Walsrode
+DEWAE	Warnemünde
+DEWAF	Waldfischbach
+DEWAL	Waldshut
+DEWAN	Wangen (Allgäu)
+DEWAR	Walhausen (Saar)
+DEWAS	Weida Altstadt railway stop
+DEWAT	Wallertheim
+DEWAZ	Wachenheim (Pfalz)
+DEWBA	Willsbach
+DEWBE	Wittenberge
+DEWBH	Windsbach
+DEWBI	Werbig
+DEWBK	Wasbek
+DEWBL	Wellingsbüttel
+DEWBS	Wahlbach (Kr Siegen)
+DEWBT	Wehr-Brennet
+DEWCB	Weickersgrüben
+DEWCC	Weckesheim
+DEWCE	Weinsberg/Ellhofen Gewerbegebiet
+DEWCI	Wildeck-Bosserode railway stop
+DEWCO	Wildeck-Obersuhl railway stop
+DEWCW	Weinsberg West
+DEWDA	Weida
+DEWDF	Warendorf
+DEWDG	Weiding
+DEWDH	Waldershof
+DEWDS	Weil der Stadt
+DEWDW	Waldenburg (Württ)
+DEWEB	Weilburg
+DEWEE	Weetzen
+DEWEG	Westerburg
+DEWEH	Wehrden
+DEWEI	Weißenfels
+DEWEL	Werne (a d Lippe)
+DEWEM	Weimar
+DEWEO	Wernigerode Central Station
+DEWES	Wernshausen
+DEWET	Wetzlar
+DEWEU	Werdau
+DEWEZ	Welgesheim-Zotzenheim
+DEWFC	Wiesenfeld (b Coburg) railway stop
+DEWFK	Mainz Waggonfabrik
+DEWGN	Wittingen
+DEWHH	Wallhausen (Helme) railway stop
+DEWHN	Wolfratshausen
+DEWHR	Wattenscheid-Höntrop
+DEWHS	Waldhausen (b Schorndorf)
+DEWHW	Walheim (Württ)
+DEWHX	Rietheim-Weilheim
+DEWIA	Witten-Annen Nord
+DEWIH	Wilkau-Haßlau railway stop
+DEWII	Wiltingen (Saar)
+DEWIL	Wildberg (Württ)
+DEWIO	Willmenrod
+DEWIR	Wirges train stop
+DEWIS	Wismar
+DEWIT	Wiesbaden-Igstadt
+DEWIX	Wiebelskirchen
+DEWKE	Welkers
+DEWKF	Wackershofen
+DEWLB	Walschleben railway stop
+DEWLN	Wilthen
+DEWME	Weida Mitte railway stop
+DEWMF	Stuttgart-Weilimdorf
+DEWMK	Wustermark
+DEWMN	Waldmünchen
+DEWMR	Willmering
+DEWMW	Weimar West railway stop
+DEWOH	Wörth (Rhein)
+DEWON	Westönnen
+DEWOR	Worms Central Station
+DEWOT	Wiesbaden Ost
+DEWQC	Wieslensdorf
+DEWQD	Wansleben am See railway stop
+DEWQI	Werther railway stop
+DEWQJ	Westhausen
+DEWQK	Wiesthal
+DEWRD	Walkenried
+DEWRF	Werdorf
+DEWRH	Haltepunkt Mönchengladbach-Wickrath
+DEWRR	Wehretal-Reichensachsen
+DEWSF	Weißenfels West railway stop
+DEWSR	Wilsenroth
+DEWST	Wiesbaden-Schierstein
+DEWSX	Weesenstein railway stop
+DEWTA	Wiesental
+DEWTD	Westendorf
+DEWTE	Wasserthaleben
+DEWTH	Waltershausen
+DEWTS	Waltershausen Schnepfenthal railway stop
+DEWUL	Wulften railway stop
+DEWUM	Wuppertal-Barmen
+DEWUZ	Würzburg-Zell
+DEWWE	Weener
+DEWWL	Wannweil
+DEWXI	Wipperdorf railway stop
+DEWXJ	Wirtheim
+DEWXL	Wittbräucke
+DEWXT	Woffleben railway stop
+DEWXX	Wernberg
+DEWXY	Wolferode railway stop
+DEWXZ	Wölfershausen railway stop
+DEWYB	Würgendorf
+DEWYC	Würgendorf (Ort)
+DEWYD	Wurlitz railway stop
+DEWYE	Wurmlingen Mitte
+DEWYF	Wurmlingen Nord
+DEWYK	Wüstenselbitz
+DEWYR	Wandersleben
+DEWYX	Windischeschenbach
+DEWZC	Wolfgang (Kr Hanau)
+DEWZH	Wolfsmünster
+DEWZN	Wriezen
+DEWZO	Wörsdorf
+DEWZS	Watzenborn-Steinberg
+DEWZX	Wülknitz
+DEXBA	Bellheim Am Mühlbuckel
+DEXBB	Bebra
+DEXBE	Bad Ems West
+DEXBH	Berghausen (Pfalz)
+DEXBI	Bingen-Gaulsheim
+DEXBK	Blieskastel-Lautzkirchen
+DEXBN	Bildstock
+DEXBO	Bad Bodendorf
+DEXBR	Barbelroth
+DEXBS	Besseringen
+DEXBV	Bockenheim-Kindenheim
+DEXBW	Baltersweiler
+DEXBZ	Berzhahn
+DEXKR	Klein Reken
+DEXQC	Birkungen railway stop
+DEXQE	Bisingen
+DEXQG	Bittelbronn
+DEXQN	Blankenloch
+DEXQS	Bleibach railway stop
+DEXTN	Xanten
+DEXTR	Etzenricht
+DEXYK	Beringhausen
+DEXYP	Biebesheim
+DEXYZ	Birkenau
+DEYBA	Breitscheidt (Altenkirchen Ww)
+DEYBC	Brachbach
+DEYBD	Budenheim
+DEYBH	Boppard-Hirzenach
+DEYBM	Bruchmühlbach-Miesau
+DEYBZ	Bretzenheim (Nahe)
+DEYXA	Balgstädt railway stop
+DEYXE	Bischheim-Gersdorf railway stop
+DEYXG	Billenhausen
+DEYXJ	Behringersdorf
+DEYXM	Babstadt
+DEYXN	Bärenstein (b Glashütte/Sachs) railway stop
+DEYXP	Batzhausen
+DEYXV	Ellzee
+DEYXW	Eichenzell
+DEZAP	Zapfendorf railway stop
+DEZCC	Baden-Baden
+DEZEC	Zeutsch railway stop
+DEZEE	Fulda
+DEZEI	Garmisch-Partenkirchen
+DEZER	Zell-Romrod
+DEZEY	Hagen Central Station
+DEZIE	Zimmersrode
+DEZIV	Zieverich
+DEZMW	Zella-Mehlis West railway stop
+DEZNB	Hamm (Westf) Hbf
+DEZOS	Zollhaus (Villingen-Schwenningen)
+DEZOZ	Zotzenbach
+DEZPA	Offenburg
+DEZQF	Trier Central Station
+DEZSW	Züssow
+DEZTN	Zerrenthin railway stop
+DEZTZ	Zeitz
+DEZUT	Züttlingen
+DEZUZ	Zuzenhausen
+DEZWI	Zwickau (Sachs) Central Station
+DEZWL	Zwieselau
+DEZWP	Zweibrücken Central Station
+DEZYY	Beuren railway stop
+DKARX	Aarhus Central Station
+DKHAX	Hadsten Station
+DKKHX	Copenhagen Central Station
+DKKNX	Nørreport Station
+DKRBX	Ribe Station
+DKRFX	Rødby Færge Station
+DKSGX	Slagelse Station
+ESAAA	Tortosa
+ESAAE	Albacete-Los Llanos Railway Station
+ESAAF	Marchena
+ESAAG	Lorca-Sutullena
+ESABD	Valladolid-Campo Grande
+ESABG	Vitoria-Gasteiz
+ESABH	Zumarraga
+ESABO	Sahagún
+ESABT	Ponferrada
+ESABV	Monforte de Lemos
+ESABW	Navalperal
+ESABZ	Oviedo
+ESACA	Agurain/Salvatierra de Álava Station
+ESACB	Araia
+ESACJ	Ourense-Empalme Railway Station
+ESACL	Herradón-La Cañada
+ESADM	Aranda de Duero-Montecillo
+ESADN	Segovia
+ESADT	Manzanares
+ESADW	Hernani
+ESADX	Pasaia
+ESADY	Montilla
+ESADZ	Puente Genil
+ESAEA	La Roda de Andalucía
+ESAED	Moreda
+ESAEG	La Encina
+ESAEJ	Salou
+ESAEK	Teruel
+ESAEM	Calatorao
+ESAEQ	Grisén
+ESAER	Prat de Llobregat
+ESAES	Montcada i Reixac - Manresa
+ESAET	Sitges
+ESAFA	San Bernardo
+ESAFC	Train station of Villena
+ESAFR	Algeciras
+ESAGD	Huelva-Término Station
+ESAGF	Elx Parc
+ESAGJ	Benicàssim
+ESAGM	Portbou
+ESAGP	Málaga-María Zambrano Railway Station
+ESAGQ	Avilés
+ESAGT	Gandia
+ESAGU	Guillarei
+ESAGV	Manresa
+ESAGW	Orihuela-Miguel Hernández
+ESAGY	Pontevedra
+ESAHB	Talavera de la Reina
+ESAHD	Tudela de Navarra/Tutera railway and bus
+ESAHK	Jerez de la Frontera
+ESAHN	Vilanova i la Geltrú
+ESAHT	Ferrol
+ESAHV	Reus
+ESALC	Alicante
+ESALF	Aguilar de la Frontera
+ESALS	Altsasu
+ESASA	Antequera-Santa Ana
+ESATG	Train station of Astorga
+ESAVI	Ávila Railway Station
+ESBAB	Bilbao-Abando
+ESBOB	Bobadilla
+ESBPC	Plaça de Catalunya
+ESBPG	Passeig de Gràcia
+ESBST	Barcelona Sants
+ESBTO	Barcelona Estació de França
+ESCAD	Cádiz
+ESCLL	Calella
+ESCRO	Ciudad Rodrigo
+ESCST	Castelló de la Plana
+ESCTG	Camp de Tarragona
+ESCTJ	Castejón de Ebro
+ESELE	Torrelodones
+ESFIR	Figueres–Vilafant
+ESGDX	Guadix
+ESGLC	Granollers Centre
+ESGRO	Girona
+ESMCH	Madrid-Chamartín-Clara Campoamor
+ESMDC	Medina del Campo
+ESMEB	Miranda de Ebro
+ESMPP	Príncipe Pío
+ESRIB	Ribas de Freser
+ESVLC	Estació del Nord
+FRAAW	Gare d'Uzerche
+FRABA	Dijon-Ville
+FRABG	Besançon-Viotte
+FRABT	Gare d'Abancourt
+FRABZ	Gare de Moirans
+FRACE	Dole-Ville
+FRACK	Cherbourg
+FRACL	Gare d'Angers-Saint-Laud
+FRACN	Gare de Saumur
+FRADE	Gare de Metz-Ville
+FRADI	Dunkirk
+FRADJ	Lille-Flandres
+FRADM	Tourcoing
+FRADP	Gare de Roubaix
+FRADV	Gare de Briouze
+FRAEA	Calais-Ville
+FRAEB	Boulogne-Ville
+FRAEE	Gare de Pau
+FRAEF	Hendaye
+FRAEG	Strasbourg-Ville
+FRAEJ	Gare de Colmar
+FRAEO	Gare de Givors-Canal
+FRAES	Gare d'Avignon-Centre
+FRAFD	Gare de Dieppe
+FRAFE	Fontainebleau–Avon
+FRAFJ	Gare d'Albi-Ville
+FRAFK	Gare d'Orléans
+FRAFM	Gare de Vendôme
+FRAFT	Gare de La Clayette - Baudemont
+FRAFW	Tours
+FRAFX	Cambrai
+FRAGB	Aiguebelle
+FRAGF	Gare d'Agen
+FRAGQ	Gare de Limoges-Bénédictins
+FRAGR	Modane
+FRAIE	Aix-en-Provence TGV
+FRAIL	Gare d'Aillevillers
+FRAIW	Val de Fontenay
+FRAKC	Gare de Champbenoist-Poigny
+FRAKK	Gare de Nangis
+FRAKL	Gare de Meaux
+FRAKT	Gare de Guérard - La Celle-sur-Morin
+FRAKV	Mouroux
+FRALC	Gare d'Allassac
+FRALF	Gare de Saint-Siméon
+FRALH	Gare de Jouy-sur-Morin - Le Marais
+FRALN	Gare de La Ferté-sous-Jouarre
+FRAMA	Gare d'Albi-Madeleine
+FRAMB	Gare d'Ambérieu
+FRAND	Andelot
+FRANG	Gare d'Angoulême
+FRAON	Gare d'Aiguillon
+FRAPI	Gare de Romilly-sur-Seine
+FRAPM	Gare de Nogent-sur-Seine
+FRAPU	Gare de Vendeuvre
+FRAPX	Gare de Bar-sur-Aube
+FRARI	Gare de Varangéville
+FRARJ	Gare de Dombasle-sur-Meurthe
+FRARM	Gare d'Argelès-sur-Mer
+FRART	Gare d'Argentan
+FRARV	Gare d'Arvant
+FRASC	Gare d'Ascq
+FRASG	Gare d'Auxerre-Saint-Gervais
+FRATW	Gare de Pont-à-Mousson
+FRAUR	Gare d'Aurillac
+FRAVG	Gare d'Avignon TGV
+FRAXO	Gare de Charmes
+FRAXW	Gare de Bains-les-Bains
+FRAYC	Gare de Mirecourt
+FRBCG	Gare de Dormans
+FRBCX	Gare de Saint-Erme
+FRBDS	Gare d'Amagne-Lucquy
+FRBDT	Gare de Rethel
+FRBES	Brest
+FRBFO	Gare de Vitry-le-François
+FRBFV	Gare de Mourmelon-le-Petit
+FRBGJ	Gare de Saint-Dizier
+FRBGK	Gare de Revigny
+FRBGN	Joinville
+FRBHA	Gare de Commercy
+FRBIQ	Gare de Biarritz
+FRBJB	Rixheim
+FRBJE	Gare de Sierentz
+FRBJI	Gare d'Altkirch
+FRBLV	Gare de Blainville - Damelevières
+FRBLY	Station in Héricourt
+FRBLZ	Gare de Voujeaucourt
+FRBMB	Gare de Colombier-Fontaine
+FRBMD	Gare de L'Isle-sur-le-Doubs
+FRBMG	Gare de Clerval
+FRBNG	Béning
+FRBNR	Uckange
+FRBNT	Hayange
+FRBOJ	Bordeaux-Saint-Jean
+FRBOP	Apach
+FRBOR	Gare de Belfort
+FRBPV	Gare de Morhange
+FRBQA	Gare de Pagny-sur-Moselle
+FRBQT	Gare de Forbach
+FRBRJ	Gare de Saint-Avold
+FRBRS	Gare de Bressuire
+FRBSS	Boussens
+FRBSY	Gare de Busigny
+FRBTB	Gare de Bréauté-Beuzeville
+FRBTI	Montmédy
+FRBTL	Audun-le-Roman
+FRBUC	Gare de Busseau-sur-Creuse
+FRBUY	Gare de Bruyères
+FRBVA	Gare de Beauvais
+FRBVE	Gare de Brive-la-Gaillarde
+FRBXB	Gare de Bretenoux - Biars
+FRBXK	Gare de Benfeld
+FRBXM	Erstein
+FRBYX	Gare de Bayeux
+FRBZM	Gare de Réding
+FRBZR	Béziers
+FRBZV	Gare de Lutzelbourg
+FRCAA	Gare de Château-Arnoux-Saint-Auban
+FRCBZ	Gare de Cravant - Bazarnes
+FRCCF	Gare de Carcassonne
+FRCCO	Gare du Nord
+FRCCY	Gare de Culmont-Chalindrey
+FRCDC	Gare de Capdenac
+FRCDL	Gare de Château-du-Loir
+FRCDX	Gare de Vaumoise
+FRCEG	Gare de Villaines
+FRCEH	Gare de Seugy
+FRCEI	Gare de Compans
+FRCEJ	Gare de Thieux - Nantouillet
+FRCFJ	Gare de Conflans - Jarny
+FRCFO	Gare de Sannois
+FRCFQ	Gare de Laigneville
+FRCFR	Gare de Caen
+FRCGB	Gare de Chevrières
+FRCGC	Gare de Pont-Sainte-Maxence
+FRCGG	Gare de Villers-Saint-Paul
+FRCGM	Gare de Boran-sur-Oise
+FRCGY	Gare de Chagny
+FRCHK	Gare de Bornel-Belle-Église
+FRCHM	Gare de Chambly
+FRCHN	Gare du Meux - La Croix-Saint-Ouen
+FRCHT	Gare de Noyon
+FRCID	Croix-L'Allumette
+FRCIE	Bergues
+FRCIH	Cassel
+FRCJA	Hellemmes
+FRCKH	Croix - Wasquehal
+FRCKN	Pont-de-Bois
+FRCKP	Annappes
+FRCKQ	Baisieux
+FRCLI	Clisson
+FRCLS	Gare de Challans
+FRCMA	Jeumont
+FRCMF	Chambéry-Challes-les-Eaux
+FRCMG	Gare du Cateau
+FRCMJ	Hautmont
+FRCMK	Landrecies
+FRCMO	Gare d'Avesnes
+FRCNG	Gare de Cognac
+FRCNK	Gare de Bohain
+FRCNL	Gare de Fresnoy-le-Grand
+FRCOA	Chauny
+FRCOC	Gare de La Fère
+FRCOU	Gare de Coutras
+FRCQL	Longueau
+FRCQO	Gare d'Albert
+FRCQZ	Gare de Clermont-de-l'Oise
+FRCRE	Gare de Crest
+FRCRS	Gare de Cramoisy
+FRCRU	Gare de Balagny-Saint-Épin
+FRCSA	Gare de Méru
+FRCSF	Creil
+FRCSG	Gare de Saint-Omer-en-Chaussée
+FRCSH	Gare de Marseille-en-Beauvaisis
+FRCSO	Gare de Blangy-sur-Bresle
+FRCSP	Gare de Longroy-Gamaches
+FRCTY	Gare de Castelnaudary
+FRCUZ	Culoz
+FRCVS	Gare de Boulogne-Tintelleries
+FRCVU	Gare de Rang-du-Fliers
+FRCVY	Gare de Wimille-Wimereux
+FRCWL	Gare de Marquise-Rinxent
+FRCWN	Gare de Noyelles
+FRCWV	Gare du Tréport-Mers
+FRCXJ	Gare de Bully - Grenay
+FRCXM	Gare de Nœux-les-Mines
+FRCXU	Gare de Lillers
+FRCXY	Isbergues
+FRCYX	Saint-Amand-les-Eaux
+FRCZB	Gare de Wallers
+FRCZC	Gare de Raismes
+FRCZT	Hénin-Beaumont
+FRDAC	Gare de Montigny-en-Ostrevent
+FRDAZ	Gare de Caudry
+FRDCP	Gare de Gisors-Embranchement
+FRDCU	Gare de Gournay - Ferrières
+FRDHT	Gare de Versailles-Chantiers
+FRDIE	Gare de Die
+FRDIN	Dinan
+FRDJC	Gare de Houdan
+FRDJM	Gare de Verneuil-sur-Avre
+FRDJU	Gare de Massy TGV
+FRDKA	Gare d'Épernon
+FRDKJ	Gare de La Loupe
+FRDKL	Gare de Condé-sur-Huisne
+FRDKM	Gare de Nogent-le-Rotrou
+FRDLQ	Sillé-le-Guillaume
+FRDLT	Gare de Champagné
+FRDLW	Gare de Connerré - Beillé
+FRDLX	Gare de Sceaux - Boëssé
+FRDLY	Gare de La Ferté-Bernard
+FRDLZ	Gare du Theil - La Rouge
+FRDMM	Gare d'Écommoy
+FRDND	Elbeuf - Saint-Aubin
+FRDNO	Gare de Forges-les-Eaux
+FRDOE	Gare d'Harfleur
+FRDOF	Gare de Saint-Laurent - Gainneville
+FRDOL	Gare de Dol-de-Bretagne
+FRDON	Don-Sainghin
+FRDOU	Dourges
+FRDPM	Gare de Neufchâtel-en-Bray
+FRDPZ	Brionne
+FRDQC	Gare de Vernon
+FRDQE	Gare de Gaillon - Aubevoye
+FRDQG	Saint-Pierre-du-Vauvray
+FRDQH	Gare de Pont-de-l'Arche
+FRDRQ	Saint-Pierre-sur-Dives
+FRDRS	Coulibœuf
+FRDSB	Gare de Blonville-sur-Mer-Benerville
+FRDSC	Gare de Villers-sur-Mer
+FRDSD	Gare de Houlgate
+FRDSM	Gare du Merlerault
+FRDSO	Gare de Sainte-Gauburge
+FRDST	Gare de Sées
+FRDTC	Coutances
+FRDTE	Carantilly - Marigny
+FRDTI	Gare de Pont-Hébert
+FRDTK	Gare de Carentan
+FRDTO	Gare de Valognes
+FRDUO	Gare de Villedieu-les-Poêles
+FRDUQ	Saint-Sever
+FRDUX	Gare de Vire
+FRDVG	Avranches
+FRDWQ	Messac - Guipry
+FREAH	Gare de Champagne-Ardenne TGV
+FREAJ	Gare de Meuse TGV
+FREAM	Gare de Lorraine TGV
+FREAS	Gare de Kerhuon
+FREAT	Gare de La Forest
+FREAV	Gare de Landivisiau
+FREBQ	Gare de Saint-Pol-de-Léon
+FREBR	Gare de Roscoff
+FRECK	Gare d'Hennebont
+FRECO	Gare de Quimperlé
+FRECR	Gare de Plouharnel-Carnac
+FRECS	Gare de Penthièvre
+FRECT	Gare de Kerhostin
+FRECU	Gare de Saint-Pierre-Quiberon
+FRECV	Gare de Quiberon
+FREDF	Gare de Questembert
+FREDM	Gare de Montreuil-sur-Ille
+FREDO	Gare de Combourg
+FREEE	Gare d'Évron
+FREFC	Gare de Rezé-Pont-Rousseau
+FREFN	Gare d'Ancenis
+FREFQ	Gare de Bourgneuf-en-Retz
+FREFS	Gare de La Bernerie-en-Retz
+FREFT	Gare de Pornic
+FREGC	Gare de Bergerac
+FREGP	Donges
+FREGR	Pornichet
+FREGS	Le Pouliguen
+FREGT	Batz-sur-Mer
+FREGU	Le Croisic
+FREII	Marans Station
+FREIL	Châtelaillon
+FREIO	Tonnay-Charente
+FREIQ	Gare de Mauzé
+FREJC	Gare de Saint-Maixent (Deux-Sèvres)
+FREKF	Gare de Chantonnay
+FREKI	La Mothe-Achard
+FREKO	Gare de Saint-Hilaire-de-Riez
+FREKX	Gare de Cerizay
+FREKZ	Gare de Pouzauges
+FRELJ	Gare de Montreuil-Bellay
+FRELX	Gare de La Ménitré
+FREMO	Pons
+FREMR	Jonzac
+FREMT	Montendre
+FREMV	Saint-Mariens - Saint-Yzan
+FREMZ	Gare de Saint-André-de-Cubzac
+FRENC	Gare de Nancy-Ville
+FRENP	Gare de Jarnac
+FRENR	Gare de Châteauneuf-sur-Charente
+FRENX	Saujon
+FREPL	Épinal
+FREPP	Gare de La Ferté-Saint-Aubin
+FREPQ	Gare de Lamotte-Beuvron
+FREPR	Gare de Nouan-le-Fuzelier
+FREQP	Brétigny (Paris RER)
+FRERU	Chemin d'Antony
+FRESB	Gare d'Austerlitz
+FRESD	Saint-Michel–Notre-Dame
+FRESL	Gare de Vendôme-Villiers-sur-Loir TGV
+FRETG	Étang-sur-Arroux
+FRETP	Gare d'Étampes
+FRETT	Gare de Port-Boulet
+FRETW	Gare de Langeais
+FREUC	Gare de Meung-sur-Loire
+FREUE	Gare de Beaugency
+FREUG	Gare de Mer
+FREUL	Gare d'Onzain
+FREVQ	Gare de Sainte-Maure - Noyant
+FREVS	Gare de Port-de-Piles
+FREVX	Gare d'Évreux-Normandie
+FREWB	Gare de La Tricherie
+FREXO	Gare de Mehun-sur-Yèvre
+FREYA	Gare de Saint-Florent-sur-Cher
+FREYC	Gare de Châteauneuf-sur-Cher
+FREYF	Saint-Amand-Montrond - Orval
+FREYG	Gare d'Eygurande - Merlines
+FREYN	Gare d'Avord
+FREYR	Gare de La Guerche-sur-l'Aubois
+FREZE	Èze-sur-Mer
+FRFAC	Facture-Biganos
+FRFAI	Soulac-sur-Mer
+FRFAM	gare de Caudéran - Mérignac
+FRFCD	Ychoux
+FRFCE	Labouheyre
+FRFCH	gare de Gujan-Mestras
+FRFCI	La Hume
+FRFCJ	La Teste
+FRFCT	Gare de Langon
+FRFCY	Gare de La Réole
+FRFDD	Gare de La Rochefoucauld
+FRFDE	Gare de Chasseneuil-sur-Bonnieure
+FRFDF	Roumazières-Loubert
+FRFDS	Gare de Ruffec
+FRFEI	Gare de Lalinde
+FRFFO	Gare de Penne-d'Agenais
+FRFFZ	Gare de Tonneins
+FRFHP	Gare de Saint-Sébastien
+FRFHQ	Gare de La Coquille
+FRFIA	Gare de Saillat-Chassenon
+FRFIC	Gare de Bussière-Galant
+FRFIG	Gare de Figeac
+FRFIK	Gare de Chabanais
+FRFIP	Gare de Corrèze
+FRFIU	Gare d'Égletons
+FRFJK	Gare de Condat-Le Lardin
+FRFJU	Gare des Quatre Routes
+FRFKJ	Gare de Vayrac
+FRFKL	Gare de Puybrun
+FRFKX	Gare de Thiviers
+FRFLF	Gare de Saint-Astier
+FRFLJ	Gare de Mussidan
+FRFLL	Gare de Montpon-Ménestérol
+FRFLS	Gare de Flers
+FRFMA	Gare des Eyzies
+FRFMB	Gare du Bugue
+FRFMF	Gare de Belvès
+FRFMH	Gare de Villefranche-du-Périgord
+FRFMI	Gare de Fourmies
+FRFMK	Gare de Reuilly
+FRFMN	Gare d'Issoudun
+FRFMT	Gare d'Argenton-sur-Creuse
+FRFNI	Gare de Nîmes
+FRFNP	Gare de Vieilleville
+FRFNY	Gare de Firminy
+FRFOL	Gare de Folligny
+FRFOZ	Gare de Muret
+FRFPB	Gare de Carbonne
+FRFPC	Gare de Cazères-sur-Garonne
+FRFPH	Gare de Saint-Gaudens
+FRFPU	Gare de Saverdun
+FRFQF	Gare de Porté-Puymorens
+FRFQG	Gare d'Andorre-L'Hospitalet
+FRFQM	Gare de Tarascon-sur-Ariège
+FRFRA	Frasne
+FRFRK	Gare de Valence-d'Agen
+FRFRM	Gare de Moissac
+FRFRN	Gare de Castelsarrasin
+FRFRO	Gare de Frouard
+FRFSA	Gare de Rocamadour-Padirac
+FRFSB	Gare de Gramat
+FRFSD	Gare d'Assier
+FRFSI	Gare de Gourdon
+FRFSQ	Gare d'Aubin
+FRFSR	Gare de Cransac
+FRFST	Gare de Saint-Christophe
+FRFTA	Gare de Caussade
+FRFTG	Gare de Najac
+FRFTH	Gare de Laguépie
+FRFTI	Gare de Lexos
+FRFUG	Gare de Cordes-Vindrac
+FRFUO	Gare de Villefranche-de-Rouergue
+FRFUP	Gare de Villefranche-de-Lauragais
+FRFUT	Gare de Bram
+FRFUX	Gare de Lézignan-Corbières
+FRFVF	Gare de Gaillac
+FRFVI	Gare de Lisle-sur-Tarn
+FRFVJ	Gare de Rabastens-Couffouleux
+FRFWA	Gare de Carmaux
+FRGAB	Gare de Vallon-en-Sully
+FRGAG	Gare de Commentry
+FRGAK	Gare de La Bourboule
+FRGAL	Gare du Mont-Dore
+FRGAN	Gare de Gannat
+FRGAT	Gare de Gap
+FRGCY	Gare de Capvern
+FRGDA	Gare de Tournay
+FRGFB	Gare de Coarraze-Nay
+FRGFF	Gare d'Artix
+FRGFI	Gare d'Orthez
+FRGFL	Gare de Peyrehorade
+FRGFR	Gare de Granville
+FRGGP	Gare de Guingamp
+FRGHA	Saint-Vincent-de-Tyrosse
+FRGHC	Labenne
+FRGHG	Gare de Guéthary
+FRGJU	Gare des Deux-Jumeaux
+FRGLN	gare de Villeneuve-Saint-Georges
+FRGMR	Railway station of Villeneuve-sur-Yonne
+FRGMU	Gare ferroviaire de Joigny
+FRGNB	Grenoble
+FRGNK	Gare d'Arcy-sur-Cure
+FRGNN	Gare de Sermizelles - Vézelay
+FRGNS	Gare d'Avallon
+FRGNV	Gare de Mailly-la-Ville et PN 41
+FRGNX	Montargis
+FRGOA	Gare de Nemours–Saint-Pierre
+FRGOH	Gien
+FRGON	Paris-Gare-de-Lyon
+FRGPX	Gare du Creusot
+FRGQR	Gare de Sincey-lès-Rouvray
+FRGQV	Gare de Saulieu
+FRGRD	Gare d'Autun
+FRGRH	Gare de Montceau-les-Mines
+FRGRN	Gare de Digoin
+FRGRR	Gare de Chauffailles
+FRGRW	Gare de Gilly-sur-Loire
+FRGSC	Gare de Briare
+FRGSH	Gare de Cosne-sur-Loire
+FRGSJ	Gare de Pouilly-sur-Loire
+FRGSL	Gare de La Charité
+FRGSN	Gare de Pougues-les-Eaux
+FRGSO	Gare de Fourchambault
+FRGSR	Gare de Saint-Pierre-le-Moûtier
+FRGSW	Gare de Varennes-sur-Allier
+FRGTC	Gare de Dompierre-Sept-Fons
+FRGTI	Gare de Cercy-la-Tour
+FRGTL	Gare de Luzy
+FRGTP	Gare de Corbigny
+FRGTR	Gare de Flez-Cuzy - Tannay
+FRGUB	Gare de Châtel-Censoir
+FRGWC	Gare des Laumes-Alésia
+FRGWE	Gare de Montbard
+FRGWF	Gare de Nuits-sous-Ravières
+FRGWJ	Gare de Tonnerre
+FRGWP	Genlis
+FRGWS	Auxonne
+FRGXC	Nuits-Saint-Georges
+FRGXR	Gare de Louhans
+FRGYB	Gare d'Is-sur-Tille
+FRGZE	Gare de Saint-Laurent-en-Grandvaux
+FRGZG	Gare de Morez
+FRGZR	Gare d'Arbois
+FRGZT	Gare de Poligny
+FRHAC	Gare de Saint-Vit
+FRHAF	Orchamps
+FRHAJ	Gare de Roche-lez-Beaupré
+FRHAK	Gare de Novillars
+FRHAL	Gare de Deluz
+FRHAM	Gare de Laissey
+FRHAQ	Gare de Baume-les-Dames
+FRHCD	Gare de Lyon-Vaise
+FRHCE	Gare d'Amplepuis
+FRHCF	Gare de Saint-Victor - Thizy
+FRHCO	Gare de Belleville-sur-Saône
+FRHCT	Gare de Tarare
+FRHDV	Gare d'Oullins
+FRHDY	Gare de Vernaison
+FRHEE	Gare de Givors-Ville
+FRHEJ	gare d'Estressin
+FRHEN	Gare du Péage-de-Roussillon
+FRHEY	Gare de Bourgoin-Jallieu
+FRHFB	Gare de La Tour-du-Pin
+FRHFL	Gare de Sathonay - Rillieux
+FRHGD	Gare d'Hagondange
+FRHGQ	Gare de Tournus
+FRHGU	Gare de Mâcon-Ville
+FRHHD	Gare de Saint-Étienne-Châteaucreux
+FRHHJ	Gare de Veauche - Saint-Galmier
+FRHHO	Gare de Saint-Chamond
+FRHHQ	Gare de Rive-de-Gier
+FRHHW	Montbrison
+FRHIR	Gare d'Hirson
+FRHJA	Gare de Balbigny
+FRHJB	Gare de Feurs
+FRHJC	Gare de Montrond-les-Bains
+FRHJD	Gare de Saint-Étienne-Carnot
+FRHKO	Gare de Royat - Chamalières
+FRHLB	Gare d'Issoire
+FRHLE	Gare de Brassac-les-Mines
+FRHLF	Gare de Brioude
+FRHLI	Gare de Langeac
+FRHLL	Gare de Chapeauroux
+FRHLM	Gare de Langogne
+FRHMY	Gare de Massiac
+FRHOJ	Saint-Avre - La Chambre
+FRHOT	Virieu-le-Grand - Belley
+FRHPB	Gare de Notre-Dame-de-Briançon
+FRHPG	Gare de Landry
+FRHPN	Gare de Saint-Jean-de-Maurienne - Vallée de l'Arvan
+FRHRE	Saint-Rambert-en-Bugey
+FRHRF	Tenay - Hauteville
+FRHSD	Saint-Julien-en-Genevois
+FRHSK	Machilly
+FRHSL	Gare de Bons-en-Chablais
+FRHSX	Seyssel - Corbonod
+FRHTE	Rumilly
+FRHTG	Hettange-Grande
+FRHTT	Saint-Pierre-en-Faucigny
+FRHTV	Bonneville
+FRHTW	Marignier
+FRHUB	Magland
+FRHUU	Les Houches
+FRHVK	Grand-Lemps
+FRHVM	Rives
+FRHVO	gare de Voiron
+FRHVS	Gare de Grenoble-Universités-Gières
+FRHVZ	Gare de Pontcharra-sur-Bréda
+FRHWE	Monestier-de-Clermont
+FRHWG	Clelles-Mens
+FRHWK	Lus-la-Croix-Haute
+FRHXE	Gare de Sisteron
+FRHXJ	Gare de La Brillanne-Oraison
+FRHXM	Gare de Manosque-Gréoux-les-Bains
+FRHXP	Gare de Gardanne
+FRHYD	Gare d'Aubagne
+FRHYE	Cassis
+FRHYP	Istres
+FRHYT	Martigues
+FRHZA	Gare d'Arles
+FRHZF	Salon
+FRHZI	Station Saint-Cyr-les-Lecques-la-Cadière
+FRHZJ	Gare d'Ollioules - Sanary
+FRHZK	Hazebrouck
+FRHZQ	Carnoules Station
+FRIAD	Cap-d'Ail
+FRIAE	Gare de Roquebrune-Cap-Martin
+FRIAG	Gare de Menton-Garavan
+FRIBB	Gare de Boulouris-sur-Mer
+FRIBJ	Gare de Golfe-Juan-Vallauris
+FRICK	Val de Fontenay
+FRICU	Gare de Châtelet – Les Halles
+FRIDN	Gare de Massy-Palaiseau
+FRIEO	Gare de Saint-Rambert-d'Albon
+FRIER	Gare de Tain-l'Hermitage - Tournon
+FRIFE	Gare de Romans - Bourg-de-Péage
+FRIFG	Gare de Saint-Marcellin
+FRIFP	Gare de Luc-en-Diois
+FRIGV	Gare d'Embrun
+FRIGZ	Gare de Montdauphin - Guillestre
+FRIHC	Gare de L'Argentière-les Écrins
+FRIHL	Gare de Laragne
+FRIHN	Gare de Pierrelatte
+FRIHO	Gare de Bollène-La Croisière
+FRIIK	Gare de Cavaillon
+FRIJB	Gare de Lunel
+FRIJI	Gare de Villeneuve-lès-Maguelone
+FRIJJ	Gare de Vic - Mireval
+FRIJK	Frontignan
+FRIJL	Beaucaire
+FRIJW	Gare de Villefort
+FRIJY	Gare de Génolhac
+FRIJZ	Gare de Chamborigaud
+FRIKA	Gare de Sainte-Cécile-d'Andorge
+FRIKB	Gare de La Levade
+FRIKC	Gare de Grand'Combe-La Pise
+FRILP	Port-la-Nouvelle
+FRILQ	Gare de Leucate-La Franqui
+FRILV	Marseillan-Plage
+FRIMH	Gare de Bédarieux
+FRIMW	Gare de Saint-Flour - Chaudes-Aigues
+FRINB	Gare de Saint-Chély-d'Apcher
+FRINC	Gare d'Aumont-Aubrac
+FRINE	Gare de Marvejols
+FRINH	Gare de Banassac - La Canourgue
+FRINO	Gare de Tournemire-Roquefort
+FRIOE	Salses
+FRIOF	Rivesaltes
+FRIOG	Gare d'Elne
+FRISI	Gare de Laroche - Migennes
+FRISK	Gare de Saint-Florentin - Vergigny
+FRJCA	Gare de Cannes
+FRJDQ	Gare de Lyon Saint-Exupéry
+FRJEE	La Baule-Escoublac
+FRJLP	Gare de Juan-les-Pins
+FRLAB	Gare des Aubrais-Orléans
+FRLAG	Gare de Langres
+FRLAI	Gare de Lannion
+FRLAM	Gare de Lamballe
+FRLAQ	Gare de Laqueuille
+FRLBL	Gare de l'Arbresle
+FRLBS	Gare de La Bastide - Saint-Laurent-les-Bains
+FRLBU	Gare du Buisson
+FRLCN	Luçon
+FRLDE	Gare de Lourdes
+FRLER	Gare de Lérouville
+FRLGN	Gare de Longuyon
+FRLHG	Gare du Havre-Graville
+FRLLE	Lille-Europe
+FRLNE	Gare de Lunéville
+FRLNZ	Gare de Lannemezan
+FRLON	Gare de Longueville
+FRLPD	Gare de Lyon-Part-Dieu
+FRLPE	Gare de Lyon-Perrache
+FRLPY	Le Puy-en-Velay
+FRLRF	La Roche-sur-Foron
+FRLRH	gare de La Rochelle
+FRLRT	Gare de Lorient
+FRLSN	Gare de Lison
+FRLSO	Les Sables-d'Olonne
+FRLST	Gare de La Souterraine
+FRLTS	Gare des Fontinettes
+FRLUR	Gare de Lure
+FRLWY	Longwy
+FRLZN	Lezennes
+FRMAU	Gare de Millau
+FRMAZ	Miramas Station
+FRMBC	Marseille-Blancarde
+FRMCD	Mouchard
+FRMCH	Gare de Montchanin
+FRMCU	Gare de Montluçon-Ville
+FRMCX	Morcenx
+FRMDB	Gare de Montoir-de-Bretagne
+FRMEL	Gare de Melun
+FRMEN	Gare de Mende
+FRMEZ	Gare de Mézidon
+FRMLS	Gare de Monsempron-Libos
+FRMLT	Gare de Mâcon-Loché TGV
+FRMLV	Marne-la-Vallée—Chessy
+FRMLW	Aéroport Charles de Gaulle 2 TGV
+FRMML	Montmélian
+FRMOT	Gare de Motteville
+FRMPL	Montpellier-Saint-Roch
+FRMPU	Gare de Massy-Palaiseau
+FRMRY	Gare de Merrey
+FRMSC	Marseille-Saint-Charles
+FRMTA	Magenta
+FRMTE	Gare de Mantes-la-Jolie
+FRMTJ	Gare de Montréjeau-Gourdan-Polignan
+FRMXN	Gare de Morlaix
+FRMYC	Gare de Meymac
+FRNCH	Gare de Neufchâteau
+FRNCY	Annecy
+FRNEU	Gare de Neussargues
+FRNIC	Nice-Ville
+FRNIT	Gare de Niort
+FRNXN	Gare de Nexon
+FROIL	Oissel
+FROSM	Gare d'Oloron-Sainte-Marie
+FROYO	Gare d'Oyonnax
+FRPAZ	Gare d'Austerlitz
+FRPBE	Paris-Bercy-Bourgogne-Pays-d'Auvergne
+FRPCT	Pontchâteau
+FRPCU	Marne-la-Vallée—Chessy
+FRPDB	Gare de Port-de-Bouc
+FRPDO	Gare de Pont-de-Dore
+FRPEB	Gare de Persan-Beaumont
+FRPGF	Perpignan
+FRPLM	Gare de Paray-le-Monial
+FRPLT	Gare de Plouaret-Trégor
+FRPLY	Paris-Gare-de-Lyon
+FRPMO	Gare Montparnasse
+FRPMS	Gare de Pamiers
+FRPNO	Gare du Nord
+FRPOX	Gare de Pontoise
+FRPSL	Gare Saint-Lazare
+FRPST	Gare de Paris-Est
+FRPTL	Pontarlier
+FRPTM	Saint-Michel–Notre-Dame
+FRPUO	Gare de Puyoô
+FRPVQ	Gare de Pont-l'Évêque
+FRPYM	Gare de Pagny-sur-Meuse
+FRQAI	Gare d'Aime-La Plagne
+FRQBM	Gare de Bourg-Saint-Maurice
+FRQMU	Gare de Moûtiers-Salins-Brides-les-Bains
+FRQNJ	Annemasse
+FRQRV	Arras
+FRQTJ	Chartres
+FRQXB	Gare d'Aix-en-Provence
+FRQYR	Gare de Troyes
+FRRCO	Gare de Rochefort
+FRRDZ	Gare de Rodez
+FRRHE	Gare de Reims
+FRRIO	Gare de Riom - Châtel-Guyon
+FRRNE	Gare de Roanne
+FRRNS	Rennes
+FRRNT	Gare de Remiremont
+FRRSP	Gare de Rosporden
+FRRUE	Gare de Rue
+FRRYN	Royan
+FRSAB	Gare de Sablé
+FRSAG	Saint-André-le-Gaz
+FRSAL	Gare de Salbris
+FRSAR	Gare de Saint-Amour
+FRSBK	Gare de Saint-Brieuc
+FRSDM	Gare de Saint-Denis-près-Martel
+FRSDN	Gare de Surdon
+FRSEQ	Gare de Serqueux
+FRSGA	Gare de Saint-Georges-d'Aurac
+FRSGF	Gare de Saint-Germain-des-Fossés
+FRSGN	Gare de Toulouse-Saint-Agne
+FRSGS	Gare de Sarreguemines
+FRSJS	Gare de Saint-Just-en-Chaussée
+FRSLO	Gare de Saint-Lô
+FRSNE	Gare de Saverne
+FRSNR	Saint-Nazaire
+FRSNY	Savenay
+FRSOC	Gare de Siorac-en-Périgord
+FRSOM	Somain
+FRSOU	Gare de Souillac
+FRSPA	Saint-Pierre-d'Albigny
+FRSPZ	Gare de Sainte-Pazanne
+FRSQY	Serquigny
+FRSSL	Gare de Saint-Sulpice-Laurière
+FRSST	Gare de Saint-Sulpice-sur-Tarn
+FRSTH	Gare de Calais-Fréthun
+FRSVC	Gare de Sévérac-le-Château
+FRSZE	Gare de Saincaize
+FRTCN	Tarascon
+FRTER	Gare de Terrasson
+FRTES	Gare de Tessonnières
+FRTGO	Futuroscope
+FRTGR	Gare de Tergnier
+FRTHI	Gare de Thiers
+FRTHP	TGV Haute-Picardie
+FRTHR	Thouars
+FRTJA	Belfort – Montbéliard TGV
+FRTLN	Toulon
+FRTOL	Toul
+FRTRD	Gare de Trouville-Deauville
+FRUIP	Gare de Quimper
+FRURD	Gare de Rouen-Rive-Droite
+FRUSS	Gare d'Ussel
+FRVAF	Valence-Ville
+FRVDY	Gare de Veynes - Dévoluy
+FRVHY	Gare de Vichy
+FRVIM	Villefranche-sur-Mer
+FRVLA	Gare de Valence TGV
+FRVNE	Gare de Vannes
+FRVOL	Gare de Volvic
+FRVRG	Viroflay-Rive-Gauche
+FRVTL	Gare de Vittel
+FRVZD	Gare de Viviez-Decazeville
+FRWLO	Walygator-Parc
+FRXAB	Gare d'Abbeville
+FRXAC	Arcachon
+FRXAG	Gare d'Agde
+FRXAI	Gare d'Aix-les-Bains-Le Revard
+FRXAM	Gare d'Amboise
+FRXAN	Alençon
+FRXAS	Alès
+FRXAT	Gare d'Antibes
+FRXAV	Gare d'Albertville
+FRXBC	Gare de Briançon
+FRXBD	Bar-le-Duc
+FRXBF	Bellegarde
+FRXBH	Gare de Béthune
+FRXBK	Gare de Bourg-en-Bresse
+FRXBM	Beaulieu-sur-Mer
+FRXBP	Gare de La Baule-Les Pins
+FRXBQ	Gare de Blois
+FRXBU	Banyuls-sur-Mer
+FRXBV	Gare de Beaune
+FRXBX	Gare de Bernay
+FRXBY	Bayonne
+FRXBZ	Gare de Bandol
+FRXCC	Le Creusot TGV
+FRXCD	Gare de Chalon-sur-Saône
+FRXCE	Cerbère
+FRXCF	Chamonix-Mont-Blanc
+FRXCP	Gare de Compiègne
+FRXCT	La Ciotat
+FRXCU	Gare de Collioure
+FRXCV	Gare de Chantilly-Gouvieux
+FRXCW	Gare de Chaumont
+FRXCX	Gare de Châtellerault
+FRXCY	Château-Thierry
+FRXCZ	Gare de Charleville-Mézières
+FRXDC	Gare de Dives-Cabourg
+FRXDN	Douai
+FRXEB	Évian-les-Bains
+FRXEP	Gare d'Épernay
+FRXFX	Gare de Foix
+FRXGF	Saint-Gervais-les-Bains-Le Fayet
+FRXGT	Gare de Guéret
+FRXGV	Gare de Saint-Gilles-Croix-de-Vie
+FRXHE	Gare d'Hyères
+FRXJZ	Gare de Saint-Jean-de-Luz-Ciboure
+FRXLD	Gare de Landerneau
+FRXLE	Lens
+FRXLH	Gare de Luchon
+FRXLI	Saint-Louis
+FRXLL	Lons-le-Saunier
+FRXLN	Gare de Laon
+FRXLR	Gare de Libourne
+FRXLT	Gare d'Ax-les-Thermes
+FRXLX	Gare de Lisieux
+FRXME	Gare de Maubeuge
+FRXMJ	Mont-de-Marsan
+FRXMM	Monaco-Monte Carlo
+FRXMR	Gare de Marmande
+FRXMT	Gare de Menton
+FRXMU	Moulins-sur-Allier
+FRXMW	Gare de Montauban-Ville-Bourbon
+FRXNA	Gare de Narbonne
+FRXOG	Gare d'Orange
+FRXOY	Gare d'Aulnoye-Aymeries
+FRXPM	Pontorson - Mont-Saint-Michel
+FRXPV	Port-Ventres
+FRXRM	Armentières
+FRXRN	Gare de Redon
+FRXRO	Gare de La Roche-sur-Yon
+FRXRS	Gare des Arcs - Draguignan
+FRXRT	Gare de Rambouillet
+FRXSB	Gare de Saint-Malo
+FRXSF	Sens
+FRXSG	Gare de Saint-Omer
+FRXSH	Saint-Pierre-des-Corps
+FRXSJ	Gare de Saint-Quentin
+FRXSK	Gare de Saint-Raphaël-Valescure
+FRXSQ	Sélestat
+FRXSS	Gare de Soissons
+FRXST	Gare de Saintes
+FRXSX	Gare de Seclin
+FRXSY	Gare de Sète
+FRXTB	Gare de Tarbes
+FRXTC	Saint-Claude
+FRXTD	Gare de Saint-Dié-des-Vosges
+FRXTH	Thionville
+FRXTS	Gare de Thonon-les-Bains
+FRXTU	Gare de Tulle
+FRXUY	Gare d'Auray
+FRXVF	Gare de Villefranche-sur-Saône
+FRXVI	Gare de Vienne
+FRXVO	Gare de Vesoul
+FRXVR	Saint-Michel-Valloire
+FRXVS	Valenciennes
+FRXVT	Gare de Vitré
+FRXVZ	Gare de Vierzon-Ville
+FRXYT	Gare de Toulouse-Matabiau
+FRYVE	Gare d'Yvetot
+FRZAO	Gare de Cahors
+FRZGV	Aéroport Charles de Gaulle 2 TGV
+GBADU	Liverpool Street
+GBAGI	East Croydon
+GBAHE	Scunthorpe
+GBAJF	Minffordd
+GBAJS	Bishop's Stortford
+GBAKH	Christchurch
+GBAMC	Manchester Oxford Road
+GBAMK	Tottenham Hale
+GBAQB	Eastbourne
+GBASI	Ashford International
+GBBRT	Brighton
+GBDMA	Gatwick Airport
+GBEBF	Ebbsfleet International
+GBEXM	Exmouth
+GBGLQ	Glasgow Queen Street
+GBIVS	Inverness
+GBLAN	Lancaster
+GBLEU	Euston Station
+GBMAN	Manchester Piccadilly
+GBMCV	Manchester Victoria
+GBMKC	Milton Keynes Central
+GBPBO	Peterborough
+GBSPX	St Pancras
+GBSSD	Stansted Airport
+HRADD	Koprivnica
+HRADK	Sisak
+HRADX	Kotoriba
+HRRJK	Rijeka
+HRZAD	Zadar
+HUAAA	Mezőtúr
+HUAAB	Mezőberény
+HUAAC	Budapest-Déli
+HUAAE	Budapest-Kelenföld
+HUAAF	Lőkösháza
+HUAAG	Boba
+HUAAH	Kecskemét
+HUAAI	Kiskunfélegyháza
+HUAAJ	Celldömölk
+HUAAK	Dombóvár
+HUAAL	Komárom
+HUAAM	Szombathely
+HUAAN	Székesfehérvár
+HUAAO	Győr
+HUAAP	Pécs
+HUAAQ	Kiskunhalas
+HUAAR	Szentgotthárd
+HUAAS	Jákó-Nagybajom
+HUAAT	Siófok
+HUAAV	Zalaszentiván
+HUAAW	Miskolc-Tiszai
+HUAAX	Balatonföldvár
+HUAAY	Gyékényes
+HUAAZ	Szerencs
+HUABA	Balatonlelle
+HUABB	Balatonboglár
+HUABC	Fonyód
+HUABD	Szob
+HUABF	Alsóbélatelep
+HUABG	Balatonberény railway halt
+HUABH	Balatonszentgyörgy
+HUABJ	Nagykanizsa
+HUABK	Ukk
+HUABL	Baja
+HUABN	Keszthely
+HUABO	Karcag
+HUABP	Hajdúszoboszló
+HUABQ	Zalaegerszeg
+HUABR	Szolnok
+HUABS	Debrecen
+HUABT	Veszprém railway station (Jutas)
+HUABU	Budapest Keleti
+HUABW	Cegléd
+HUABX	Kiskőrös
+HUABY	Szeged
+HUACA	Rajka
+HUBAL	Balatonfüred
+HUBHK	Biharkeresztes raiway
+HUBKB	Békéscsaba
+HUBNY	Budapest-Nyugati
+HUBUZ	Zugló
+HUEGE	Eger
+HUFOR	Forró-Encs
+HUFUE	Füzesabony
+HUGYM	Gyoma
+HUGYR	Murony
+HUGYU	Gyula
+HUHAT	Hatvan
+HUHEG	Hegyeshalom
+HUHID	Hidasnémeti
+HUKEL	Kelebia
+HUKIA	Kisvárda
+HUKIK	Kistelek
+HUKIS	Kiskunmajsa
+HUKOE	Kőbánya-Kispest
+HUKUN	Kunszentmiklós-Tass
+HUMEZ	Mezőkövesd
+HUNAG	Nagykőrös
+HUNYI	Nyíregyháza
+HUPUE	Püspökladány
+HUSAL	Salgótarján
+HUSOM	Somoskőújfalu
+HUTOK	Tokaj
+HUVAM	Vámosgyörk
+HUZAH	Záhony
+ITAAA	Alba Adriatica-Nereto-Controguerra
+ITAAB	Novara
+ITAAC	Vercelli
+ITAAD	Savigliano
+ITAAF	Oleggio
+ITAAG	Piedimulera railway halt
+ITAAH	Meana
+ITAAK	Avigliana
+ITAAL	Ospedaletti Ligure
+ITAAM	Borgosesia
+ITAAO	Gattinara
+ITAAP	Pietra Ligure
+ITAAR	Borgomanero
+ITAAS	Busca
+ITAAT	Cantalupo
+ITAAU	Carmagnola
+ITAAV	Casale Monferrato
+ITAAW	Casale Popolo
+ITAAX	Cuneo Gesso
+ITAAY	Castelrosso railway halt
+ITAAZ	Cavallermaggiore
+ITABA	Ceva
+ITABB	Castagnole delle Lanze
+ITABD	Ivrea
+ITABF	Acqui Terme
+ITABG	Albenga
+ITABH	Moretta
+ITABI	Mortara
+ITABJ	Nizza Monferrato
+ITABK	Pinerolo
+ITABM	Rocchetta Tanaro-Cerro
+ITABN	Romagnano Sesia
+ITABO	Rovasenda
+ITABQ	Aosta Istituto railway halt
+ITABR	Airasca
+ITABS	Ghemme
+ITABU	Torino Dora
+ITABV	Torino Lingotto
+ITABW	Orta-Miasino
+ITABX	Torino Stura
+ITABY	Torreberetti
+ITABZ	Tortona
+ITACA	Albate non-passenger
+ITACB	Valenza
+ITACC	Vignale
+ITACD	Sassari
+ITACF	Olbia
+ITACG	Serravalle Scrivia
+ITACH	Torre Pellice railway halt
+ITACI	Saluggia railway halt
+ITACJ	Salussola
+ITACL	Travedona-Biandronno
+ITACN	Varallo
+ITACO	Spotorno-Noli
+ITACQ	Acquaviva delle Fonti
+ITACR	Comignago
+ITACS	Pineto-Atri
+ITACT	Trecate
+ITACU	Perarolo di Cadore
+ITACV	Palagiona-Chiatona
+ITACX	Airuno railway halt
+ITACY	Grotte
+ITADA	Serradifalco
+ITADC	Zeme railway stop
+ITADD	Palazzolo dello Stella railway halt
+ITADE	Oristano
+ITADF	Samolaco railway halt
+ITADH	Palazzolo Vercellese railway halt
+ITADI	Cagliari
+ITADK	Beura-Cardezza
+ITADL	Broni
+ITADM	Calolziocorte-Olginate
+ITADN	Cantù
+ITADO	Sandigliano railway halt
+ITADP	Casalpusterlengo
+ITADR	Somma Lombardo
+ITADS	Sondrio
+ITADT	Varese
+ITADV	Gozzano
+ITADW	Desio
+ITADX	Verdello-Dalmine
+ITADZ	Caldè
+ITAEB	Sannazzaro
+ITAEC	Cornuda
+ITAED	Cuzzago railway halt
+ITAEE	San Paolo Solbrito railway halt
+ITAEF	Cremona
+ITAEG	Palazzolo sull’Oglio
+ITAEH	Ispra
+ITAEI	Laveno-Mombello
+ITAEJ	Lecco
+ITAEK	Legnano
+ITAEM	Lodi
+ITAEN	Luino
+ITAEQ	Milano Greco Pirelli
+ITAER	Milano Porta Genova
+ITAET	Palestro railway halt
+ITAEV	Caluso
+ITAEW	Morbegno
+ITAEX	Parabiago
+ITAEZ	Piadena
+ITAFA	Vittorio Veneto
+ITAFC	Pino-Tronzano
+ITAFE	Cambiano-Santena
+ITAFF	Rho
+ITAFG	Rovato
+ITAFI	Seregno
+ITAFJ	Sesto Calende
+ITAFK	Sesto San Giovanni
+ITAFL	Treviglio
+ITAFM	Vigevano
+ITAFN	Voghera
+ITAFO	Valvasone
+ITAFQ	Alpignano railway halt
+ITAFR	Travesio
+ITAFS	Sarre
+ITAFT	Alpago
+ITAFU	Sartirana
+ITAFX	Schio
+ITAFZ	Mühlbach/Rio di Pusteria
+ITAGA	Paratico-Sarnico
+ITAGB	Agrigento Bassa
+ITAGC	Agropoli-Castellabate
+ITAGD	Meduno
+ITAGE	Cosio-Traona
+ITAGF	Forgaria-Bagni Anduins
+ITAGG	Bassano del Grappa
+ITAGH	Costa Masnaga
+ITAGI	Camposampiero
+ITAGJ	Castelfranco Veneto
+ITAGK	Costigliole Saluzzo
+ITAGL	Cittadella
+ITAGM	Rodallo
+ITAGN	Feltre
+ITAGO	Cozzo
+ITAGR	Agrigento Centrale
+ITAGS	Gorizia Centrale
+ITAGU	Belluno
+ITAGV	Crevalcore
+ITAGX	Levico Terme
+ITAGY	Latisana-Lignano-Bibione
+ITAGZ	Trento
+ITAHA	Cressa-Fontaneto
+ITAHC	Mezzocorona
+ITAHD	Monfalcone
+ITAHE	Toblach/Dobbiaco
+ITAHF	Montebelluna
+ITAHG	Motta di Livenza
+ITAHI	Palmanova
+ITAHJ	Pinzano
+ITAHL	Pontebba
+ITAHM	Cucciago
+ITAHN	Pordenone
+ITAHO	Portogruaro-Caorle
+ITAHP	Primolano
+ITAHQ	Rovereto
+ITAHR	San Candido
+ITAHS	Anversa-Villalago-Scanno
+ITAHT	Udine
+ITAHX	Sacile
+ITAHY	Spilimbergo
+ITAHZ	Susegana railway halt
+ITAIA	Tarvisio Boscoverde
+ITAIB	Thiene
+ITAIC	Cureggio
+ITAID	Venezia Carpenedo railway halt
+ITAIG	Verona Porta Vescovo
+ITAIH	Vipiteno-Val di Vizze/Sterzing-Pfitsch
+ITAII	Dossobuono
+ITAIJ	Candoglia-Ornavasso railway halt
+ITAIL	Peschiera del Garda
+ITAIM	Ponte Gardena-Laion/Waidbruck-Lajen
+ITAIN	Vicenza
+ITAIT	Dego
+ITAIV	Mogliano Veneto
+ITAIW	Treviso Centrale
+ITAIX	Aviano
+ITAIY	Alano-Fener-Valdobbiadene
+ITAJB	Cismon del Grappa
+ITAJE	Derby railway halt
+ITAJF	Voltana
+ITAJG	Dervio
+ITAJH	Mantua
+ITAJI	Asciano
+ITAJK	Arena Po
+ITAJL	Borgo Val di Taro
+ITAJM	Cantù-Cermenate railway stop
+ITAJN	Viareggio
+ITAJO	Carrara-Avenza railway halt
+ITAJP	Collesalvetti
+ITAJQ	Diecimo-Pescaglia
+ITAJS	Ventimiglia
+ITAJZ	Grosseto
+ITAKA	La Spezia Centrale
+ITAKD	Mongardino railway halt
+ITAKG	Artegna railway halt
+ITAKI	Donnas
+ITAKJ	Lavagna railway stop
+ITAKK	Arvier
+ITAKL	Loano
+ITAKM	Lucca
+ITAKN	Massa Centro
+ITAKP	Noceto
+ITAKQ	Novi Ligure
+ITAKR	Ovada
+ITAKS	Dronero
+ITAKT	Ronco Scrivia
+ITAKU	Piombino
+ITAKV	Pistoia
+ITAKW	Dueville
+ITAKX	Pontedera-Casciana Terme
+ITALA	Alassio
+ITALB	Albacina
+ITALE	Alessandria
+ITALF	Caravaggio
+ITALH	Sestri Levante
+ITALK	Terontola-Cortona
+ITALL	Rapallo railway halt
+ITALM	Pianfei
+ITALN	Varazze
+ITALP	Vezzano Ligure
+ITALR	Alberese
+ITALS	Monterosso
+ITALT	Pianzano railway halt
+ITALU	Capralba railway halt
+ITALV	Sezzadio
+ITALW	Pontremoli
+ITALX	Carisio
+ITALY	Villafranca-Bagnone
+ITAMA	Amantea
+ITAMB	Ancona Stadio
+ITAMC	Este
+ITAMD	Ascoli Piceno
+ITAME	Assisi
+ITAMF	Foligno
+ITAMG	Bellaria
+ITAMH	Bologna Corticella
+ITAMI	Valmadonna
+ITAMK	Valmadrera
+ITAML	Cervia-Milano Marittima
+ITAMN	Cesenatico
+ITAMO	Lauriano railway halt
+ITAMP	Cotignola railway halt
+ITAMQ	Fabriano
+ITAMR	Avise
+ITAMS	Vanzago-Pogliano railway halt
+ITAMT	Igea Marina
+ITAMU	Jesi
+ITAMW	Loreto
+ITAMY	Ferrara
+ITAMZ	Pieve Ligure railway stop
+ITANA	Mirandola
+ITANB	Pievetta
+ITANC	Perugia
+ITAND	Pieve Vergonte
+ITANF	Pesaro
+ITANG	Bagnasco railway halt
+ITANH	Ravenna
+ITANI	Reggio Emilia
+ITANJ	Rimini
+ITANN	Riccione
+ITANP	Casaleggio
+ITANT	Marzocca
+ITANU	Senigallia
+ITANV	Teramo
+ITANW	Vasto-San Salvo
+ITANX	Vernio-Montepiano-Cantagallo
+ITANZ	Buttapietra
+ITAOA	Albisola railway halt
+ITAOB	Chioggia
+ITAOC	Casaletto Vaprio
+ITAOD	Monselice
+ITAOE	Sizzano
+ITAOG	Felizzano
+ITAOI	Ancona
+ITAOJ	Soffratta railway halt
+ITAOK	Fiorenzuola
+ITAOL	Solagna railway halt
+ITAON	Arona
+ITAOO	Rimini Miramare railway halt
+ITAOP	Rimini Viserba
+ITAOQ	Terni
+ITAOS	Aosta/Aoste
+ITAOT	Porto Recanati railway stop
+ITAOU	Lesegno
+ITAOV	Roseto degli Abruzzi
+ITAOW	Signa
+ITAOX	Montelupo-Capraia
+ITAOY	Monteu da Po railway stop
+ITAOZ	Bologna Centrale
+ITAPB	Cascina
+ITAPC	Savignano sul Rubicone
+ITAPD	Forlimpopoli-Bertinoro
+ITAPF	Bagni di Lucca
+ITAPG	Barbaresco railway halt
+ITAPH	Casalecchio di Reno railway stop
+ITAPI	Sommariva del Bosco
+ITAPJ	Rieti
+ITAPK	Monticello d'Alba railway halt
+ITAPL	Avellino
+ITAPM	Aversa
+ITAPO	Ferrera Lomellina railway stop
+ITAPP	Benevento
+ITAPQ	Casorate Sempione railway halt
+ITAPR	Campobasso
+ITAPT	Ronta
+ITAPU	Capranica-Sutri
+ITAPV	Piscina di Pinerolo
+ITAPW	Cecchina
+ITAPX	Cassano Spinola
+ITAPY	Codola
+ITAQA	Avezzano
+ITAQB	Frosinone
+ITAQD	Marcianise railway halt
+ITAQE	Cassola
+ITAQF	Minturno-Scauri
+ITAQG	Monza Sobborghi
+ITAQH	Anzio railway stop
+ITAQI	Lison railway halt
+ITAQL	Napoli Piazza Amedeo railway stop
+ITAQM	Morano sul Po
+ITAQN	Napoli Piazza Leopardi railway halt
+ITAQO	Rossiglione
+ITAQP	Nettuno
+ITAQQ	Rosta
+ITAQR	Orbetello-Monte Argentario
+ITAQS	Arquata Scrivia
+ITAQT	Orte
+ITAQU	Orvieto
+ITAQW	Ponte Galeria
+ITAQX	Spigno
+ITAQY	Roccasecca
+ITAQZ	Morgex railway halt
+ITARB	Roma Monte Mario railway halt
+ITARD	Poggio Fidoni railway halt
+ITARF	Sulmona
+ITARG	Cisterna di Latina
+ITARJ	Tarquinia
+ITARK	Sezze Romano
+ITARL	Castelfiorentino railway halt
+ITARM	Torre Annunziata Centrale
+ITARO	Station of Variano-Caianello
+ITARQ	Vinchiaturo
+ITARR	Basiliano
+ITARS	Viterbo Porta Romana
+ITARV	Lomello
+ITARW	Calitri-Pescopagano
+ITARX	Lonato
+ITARY	Salerno
+ITARZ	Arezzo
+ITASB	Pompei
+ITASC	Mozzecane
+ITASE	Lonigo railway halt
+ITASF	San Bonifacio
+ITASG	Pontecurone railway halt
+ITASJ	Fossato di Vico-Gubbio
+ITASK	Stazione di Pombia
+ITASL	Gatteo a Mare railway halt
+ITASM	Mulinetti railway stop
+ITASN	Lioni
+ITASO	Paestum
+ITASP	Piombino Marittima railway halt
+ITASR	Rimini Torre Pedrera railway halt
+ITASS	Bazzana railway halt
+ITAST	Asti
+ITASV	Beaulard railway halt
+ITASW	Zagarolo
+ITASX	Pallanzeno railway halt
+ITASY	Bari Palese Macchie railway halt
+ITASZ	Castellaro railway halt
+ITATB	Attigliano-Bomarzo
+ITATD	Strambino
+ITATE	Cerignola Campagna
+ITATF	Belgirate
+ITATG	Fasano
+ITATI	Barletta
+ITATJ	Castelletto Ticino railway halt
+ITATK	Giovinazzo
+ITATL	Bellano-Tartavalle Terme
+ITATM	Lucera
+ITATN	Verceia railway halt
+ITATQ	Mola di Bari
+ITATR	Molfetta
+ITATT	Ostuni
+ITATX	Spinazzola
+ITATY	Bellinzago
+ITATZ	Termoli
+ITAUA	Trani
+ITAUB	Ponte di Piave
+ITAUC	Castellaneta
+ITAUD	Suno
+ITAUE	Massafra
+ITAUG	Augusta
+ITAUH	Susa
+ITAUL	Aulla
+ITAUM	Cesano Boscone railway halt
+ITAUN	Montella
+ITAUP	Benevento Acquafredda railway halt
+ITAUS	Verolengo
+ITAUT	Rossano
+ITAUV	Potenza Inferiore
+ITAUX	Spezzano Albanese Terme
+ITAUY	Macherio-Canonica railway halt
+ITAUZ	Ascea
+ITAVB	Catenanuova-Centuripe
+ITAVC	Macherio-Sovico railway halt
+ITAVD	Acquaviva-Casteltermini
+ITAVF	Castronovo
+ITAVG	Lercara Bassa
+ITAVH	Maddalene
+ITAVI	Pontida railway halt
+ITAVK	Maddaloni Superiore
+ITAVL	Besana
+ITAVN	Ponzana
+ITAVO	Eboli
+ITAVP	Madonna del Pilone railway halt
+ITAVQ	Caraffa-Sarrottino railway halt
+ITAVT	Bevilacqua
+ITAVV	Popoli-Vittorito
+ITAVW	Monasterace-Stilo
+ITAVX	Magenta
+ITAWA	Bianzone railway halt
+ITAWB	Bianzè
+ITAWD	Magliano-Crava-Morozzo
+ITAWE	Squillace
+ITAWF	Bibiana railway halt
+ITAWG	Modica
+ITAWK	Bagheria
+ITAWL	Acireale
+ITAWM	Portacomaro railway halt
+ITAWN	Alcamo Diramazione
+ITAWO	Verzuolo
+ITAWR	Bicocca
+ITAWS	Bovalino
+ITAWU	Porto Ceresio
+ITAWW	Castelvetro
+ITAWX	Bistagno
+ITAXA	Noto
+ITAXB	Fossacesia-Torino di Sangro
+ITAXD	Catania Ognina
+ITAXF	Corigliano Calabro
+ITAXG	Crotone
+ITAXH	Fiumetorto
+ITAXI	Boccia al Mauro railway stop
+ITAXJ	Giarre-Riposto
+ITAXL	Lentini
+ITAXN	Catanzaro Germaneto
+ITAXR	Mazara del Vallo
+ITAXT	Milazzo
+ITAXU	Navacchio railway stop
+ITAXW	Neive railway halt
+ITAXX	Francavilla Fontana
+ITAXY	Cosenza
+ITAXZ	Reggio di Calabria Bocale
+ITAYA	Manzano railway halt
+ITAYB	Reggio di Calabria Gallico
+ITAYF	Marano Ticino railway halt
+ITAYG	Nibbia railway halt
+ITAYI	Fratta
+ITAYK	Lamezia Terme Centrale
+ITAYL	Sciacca
+ITAYM	Nicorvo railway halt
+ITAYN	Termini Imerese
+ITAYO	Cavagnolo-Brusasco
+ITAYP	Vibo Marina
+ITAYR	Caltagirone
+ITAYS	Sapri
+ITAYT	Melito di Porto Salvo
+ITAYU	Paola
+ITAYV	Ragusa
+ITAYW	Reggio Calabria Centrale
+ITAYX	Syracuse
+ITAYY	Taormina-Giardini
+ITAYZ	Trapani
+ITAZB	Centola-Palinuro-Marina di Camerota railway halt
+ITAZF	Policoro-Tursi
+ITAZG	Ternate-Varano Borghi
+ITAZH	Trebisacce
+ITAZI	Nocera Umbra
+ITAZJ	Mileto
+ITAZN	Marino del Tronto-Folignano railway halt
+ITAZO	Arenzano railway stop
+ITAZP	Scilla railway halt
+ITAZS	None
+ITAZT	Nicotera
+ITAZU	Ceggia
+ITAZZ	Ala
+ITBAA	Terrarossa-Tresana
+ITBAB	Albinia
+ITBAC	Terrasa railway stop
+ITBAD	Badolato
+ITBAE	Gaggiano railway halt
+ITBAF	Busche-Lentiai-Mel
+ITBAG	Bagnara
+ITBAH	Campodarsego
+ITBAI	Centallo
+ITBAJ	Capaci old
+ITBAL	Balestrate
+ITBAN	Cinisi-Terrasini
+ITBAO	Prato Sesia
+ITBAT	Bagnoli-Agnano Terme railway stop
+ITBAU	Bolzano Novarese railway halt
+ITBAY	Preglia
+ITBAZ	Busto Arsizio
+ITBBA	Levada railway halt
+ITBBB	Ceriale railway halt
+ITBBC	Montalto di Castro
+ITBBE	Paceco
+ITBBF	Novate Mezzola
+ITBBG	Partinico
+ITBBH	Galliera Veneta-Tombolo
+ITBBL	Masserano
+ITBBN	Gamalero
+ITBBQ	Gambolò-Remondò railway halt
+ITBBS	Borghetto sull'Adige
+ITBBU	Garbagna Novarese
+ITBBX	Spagnuola railway halt
+ITBBY	Nus
+ITBBZ	Palermo Tommaso Natale railway halt
+ITBCA	Borgo a Mozzano railway halt
+ITBCB	Vigodarzere
+ITBCC	Bardonecchia
+ITBCD	Mede railway halt
+ITBCE	Melzo railway halt
+ITBCF	Vidalengo railway halt
+ITBCH	Borgofranco
+ITBCI	Villa di Tirano railway halt
+ITBCJ	Villadossola
+ITBCK	Stradella
+ITBCM	Trento San Bartolameo railway halt
+ITBCN	Borgone
+ITBCP	Villafranca-Cantarana
+ITBCQ	Bronzolo/Branzoll
+ITBCS	Salorno/Salurn
+ITBCW	Belvedere Marittimo railway stop
+ITBCZ	Chambave
+ITBDB	Quarona
+ITBDC	Solopaca
+ITBDD	Quart
+ITBDF	Olcenengo railway halt
+ITBDG	Bordighera
+ITBDK	Merana railway halt
+ITBDL	Botricello
+ITBDN	Olevano
+ITBDO	Rocca Imperiale
+ITBDP	Villamaggiore railway halt
+ITBDQ	Strongoli
+ITBDR	Quincinetto
+ITBDT	Crucoli
+ITBDV	Mirto-Crosia
+ITBDX	Amendolara-Oriolo
+ITBEA	Omegna
+ITBEC	Omegna-Crusinallo railway halt
+ITBED	Oliveri-Tindari
+ITBEE	Merone
+ITBEF	Villasanta Parco
+ITBEH	Racconigi
+ITBEI	Beinette railway halt
+ITBEJ	Chignolo Po
+ITBEL	Bozzolo
+ITBEN	Bracciano
+ITBEO	Oricola-Pereto
+ITBEP	Brandizzo
+ITBEQ	Chirialza
+ITBER	Bergamo
+ITBES	Chiuro railway halt
+ITBET	Villaverla-Montecchio railway stop
+ITBEV	Villa Vicentina
+ITBEW	Villazzano
+ITBEX	Villeneuve railway halt
+ITBEY	Chiusano-Cossombrato railway halt
+ITBEZ	Ornavasso railway halt
+ITBFA	Orsago railway halt
+ITBFB	Mestrino railway halt
+ITBFD	Mezzani-Rondani railway halt
+ITBFF	Visano
+ITBFG	Lambrinia railway halt
+ITBFH	Bressana Argine railway halt
+ITBFN	Bricherasio
+ITBFP	Citerna Taro
+ITBFQ	Osnago railway halt
+ITBFS	Vittuone-Arluno
+ITBFT	Torralba
+ITBFU	Torrazza Piemonte railway halt
+ITBFV	Briona
+ITBFX	Brisighella
+ITBFY	Civita d'Antino-Morino
+ITBFZ	Ospitaletto-Travagliato
+ITBGA	Ostia Parmense
+ITBGB	Brozolo railway halt
+ITBGC	Torre del Lago Puccini
+ITBGD	Torino Porta Nuova
+ITBGE	Milano Centrale
+ITBGG	Venezia Mestre
+ITBGI	Brindisi
+ITBGN	Alba
+ITBGO	Battipaglia
+ITBGP	Rovigo
+ITBGQ	Spoleto
+ITBGR	Sibari
+ITBIC	Bari Centrale
+ITBIS	Bisceglie
+ITBIT	Bitetto-Palo del Colle
+ITBLL	Barcellona-Castroreale
+ITBNN	Bressanone/Brixen
+ITBNO	Baveno railway halt
+ITBOB	Bologna Borgo Panigale railway halt
+ITBON	Bonassola
+ITBPR	Benevento Porta Rufina
+ITBRA	Bra
+ITBRB	Bressana-Bottarone
+ITBRE	Brancaleone
+ITBRN	Brenner
+ITBRU	Bruneck/Brunico
+ITBSP	Biella San Paolo
+ITBSS	Bussoleno
+ITBTA	Bari Torre a Mare
+ITBZN	Bolzano/Bozen
+ITCAA	Carnia
+ITCAC	Catania Centrale
+ITCAD	Campobello di Mazara
+ITCAE	Campoleone
+ITCAF	Campofranco
+ITCAG	Cagliari Elmas
+ITCAI	Cariati
+ITCAL	Casteldaccia
+ITCAO	Cancello
+ITCAP	Calalzo-Pieve di Cadore-Cortina
+ITCAR	Carini
+ITCAS	Carbonia Stato
+ITCAT	Campo di Trens/Freienfeld
+ITCAU	Carnate-Usmate
+ITCAV	Castelvetrano
+ITCAX	Caltanissetta Xirbi
+ITCCO	Castiglione Cosentino
+ITCCQ	Catania Acquicella
+ITCDG	Castellammare del Golfo
+ITCDP	Codroipo
+ITCDT	Cava dei Tirreni
+ITCEA	Cesena
+ITCEC	Cecina
+ITCED	Castellammare di Stabia
+ITCEN	Cengio
+ITCEP	Certosa di Pavia
+ITCER	Cerea
+ITCGL	Conegliano
+ITCHA	Chiusa/Klausen
+ITCHF	Chiusaforte
+ITCHI	Chiari railway halt
+ITCHM	Chiomonte
+ITCHO	Chiasso
+ITCHT	Chieti
+ITCIM	Ciampino
+ITCLC	Camaiore Lido-Capezzano
+ITCLE	Celle railway stop
+ITCLI	Catanzaro Lido
+ITCLN	Caulonia
+ITCMG	Carmignano
+ITCMM	Civitanova Marche-Montegranaro
+ITCNO	Cassino
+ITCOD	Codogno
+ITCOI	Colle Isarco/Gossensaß
+ITCOL	Colico
+ITCOO	Cogoleto
+ITCPG	Campiglia Marittima
+ITCRI	Chiavari
+ITCRL	Ladispoli-Cerveteri
+ITCRM	Cormons
+ITCRP	Carpinone
+ITCRV	Cervaro
+ITCSA	Casarsa
+ITCSF	Camogli-San Fruttuoso railway stop
+ITCSG	Cattolica-San Giovanni-Gabicce
+ITCSP	Colleferro-Segni-Paliano
+ITCTA	Caserta
+ITCTG	Caltignaga
+ITCTI	Canicattì
+ITCUF	Cuneo
+ITCVI	Cavi railway halt
+ITCVS	Chivasso
+ITCVV	Civitavecchia
+ITDEI	Deiva Marina
+ITDIC	Dicomano
+ITDIT	Dittaino
+ITDMA	Diano Marina
+ITDMD	Domodossola railway station (RFI)
+ITECC	Eccellente
+ITEMP	Empoli
+ITENN	Enna
+ITFAE	Faenza
+ITFAM	Falconara Marittima
+ITFAN	Fanzolo
+ITFAO	Fano
+ITFCA	Firenze Cascine
+ITFCM	Firenze Campo di Marte
+ITFDS	Francavilla di Sicilia
+ITFDZ	Fidenza
+ITFIA	Formia-Gaeta
+ITFIS	Fiumefreddo di Sicilia
+ITFLG	Finale Ligure Marina
+ITFLO	Follonica
+ITFNO	Firenze Santa Maria Novella
+ITFOG	Foggia
+ITFOR	Fornovo
+ITFRI	Firenze Rifredi
+ITFRO	Trofarello
+ITFSN	Fossano
+ITFTZ	Fortezza/Franzensfeste
+ITGAL	Gallitello
+ITGAP	Grumo Appula
+ITGBR	Genova Brignole
+ITGDC	Gioia del Colle
+ITGDF	Gemona del Friuli
+ITGDZ	Grisignano di Zocco
+ITGEL	Gela
+ITGIJ	Gioiosa Jonica
+ITGIN	Ginosa
+ITGIT	Gioia Tauro
+ITGNV	Giulianova
+ITGOA	Golfo Aranci
+ITGPP	Genova Piazza Principe
+ITGPT	Guardia Piemontese Terme railway halt
+ITGRA	Grammichele
+ITGRO	Grottaglie
+ITGRT	Gravellona Toce
+ITGTE	Gallarate
+ITGUA	Guardavalle
+ITIDS	Isola della Scala
+ITIMO	Imola
+ITIPO	Imperia Oneglia
+ITISE	Iselle di Trasquera
+ITISR	Isernia
+ITJOP	Joppolo
+ITLAT	Latiano
+ITLAV	Lavezzola
+ITLCC	Lecce
+ITLEG	Legnago
+ITLES	Lesa railway halt
+ITLEV	Levanto
+ITLIC	Licata
+ITLIS	Lissone-Muggiò railway halt
+ITLOC	Locri
+ITLOZ	Longarone-Zoldo
+ITLRO	Livorno Centrale
+ITLSP	La Spezia Migliarina
+ITLUG	San Patrizio
+ITMAL	Marcellinara
+ITMOL	Molteno
+ITMPR	Milano Scalo Romana
+ITMPV	Milano Porta Vittoria
+ITMSC	Milano San Cristoforo
+ITNAC	Napoli Centrale
+ITOCS	Oulx-Cesana-Claviere-Sestriere
+ITOLM	Olmeneta
+ITOTR	Otranto
+ITPCP	Pederobba-Cavaso-Possagno railway halt
+ITPOG	Poggibonsi-San Gimignano
+ITPSA	Frasso railway halt
+ITQAA	Napoli Piazza Garibaldi railway halt
+ITRAG	Mozia-Birgi
+ITRCA	Reggio di Calabria Archi railway halt
+ITRMA	Roma Casilina
+ITRTI	Roma Termini
+ITSEL	Selinunte
+ITSET	Settimo-Tavagnasco
+ITSLZ	Saluzzo
+ITSTT	Settingiano railway halt
+ITTUT	Tuturano
+ITTZI	Morrea-Castronovo-Rendinara railway halt
+ITVIF	Vitulano-Foglianise
+ITVOP	Villa Opicina
+ITVPF	Viterbo Porta Fiorentina
+ITVRN	Verona Porta Nuova
+LTVNO	Vilnius
+LUAAD	Wasserbillig
+LUAAL	Bascharage-Sanem
+LUATH	Athus
+LUBES	Bertrange-Strassen
+LUBLU	Belval-Université
+LUBVS	Belvaux-Soleuvre
+LUCAP	Capellen
+LUCOL	Colmar-Berg
+LUCTN	Cruchten
+LUDDU	Dudelange-Usines
+LUDFT	Drauffelt
+LUDOM	Dommeldange
+LUGOB	Goebelsmühle
+LUHDF	Heisdorf
+LUHLR	Hollerich
+LULGN	Lintgen
+LULRZ	Lorentzweiler
+LULUX	Luxembourg
+LUMDL	Lamadelaine
+LUMER	Mersch
+LUMIC	Michelau
+LUMLE	Mamer Lycée
+LUPET	Pétange
+LUPFA	Pfaffenthal-Kirchberg
+LUROD	Rodange
+LUSIN	Schieren
+LUWFD	Walferdange
+LUWIW	Wilwerwiltz
+LVRIX	Rīga Pasažieru
+MZBIT	Bitola
+MZSKO	Skopje Train Station
+NLAAC	Amsterdam Sloterdijk
+NLAAF	Amsterdam Lelylaan
+NLABK	Amsterdam Amstel
+NLACD	Abcoude
+NLADR	Almelo de Riet
+NLAHM	Arnhem Centraal
+NLAHO	Amsterdam Holendrecht
+NLAHP	Arnhem Presikhaaf
+NLAHV	Arnhem Velperpoort
+NLAHZ	Arnhem Zuid
+NLAKL	Arkel
+NLAKM	Akkrum
+NLALP	Almere Parkwijk
+NLAMB	Almere Buiten
+NLAMC	Almere Centrum
+NLAMF	Amersfoort Central
+NLAML	Almelo
+NLAMM	Almere Muziekwijk
+NLAMN	Alkmaar Noord
+NLAMO	Almere Oostvaarders
+NLAMP	Amsterdam Muiderpoort
+NLAMR	Alkmaar
+NLAMS	Amersfoort Schothorst
+NLAMV	Amersfoort Vathorst
+NLANM	Arnemuiden
+NLANP	Anna Paulowna
+NLAPD	Apeldoorn
+NLAPG	Appingedam
+NLAPM	Apeldoorn De Maten
+NLAPO	Apeldoorn Osseveld
+NLAPR	Alphen aan den Rijn
+NLAPT	Almere Poort
+NLASB	Amsterdam Bijlmer ArenA
+NLASC	Amsterdam Central
+NLASN	Assen
+NLASP	Amsterdam Science Park
+NLASZ	Amsterdam Zuid
+NLATN	Aalten
+NLBDA	Breda
+NLBDE	Bunde
+NLBDG	Bodegraven
+NLBDM	Bedum
+NLBDP	Breda-Prinsenbeek
+NLBED	Beesd
+NLBEL	Beek-Elsloo
+NLBGZ	Bergen op Zoom
+NLBHV	Bilthoven
+NLBKL	Breukelen
+NLBKP	Boskoop
+NLBLN	Beilen
+NLBLO	Baflo
+NLBMD	Bloemendaal
+NLBMR	Boxmeer
+NLBNC	Barneveld Centrum
+NLBNK	Bunnik
+NLBNN	Barneveld Noord
+NLBNZ	Barneveld Zuid
+NLBRD	Barendrecht
+NLBRK	Blerick
+NLBSZ	Bussum Zuid
+NLBTL	Boxtel
+NLBTP	Buitenpost
+NLBVF	Bovenkarspel Flora
+NLBVG	Bovenkarspel-Grootebroek
+NLBVH	Boven Hardinxveld
+NLBVW	Beverwijk
+NLCLB	Culemborg
+NLCSV	Capelle Schollevaar
+NLCTC	Castricum
+NLCUK	Cuijk
+NLCVD	Coevorden
+NLCVM	Chevremont
+NLDBZ	Driebergen-Zeist
+NLDDD	Den Dolder
+NLDDM	Didam
+NLDDN	Delden
+NLDDS	Dordrecht Stadspolders
+NLDDT	Dordrecht
+NLDDZ	Dordrecht Zuid
+NLDET	Delft
+NLDEZ	Delft Campus
+NLDHC	Den Haag Centraal
+NLDHD	Den Helder
+NLDHH	Den Haag HS
+NLDHL	Den Haag Laan van NOI
+NLDHM	Den Haag Mariahoeve
+NLDHS	Driehuis
+NLDHW	Den Haag Moerwijk
+NLDHY	Den Haag Ypenburg
+NLDHZ	Den Helder Zuid
+NLDLN	Dalen
+NLDLV	Daarlerveen
+NLDMN	Diemen
+NLDMZ	Diemen Zuid
+NLDNE	Deurne
+NLDNM	Deinum
+NLDRN	Dieren
+NLDRP	Dronryp
+NLDRT	Dronten
+NLDSN	Dalfsen
+NLDTC	Doetinchem
+NLDTH	Doetinchem De Huet
+NLDVC	Deventer Colmschate
+NLDVD	Duivendrecht
+NLDVK	De Vink
+NLDVN	Duiven
+NLDVT	Deventer node and
+NLDZL	Delfzijl
+NLDZW	Delfzijl West
+NLECT	Echt
+NLEDC	Ede Centrum
+NLEDL	Enschede Kennispark
+NLEDN	Eijsden
+NLEDW	Ede-Wageningen
+NLEEM	Eemshaven
+NLEGH	Eygelshoven
+NLEGM	Eygelshoven Markt
+NLEHB	Eindhoven Strijp-S
+NLEHZ	Enkhuizen
+NLELT	Elst
+NLEML	Ermelo
+NLEMN	Emmen
+NLEMZ	Emmen Zuid
+NLESD	Enschede
+NLESE	Enschede De Eschmarke
+NLETL	Etten-Leur
+NLFNK	Franeker
+NLGAD	Gaanderen
+NLGBG	Gramsbergen
+NLGDA	Gouda
+NLGDG	Gouda Goverwelle
+NLGDK	Geerdijk
+NLGDM	Geldermalsen
+NLGDP	Geldrop
+NLGJS	Grou-Jirnsum
+NLGKK	Grijpskerk
+NLGLB	Glanerbrug
+NLGLL	Geleen-Lutterade
+NLGLO	Geleen Oost
+NLGNE	Groningen Europapark
+NLGNG	Groningen
+NLGNN	Groningen Noord
+NLGOR	Goor
+NLGOS	Goes
+NLGRC	Gorinchem
+NLGZR	Gilze-Rijen
+NLHBK	Hoensbroek
+NLHBR	Helmond Brandevoort
+NLHBZ	Hardinxveld Blauwe Zoom
+NLHDB	Hardenberg
+NLHDD	Hemmen-Dodewaard
+NLHDE	't Harde
+NLHDG	Hurdegaryp
+NLHDL	Hindeloopen
+NLHDP	Hoofddorp
+NLHDV	Hardinxveld-Giessendam
+NLHDW	Harderwijk
+NLHGL	Hengelo
+NLHGM	Hillegom
+NLHGO	Hengelo Oost
+NLHGP	Hengelo Gezondheidspark
+NLHGS	Hoogezand-Sappemeer
+NLHGV	Hoogeveen
+NLHHG	Heerhugowaard
+NLHKK	Heemskerk
+NLHKS	Hoogkarspel
+NLHLG	Harlingen
+NLHLH	Harlingen Haven
+NLHLK	Heerlen de Kissel
+NLHLM	Haarlem
+NLHLN	Heerlen
+NLHLO	Heiloo
+NLHLR	Hollandsche Rading
+NLHLS	Haarlem Spaarnwoude
+NLHLT	Holten
+NLHLW	Heerlen Woonboulevard
+NLHMB	Helmond Brouwhuis
+NLHMD	Helmond
+NLHMH	Helmond 't Hout
+NLHNO	Heino
+NLHOK	Hoorn Kersenboogerd
+NLHON	Hoorn
+NLHRN	Haren
+NLHRV	Heerenveen
+NLHRY	Heerenveen IJsstadion
+NLHSA	Heemstede-Aerdenhout
+NLHSP	Hilversum Sportpark
+NLHSV	Horst-Sevenum
+NLHTC	Houten Castellum
+NLHTG	's-Hertogenbosch
+NLHTN	Houten
+NLHTO	's-Hertogenbosch Oost
+NLHTS	Houthem-Sint Gerlach
+NLHVL	Hoevelaken
+NLHVN	Hilversum Media Park
+NLHVS	Hilversum
+NLHWZ	Halfweg-Zwanenburg
+NLHZE	Heeze
+NLIJT	IJlst
+NLKBD	Krabbendijke
+NLKBW	Koog aan de Zaan
+NLKDM	Koudum-Molkwerum
+NLKMA	Krommenie-Assendelft
+NLKMR	Klimmen-Ransdaal
+NLKNY	Kruiningen-Yerseke
+NLKPB	Kapelle-Biezelinge
+NLKPN	Kampen
+NLKPZ	Kampen Zuid
+NLKRB	Klarenbeek
+NLKRC	Kerkrade Centrum
+NLKTR	Kesteren
+NLKWD	Kropswolde
+NLKZD	Zaandijk Zaanse Schans
+NLLCM	Lochem
+NLLDC	Leiden Centraal
+NLLDL	Leiden Lammenschans
+NLLDM	Leerdam
+NLLGF	Landgraaf
+NLLGZ	Lage Zwaluwe
+NLLLC	Lelystad Centrum
+NLLPS	Loppersum
+NLLTG	Lichtenvoorde-Groenlo
+NLLTR	Lunteren
+NLLWC	Leeuwarden Camminghaburen
+NLLWD	Leeuwarden
+NLMAN	Maarn
+NLMAS	Maarssen
+NLMDB	Middelburg
+NLMES	Meerssen
+NLMGM	Mantgum
+NLMHZ	Maarheeze
+NLMMH	Mook-Molenhoek
+NLMPL	Meppel
+NLMRB	Mariënberg
+NLMTH	Martenshoek
+NLMTN	Maastricht Noord
+NLMTR	Maastricht Brightlands
+NLMTT	Maastricht
+NLNAS	Nieuw Amsterdam
+NLNDB	Naarden-Bussum
+NLNGG	Nijmegen Goffert
+NLNKK	Nijkerk
+NLNMD	Nijmegen Dukenburg
+NLNMG	Nijmegen
+NLNMH	Nijmegen Heyendaal
+NLNML	Nijmegen Lent
+NLNST	Nunspeet
+NLNUH	Nuth
+NLNVD	Nijverdal
+NLNVN	Nieuw Vennep
+NLNWK	Nieuwerkerk aan den IJssel
+NLNWS	Bad Nieuweschans
+NLODB	Oudenbosch
+NLODM	Obdam
+NLODZ	Oldenzaal
+NLOHD	Opheusden
+NLOLT	Olst
+NLOMN	Ommen
+NLOSS	Oss
+NLOSW	Oss West
+NLOTB	Oosterbeek
+NLOTW	Oisterwijk
+NLOVV	Overveen
+NLPME	Purmerend
+NLPMO	Purmerend Overwhere
+NLPMW	Purmerend Weidevenne
+NLPTN	Putten
+NLRAI	Station RAI
+NLRAL	Rotterdam Alexander
+NLRBL	Rotterdam Blaak
+NLRDN	Rheden
+NLRDS	Roodeschool
+NLRLB	Rilland-Bath
+NLRLD	Rotterdam Lombardijen
+NLRLO	Ruurlo
+NLRMD	Roermond
+NLRML	Rosmalen
+NLRNN	Rhenen
+NLRNO	Rotterdam Noord
+NLRSD	Roosendaal
+NLRSN	Rijssen
+NLRST	Rotterdam Stadion
+NLRSW	Rijswijk
+NLRTC	Rotterdam Centraal
+NLRTE	Raalte
+NLRVR	Reuver
+NLRVS	Ravenstein
+NLRZU	Rotterdam Zuid
+NLSBH	Sliedrecht Baanhoek
+NLSBK	Spaubeek
+NLSDA	Scheemda
+NLSDC	Schiedam Centrum
+NLSDK	Soestdijk
+NLSDM	Stedum
+NLSDT	Sliedrecht
+NLSGN	Schagen
+NLSHL	Schiphol Airport
+NLSMN	Swalmen
+NLSNK	Sneek
+NLSNN	Schinnen
+NLSNO	Sneek Noord
+NLSOG	Schin op Geul
+NLSOT	Soest
+NLSOZ	Soest Zuid
+NLSPN	Santpoort Noord
+NLSPO	Sappemeer Oost
+NLSPZ	Santpoort Zuid
+NLSSH	Sassenheim
+NLSTD	Sittard
+NLSTR	Susteren
+NLSVR	Stavoren
+NLSWD	Sauwerd
+NLSWK	Steenwijk
+NLTBG	Tilburg
+NLTBO	Terborg
+NLTBW	Tilburg Universiteit
+NLTGL	Tegelen
+NLTIL	Tiel
+NLTIP	Tiel Passewaaij
+NLTRH	Tilburg Reeshof
+NLTWE	Twello
+NLUGT	Uitgeest
+NLUHM	Uithuizermeeden
+NLUHZ	Uithuizen
+NLULR	Utrecht Leidsche Rijn
+NLUQT	Usquert
+NLUTC	Utrecht Centraal
+NLUTL	Utrecht Lunetten
+NLUTO	Utrecht Overvecht
+NLUTT	Utrecht Terwijde
+NLUTZ	Utrecht Zuilen
+NLUVR	Utrecht Vaartsche Rijn
+NLVBU	Voorburg
+NLVDM	Veendam
+NLVDN	Vorden
+NLVEP	Velp
+NLVHP	Vroomshoop
+NLVHT	Voorhout
+NLVKB	Valkenburg
+NLVLB	Vierlingsbeek
+NLVLO	Venlo
+NLVNC	Veenendaal Centrum
+NLVNK	Veenendaal-De Klomp
+NLVNW	Veenendaal West
+NLVOM	Voorst-Empe
+NLVRD	Voerendaal
+NLVRY	Venray
+NLVSG	Vlissingen
+NLVSS	Vlissingen Souburg
+NLVST	Voorschoten
+NLVSV	Varsseveld
+NLVTN	Vleuten
+NLVUT	Vught
+NLVWD	Feanwâlden
+NLVZV	Vriezenveen
+NLWCN	Wijchen
+NLWDN	Woerden
+NLWDV	Waddinxveen
+NLWEL	Wehl
+NLWEP	Weesp
+NLWET	Weert
+NLWFM	Warffum
+NLWHE	Wijhe
+NLWHZ	Wolfheze
+NLWID	Wierden
+NLWKM	Workum
+NLWMV	Wormerveer
+NLWSM	Winsum
+NLWST	Winschoten
+NLWTV	Westervoort
+NLWTW	Winterswijk
+NLWVG	Wolvega
+NLWVN	Waddinxveen Noord
+NLWWW	Winterswijk West
+NLWZP	Wezep
+NLZBK	Zuidbroek
+NLZBM	Zaltbommel
+NLZDK	Zaandam Kogerveld
+NLZDM	Zaandam
+NLZDT	Zwijndrecht
+NLZHN	Zuidhorn
+NLZLE	Zwolle
+NLZPN	Zutphen
+NLZTA	Zetten-Andelst
+NLZTM	Zoetermeer
+NLZTO	Zoetermeer Oost
+NLZVB	Zevenbergen
+NLZVN	Zevenaar
+NLZVZ	Zandvoort aan Zee
+NLZWE	De Westereen
+NOAAB	Ski
+NOAAC	Ås
+NOAAD	Vestby
+NOAAE	Moss
+NOAAF	Rygge
+NOAAG	Råde
+NOAAH	Fredrikstad
+NOAAJ	Sarpsborg
+NOAAL	Halden
+NOAAM	Askim
+NOAAN	Mysen
+NOAAO	Årnes
+NOAAP	Skarnes
+NOAAQ	Kongsvinger
+NOAAV	Grefsen Station
+NOAAW	Hakadal Station
+NOAAX	Stryken Station
+NOABA	Grua Station
+NOABB	Roa
+NOABC	Lunner Station
+NOABD	Gran Station
+NOABE	Jaren
+NOABF	Bleiken Station
+NOABI	Eina
+NOABJ	Raufoss Station
+NOABL	Gjøvik Station
+NOABP	Lillestrøm
+NOABQ	Jessheim Station
+NOABR	Eidsvoll
+NOABS	Tangen Station
+NOABT	Stange Station
+NOABU	Hamar Station
+NOABV	Brumunddal Station
+NOABX	Moelv Station
+NOABY	Lillehammer Station
+NOACC	Ringebu
+NOACE	Vinstra Station
+NOACF	Kvam Station
+NOACG	Otta Station
+NOACH	Dovre Station
+NOACI	Dombås Station
+NOACJ	Lesja Station
+NOACK	Bjorli Station
+NOACL	Åndalsnes Station
+NOACO	Hjerkinn Station
+NOACP	Kongsvoll Station
+NOACQ	Oppdal Station
+NOACS	Berkåk Station
+NOACT	Støren
+NOACU	Heimdal
+NOACV	Leangen
+NOACW	Hommelvik
+NOACX	Hell
+NOACZ	Hegra
+NOADC	Gudå
+NOADE	Kopperå
+NOADG	Stjørdal
+NOADH	Skatval
+NOADJ	Åsen
+NOADK	Ronglan
+NOADL	Skogn
+NOADM	Levanger
+NOADN	Verdal
+NOADP	Sparbu
+NOADQ	Steinkjer
+NOADR	Jørstad
+NOADS	Snåsa
+NOADT	Grong
+NOADV	Harran
+NOADW	Lassemoen
+NOADY	Namsskogan
+NOADZ	Majavatn
+NOAEB	Svenningdal
+NOAEC	Trofors
+NOAEE	Mosjøen
+NOAEG	Bjerka
+NOAEI	Mo i Rana
+NOAEJ	Dunderland
+NOAEM	Lønsdal
+NOAEN	Røkland
+NOAEO	Rognan
+NOAEP	Fauske
+NOAEQ	Bodø
+NOAER	Ilseng Station
+NOAES	Løten Station
+NOAET	Elverum
+NOAEU	Rudstad Station
+NOAEV	Rena Station
+NOAEW	Steinvik Station
+NOAEX	Opphus Station
+NOAEZ	Stai Station
+NOAFA	Koppang Station
+NOAFB	Atna Station
+NOAFC	Hanestad Station
+NOAFE	Bellingmo Station
+NOAFF	Alvdal Station
+NOAFG	Auma Station
+NOAFH	Tynset Station
+NOAFI	Tolga Station
+NOAFJ	Os Station
+NOAFK	Røros Station
+NOAFL	Glåmos Station
+NOAFM	Reitan Station
+NOAFN	Haltdalen Station
+NOAFO	Singsås Station
+NOAFR	Sandvika
+NOAFS	Asker
+NOAFT	Drammen
+NOAFU	Mjøndalen
+NOAFV	Hokksund
+NOAFW	Kongsberg
+NOAFY	Nordagutu
+NOAFZ	Bø
+NOAGA	Lunde
+NOAGC	Drangedal
+NOAGD	Neslandsvatn
+NOAGE	Gjerstad
+NOAGF	Vegårshei
+NOAGH	Nelaug
+NOAGN	Vennesla
+NOAGO	Kristiansand
+NOAGP	Nodeland
+NOAGQ	Breland
+NOAGR	Marnardal
+NOAGS	Audnedal
+NOAGT	Snartemo
+NOAGV	Storekvina
+NOAGW	Gyland
+NOAGY	Sira
+NOAGZ	Moi
+NOAHD	Egersund
+NOAHE	Vigrestad
+NOAHF	Nærbø
+NOAHG	Bryne
+NOAHH	Skeiane
+NOAHI	Stavanger
+NOAHJ	Vikersund
+NOAHK	Flaten
+NOAHM	Froland Station
+NOAHN	Rise
+NOAHO	Arendal Station
+NOAHP	Sande railway halt
+NOAHR	Skoppum
+NOAHS	Tønsberg
+NOAHT	Stokke
+NOAHU	Sandefjord
+NOAHV	Larvik
+NOAHX	Porsgrunn
+NOAHZ	Skien
+NOAIC	Hønefoss
+NOAIE	Flå
+NOAIG	Nesbyen
+NOAIH	Gol
+NOAIJ	Ål
+NOAIK	Geilo
+NOAIL	Ustaoset
+NOAIM	Haugastøl
+NOAIN	Finse
+NOAIO	Hallingskeid
+NOAIP	Myrdal
+NOAIQ	Upsete
+NOAIR	Mjølfjell
+NOAIS	Reimegrend
+NOAIT	Urdland
+NOAIU	Voss
+NOAIV	Dale
+NOAIW	Stanghelle
+NOAIX	Vaksdal
+NOAIY	Trengereid
+NOAIZ	Arna
+NOAJA	Bergen
+NOAJB	Vatnahalsen railway halt
+NOAJC	Berekvam
+NOAJD	Håreina railway halt
+NOAJE	Flåm
+NOAJF	Ørneberget railway halt
+NOAJG	Narvik
+NOAJI	Rombak
+NOAJJ	Katterat
+NOAJK	Bjørnfjell
+NOAJN	Trondheim Central Station
+NOKLE	Klepp
+NONOT	Notodden
+NOVAR	Varhaug
+PLABT	Opole Główne
+PLACR	Czechowice-Dziedzice
+PLADK	Zebrzydowice
+PLAFD	Wałbrzych Główny
+PLAIE	Świnoujście
+PLALE	Aleksandrów Kujawski
+PLBIA	Biała Podlaska
+PLBIK	Białystok
+PLBOL	Bolesławiec
+PLBRZ	Brzeg
+PLBYT	Bytom
+PLBZZ	Bydgoszcz Główna
+PLCHE	Chełm
+PLCHO	Chorzów Miasto
+PLCIE	Train Station in Ciechocinek
+PLDEB	Dębica
+PLDOM	Domaszków
+PLDUS	Duszniki Zdrój
+PLGLO	Głogów
+PLGLW	Gliwice
+PLGNI	Gniezno
+PLGOR	Gorzów Wielkopolski
+PLGYW	Gdynia Główna
+PLHEL	Hel
+PLINO	Inowrocław
+PLJAS	Jastarnia
+PLJAW	Jaworzyna Śląska
+PLJEL	Jelenia Góra
+PLJUR	Jurata
+PLKAL	Kalisz
+PLKAM	Kamieniec Ząbkowicki
+PLKAR	Karpacz
+PLKAT	Katowice
+PLKAW	Katowice
+PLKED	Kędzierzyn-Koźle Railway Station
+PLKEP	Kępno
+PLKIE	Kielce
+PLKOG	Train station in Kołobrzeg
+PLKOL	Koluszki
+PLKON	Konin
+PLKRK	Kraków Główny
+PLKRZ	Krzyż
+PLKUD	Kudowa-Zdrój
+PLKUN	Kunowice
+PLKUZ	Kuźnica Białostocka
+PLLAD	Train station in Lądek-Zdrój
+PLLEG	Legnica
+PLLES	Leszno
+PLLOD	Łódź Chojny
+PLLOF	Łódź Fabryczna
+PLLUB	Lubań Śląski
+PLLUC	Lubliniec
+PLMAA	Małkinia
+PLMAE	Małaszewicze
+PLMAL	Main Train Station in Malbork
+PLMAR	Marciszów
+PLMUS	Muszyna
+PLNOW	Nowa Sól
+PLNYS	Nysa
+PLOLA	Oława
+PLOLE	Oleśnica
+PLOLS	Olsztyn Główny
+PLOSW	Oświęcim
+PLPIL	Piła Główna
+PLPOA	Poznań Starołęka
+PLPOL	Polanica-Zdrój
+PLPRU	Prudnik
+PLPRZ	Przemyśl Główny
+PLQLE	Lublin Główny
+PLRAC	Racibórz
+PLRAE	Racławice Śląskie
+PLRAO	Radomsko
+PLRZE	Rzepin
+PLSAN	Sanok
+PLSGM	Szczecin Gumieńce
+PLSIE	Siedlce
+PLSKA	Skarżysko-Kamienna
+PLSLB	Słubice railway stop
+PLSLU	Słupsk
+PLSOS	Sosnowiec Główny
+PLSTR	Strzelin
+PLSUW	Suwałki
+PLSWI	Świebodzin
+PLSZC	Szczecin Główny
+PLSZK	Szklarska Poręba Górna
+PLTAR	Tarnowskie Góry
+PLTAW	Tarnów
+PLTOR	Toruń Główny
+PLTRZ	Trzebinia
+PLTUR	Turoszów
+PLUST	Ustka
+PLWAC	Warsaw Central
+PLWAD	Train station in Wadowice
+PLWAG	Warszawa Gdańska
+PLWAL	Wałbrzych Miasto
+PLWAZ	Warszawa Zachodnia
+PLWEG	Węgliniec
+PLWLA	Władysławowo
+PLWLO	Włocławek
+PLWRE	Wrocław Nadodrze
+PLWRY	Wrocław Main Railway Station
+PLWYS	Wysoka Kamieńska
+PLZAG	Żagań
+PLZAK	Zakopane
+PLZAM	Zamość
+PLZAW	Zawiercie
+PLZBA	Zbąszynek
+PLZGO	Zgorzelec
+PLZIE	Zielona Góra
+PTAAQ	Figueira da Foz
+PTABA	Campanhã
+PTARO	Aveiro
+PTCAS	Cascais
+PTCBP	Coimbra-Cidade
+PTENH	Espinho
+PTEST	Estoril
+PTSIL	Silves
+PTSIN	Sintra
+ROAAS	Oradea Railway Station
+ROBSV	Brașov
+ROBUH	Bucharest North
+ROCLU	Cluj Napoca
+ROCON	Constanța Railway Station
+ROCUI	Curtici
+ROTIM	Timișoara Nord
+RUMOO	Leningradsky
+SEAAB	Uppsala Central Station
+SEAAE	Linköping Central Station
+SEABG	Älmhult
+SEABR	Laholm
+SEABU	Båstad
+SEABX	Ängelholm
+SEACM	Halmstad Central Station
+SEADE	Varberg
+SEADX	Nässjö
+SEAEO	Kungsbacka
+SEAFA	Mjölby
+SEAFE	Höör Station
+SEAGH	Helsingborg C railway Station
+SEAGP	Karlskrona central
+SEAHM	Eslöv
+SEALV	Alvesta
+SIABM	Zidani Most
+SIABU	Murska Sobota
+SIACA	Postojna
+SIDBV	Dobova
+SIKRA	Kranji MRT
+SILES	Lesce - Bled
+SISEZ	Sežana
+SKABI	Bratislava hlavná stanica
+SKABM	Čierna nad Tisou
+SKAIG	Kúty
+SKBNM	Bratislava-Nové Mesto
+SKBTS	Bratislava predmestie
+SKBTV	Bratislava-Vinohrady railway stop
+SKILZ	Žilina
+SKKOS	Košice
+SKPOP	Poprad-Tatry
+TRANK	Ankara
+TRIST	Sirkeci
+UAKBP	Kyiv-Pasazhyrskyi
+UAKOV	Kovel
+UAKRS	Korosten
+UAODE	Odesa-Holovna
+UASNY	Sarny
+YUAAF	Kikinda
+YUAAK	Leskovac
+YUAAL	Kraljevo
+YUAAO	Novi Sad
+YUAAQ	Pristina
+YUAAS	Ruma
+YUAAW	Sremska Mitrovica
+YUABA	Požega
+YUABB	Prijepolje
+YUABC	Bijelo Polje
+YUABD	Mojkovac
+YUABE	Podgorica
+YUABG	Kolašin
+YUABJ	Peč
+YUABY	Opatija-Matulji
+YUACB	Pula
+YUACE	Banja Luka
+YUACO	Priboj
+YUACU	Bitola
+YUACY	Skopje Train Station
+YUNIS	Niš
