@@ -28,6 +28,10 @@ seat: string | null,
  */
 ticket: string | null, 
 /**
+ * A copy of it said it was cancelled.
+ */
+cancelled: boolean, 
+/**
  * The stored messages it was read from.
  */
 messages: Array<number>, };

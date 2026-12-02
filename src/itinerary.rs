@@ -27,6 +27,8 @@ pub enum Kind {
     Flight,
     Lodging,
     Event,
+    /// A ticket that is not a reservation: a day pass, a city single.
+    Ticket,
     Other,
 }
 
@@ -69,6 +71,8 @@ pub struct Leg {
     pub seat: Option<String>,
     /// The fare or ticket name ("Super Sparpreis Europa").
     pub ticket: Option<String>,
+    /// A copy of it said it was cancelled.
+    pub cancelled: bool,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
@@ -135,6 +139,24 @@ pub fn when(v: Option<&Value>) -> When {
     When::default()
 }
 
+impl When {
+    /// This, or the day alone when this has no time at all: a ticket that
+    /// names its day but not its train still belongs on that day.
+    fn or_day(self, day: Option<&Value>) -> When {
+        if self.local.is_some() || self.utc.is_some() {
+            return self;
+        }
+        match day.and_then(Value::as_str).map(str::trim) {
+            Some(d) if NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok() => When {
+                local: Some(d.to_string()),
+                zone: None,
+                utc: None,
+            },
+            _ => self,
+        }
+    }
+}
+
 fn place(v: Option<&Value>) -> Option<Place> {
     let v = v?;
     let name = text(v, "name").or_else(|| text(v, "iataCode"))?;
@@ -173,6 +195,8 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         ends: When::default(),
         seat: seat(ticket),
         ticket: ticket.and_then(|t| text(t, "name")),
+        cancelled: text(r, "reservationStatus")
+            .is_some_and(|s| s.ends_with("ReservationCancelled")),
         messages: vec![message],
     };
     match ty {
@@ -191,7 +215,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
                     .or_else(|| f.get("departureBusStop")),
             );
             leg.to = place(f.get("arrivalStation").or_else(|| f.get("arrivalBusStop")));
-            leg.starts = when(f.get("departureTime"));
+            leg.starts = when(f.get("departureTime")).or_day(f.get("departureDay"));
             leg.ends = when(f.get("arrivalTime"));
         }
         "FlightReservation" => {
@@ -204,7 +228,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
             };
             leg.from = place(f.get("departureAirport"));
             leg.to = place(f.get("arrivalAirport"));
-            leg.starts = when(f.get("departureTime"));
+            leg.starts = when(f.get("departureTime")).or_day(f.get("departureDay"));
             leg.ends = when(f.get("arrivalTime"));
         }
         "LodgingReservation" => {
@@ -220,6 +244,17 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
             leg.to = place(f.get("location")).or_else(|| place(Some(f)));
             leg.starts = when(f.get("startDate").or_else(|| r.get("startTime")));
             leg.ends = when(f.get("endDate").or_else(|| r.get("endTime")));
+        }
+        "Ticket" => {
+            // A ticket is the whole record here: no reservation wraps it, and
+            // its number is not a booking reference, so it never merges.
+            leg.kind = Kind::Ticket;
+            leg.reference = None;
+            leg.name = text(r, "name");
+            leg.seat = seat(Some(r));
+            leg.ticket = None;
+            leg.starts = when(r.get("validFrom"));
+            leg.ends = when(r.get("validUntil"));
         }
         t if t.ends_with("Reservation") => {
             leg.name = text(f, "name");
@@ -275,7 +310,13 @@ fn same(a: &Leg, b: &Leg) -> bool {
             &b.name.as_deref().map(compact),
         )
         && agree(&a.starts.utc, &b.starts.utc)
-        && agree(&a.starts.local, &b.starts.local)
+        && agree(&timed(&a.starts), &timed(&b.starts))
+}
+
+/// The wall time when it has a clock part: a day alone agrees with any time on
+/// that day, which [`same`] has already required.
+fn timed(w: &When) -> Option<&str> {
+    w.local.as_deref().filter(|l| l.contains('T'))
 }
 
 fn fill<T: Clone>(into: &mut Option<T>, from: &Option<T>) {
@@ -285,8 +326,8 @@ fn fill<T: Clone>(into: &mut Option<T>, from: &Option<T>) {
 }
 
 fn fill_when(into: &mut When, from: &When) {
-    // A zone belongs with the wall time it came with.
-    if into.local.is_none() {
+    // A zone belongs with the wall time it came with; a time beats a day alone.
+    if into.local.is_none() || (timed(into).is_none() && timed(from).is_some()) {
         into.local.clone_from(&from.local);
         into.zone.clone_from(&from.zone);
     }
@@ -302,6 +343,7 @@ fn absorb(into: &mut Leg, from: &Leg) {
     fill_when(&mut into.ends, &from.ends);
     fill(&mut into.seat, &from.seat);
     fill(&mut into.ticket, &from.ticket);
+    into.cancelled |= from.cancelled;
     for m in &from.messages {
         if !into.messages.contains(m) {
             into.messages.push(*m);

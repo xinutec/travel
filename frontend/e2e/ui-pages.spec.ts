@@ -32,6 +32,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   ends: w({}),
   seat: null,
   ticket: null,
+  cancelled: false,
   messages: [1],
   ...p,
 });
@@ -65,6 +66,16 @@ const LEGS: Leg[] = [
     starts: w({ local: '2099-03-07' }),
     ends: w({ local: '2099-03-10' }),
   }),
+  leg({
+    // Cancelled, and a city ticket with no date at all: both still lay out.
+    kind: 'flight',
+    name: 'LX ' + UNBROKEN,
+    cancelled: true,
+    from: { name: LONG_STATION, country: 'CH' },
+    to: { name: 'Zürich', country: 'CH' },
+    starts: w({ local: '2099-03-11T07:05', zone: 'Europe/Zurich' }),
+  }),
+  leg({ kind: 'ticket', name: 'City Single Ticket', reference: null }),
   leg({
     name: 'Eurostar 9000',
     from: { name: 'London St Pancras', country: 'GB' },
@@ -137,6 +148,8 @@ test('trips — long names, a zone city, a stay and a past trip fit @ phone widt
   await mockApi(page);
   await page.goto('/');
   await page.getByText('ComodRivadavia time').waitFor();
+  await page.getByText('Cancelled').waitFor();
+  await page.getByText('Date unknown').waitFor();
   await page.getByRole('button', { name: 'Show past trips' }).click();
   await page.getByText('Eurostar 9000').waitFor();
   await expectCleanLayout(page, testInfo);

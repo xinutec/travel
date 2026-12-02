@@ -152,29 +152,46 @@ pub struct Unread {
     pub error: Option<String>,
 }
 
-/// GET /api/unread → newest first.
+/// GET /api/unread → newest first. A message is understood when it yields
+/// something the itinerary shows; one that yields only other markup ("Review
+/// your stay" is an `EmailMessage`) is as unread as one that yields `[]`.
 pub async fn unread(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Unread>>, AppError> {
-    let rows: Vec<(u64, String, NaiveDateTime, String, String, Option<String>)> = sqlx::query_as(
-        "SELECT id, gmail_id, received_at, sender, subject, extract_error \
-             FROM source_message WHERE user_id = ? \
-             AND (extracted IS NULL OR extracted = '[]') ORDER BY received_at DESC",
+    type Row = (
+        u64,
+        String,
+        NaiveDateTime,
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, gmail_id, received_at, sender, subject, extracted, extract_error \
+         FROM source_message WHERE user_id = ? ORDER BY received_at DESC",
     )
     .bind(&user.user_id)
     .fetch_all(&app.pool)
     .await?;
-    Ok(Json(
-        rows.into_iter()
-            .map(|(id, gmail_id, received, sender, subject, error)| Unread {
-                id,
-                gmail_id,
-                received_at: received.and_utc(),
-                sender,
-                subject,
-                error,
-            })
-            .collect(),
-    ))
+    let mut out = Vec::new();
+    for (id, gmail_id, received, sender, subject, extracted, error) in rows {
+        if let Some(json) = &extracted {
+            let found = itinerary::legs(json, id)
+                .map_err(|e| anyhow::anyhow!("stored extraction of message {id}: {e}"))?;
+            if !found.is_empty() {
+                continue;
+            }
+        }
+        out.push(Unread {
+            id,
+            gmail_id,
+            received_at: received.and_utc(),
+            sender,
+            subject,
+            error,
+        });
+    }
+    Ok(Json(out))
 }

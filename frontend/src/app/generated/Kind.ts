@@ -3,4 +3,4 @@
 /**
  * What sort of reservation.
  */
-export type Kind = "train" | "bus" | "flight" | "lodging" | "event" | "other";
+export type Kind = "train" | "bus" | "flight" | "lodging" | "event" | "ticket" | "other";

@@ -25,11 +25,14 @@
   <ng-template #day let-day>
     <h3 class="day">{{ day.label }}</h3>
     @for (leg of day.legs; track $index) {
-      <mat-card appearance="outlined" class="leg">
+      <mat-card appearance="outlined" class="leg" [class.cancelled]="leg.cancelled">
         <mat-card-content>
           <div class="head">
             <mat-icon aria-hidden="true">{{ icon(leg.kind) }}</mat-icon>
             <span class="name">{{ leg.name ?? leg.provider ?? leg.kind }}</span>
+            @if (leg.cancelled) {
+              <span class="status">Cancelled</span>
+            }
             @if (leg.reference) {
               <span class="ref tnum" title="Booking reference">{{ leg.reference }}</span>
             }

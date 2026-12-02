@@ -8,6 +8,19 @@
   margin-bottom: 0.5rem;
 }
 
+// Still listed, so the cancellation itself is visible; struck through so it is
+// not read as a trip.
+.cancelled .name,
+.cancelled .place {
+  text-decoration: line-through;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.status {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-error);
+}
+
 .head {
   display: flex;
   align-items: center;

@@ -106,12 +106,14 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
     Ok(ok)
 }
 
-/// Every message of this user the current extractor has not read yet: new
-/// ones, and all of them after an upgrade.
+/// Every message of this user the current extractor has not read: new ones,
+/// all of them after an upgrade, and any whose reading failed — a timeout or a
+/// killed process is no verdict on the message, so it is tried again.
 pub async fn stale(pool: &MySqlPool, user_id: &str, version: &str) -> Result<Vec<u64>> {
     Ok(sqlx::query_scalar(
         "SELECT id FROM source_message WHERE user_id = ? \
-         AND (extractor_version IS NULL OR extractor_version <> ?) ORDER BY received_at",
+         AND (extracted IS NULL OR extractor_version IS NULL OR extractor_version <> ?) \
+         ORDER BY received_at",
     )
     .bind(user_id)
     .bind(version)

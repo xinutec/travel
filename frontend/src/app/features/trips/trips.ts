@@ -23,7 +23,7 @@ function byDay(legs: Leg[]): Day[] {
     const key = dayKey(leg);
     const last = days.at(-1);
     if (last?.key === key) last.legs.push(leg);
-    else days.push({ key, label: dayOf(leg.starts), legs: [leg] });
+    else days.push({ key, label: dayOf(leg.starts) || 'Date unknown', legs: [leg] });
   }
   return days;
 }
@@ -34,7 +34,8 @@ const ICON: Record<Kind, string> = {
   flight: 'flight',
   lodging: 'hotel',
   event: 'event',
-  other: 'confirmation_number',
+  ticket: 'confirmation_number',
+  other: 'bookmark',
 };
 
 /** Every leg, stay and event, upcoming first; what is over on request. */

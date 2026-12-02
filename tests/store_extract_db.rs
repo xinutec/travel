@@ -99,18 +99,21 @@ async fn stored_mail_becomes_the_owners_itinerary_and_nobody_elses() {
     let survey = store(&pool, OWNER, &message("m2", "How was your trip?"))
         .await
         .unwrap();
+    let review = store(&pool, OWNER, &message("m4", "Please REVIEW your stay"))
+        .await
+        .unwrap();
     assert!(
         store(&pool, OWNER, &message("m1", "again")).await.is_err(),
         "one row per Gmail id"
     );
 
-    for id in [tickets, survey] {
+    for id in [tickets, survey, review] {
         assert!(extract_one(&pool, &stub(), "stub 1", id).await.unwrap());
     }
     assert!(stale(&pool, OWNER, "stub 1").await.unwrap().is_empty());
     assert_eq!(
         stale(&pool, OWNER, "stub 2").await.unwrap().len(),
-        2,
+        3,
         "an upgrade re-reads all"
     );
 
@@ -119,14 +122,29 @@ async fn stored_mail_becomes_the_owners_itinerary_and_nobody_elses() {
     assert_eq!(legs.as_array().unwrap().len(), 2, "{legs}");
     assert_eq!(legs[1]["seat"], "Coach 28, seat 21");
 
+    // The message that held nothing and the one that held only markup: neither
+    // shows on Trips, so neither may vanish from this list.
     let unread = get(&app, &pool, OWNER, "/api/unread").await;
-    assert_eq!(unread.as_array().unwrap().len(), 1);
-    assert_eq!(unread[0]["subject"], "How was your trip?");
-    assert_eq!(unread[0]["error"], Value::Null);
+    let subjects: Vec<&str> = unread
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["subject"].as_str().unwrap())
+        .collect();
+    assert_eq!(subjects.len(), 2, "{unread}");
+    assert!(subjects.contains(&"How was your trip?"));
+    assert!(subjects.contains(&"Please REVIEW your stay"));
+    assert!(
+        unread
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["error"].is_null())
+    );
 
     let status = get(&app, &pool, OWNER, "/api/gmail").await;
     assert_eq!(status["linked"], true);
-    assert_eq!(status["messages"], 2);
+    assert_eq!(status["messages"], 3);
 
     assert_eq!(
         get(&app, &pool, OTHER, "/api/itinerary").await,
@@ -150,6 +168,8 @@ async fn a_failed_read_is_kept_with_its_reason() {
             .await
             .unwrap()
     );
+    // A failure is no verdict on the message: the same extractor tries again.
+    assert_eq!(stale(&pool, OWNER, "v").await.unwrap(), vec![id]);
     let app = app(pool.clone());
     let unread = get(&app, &pool, OWNER, "/api/unread").await;
     assert_eq!(unread.as_array().unwrap().len(), 1);

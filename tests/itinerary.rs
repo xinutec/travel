@@ -90,3 +90,106 @@ fn nothing_found_is_no_legs_and_garbage_is_an_error() {
     assert!(legs("[]", 1).unwrap().is_empty());
     assert!(legs("not json", 1).is_err());
 }
+
+/// One reservation as kitinerary prints it, wrapped in its array.
+fn one(json: serde_json::Value) -> String {
+    serde_json::Value::Array(vec![json]).to_string()
+}
+
+#[test]
+fn a_ticket_that_is_not_a_reservation_is_shown_on_its_day() {
+    // The shape a Zurich transit single came back in: a bare Ticket.
+    let t = one(serde_json::json!({
+        "@type": "Ticket",
+        "name": "City Single Ticket",
+        "ticketNumber": "000000",
+        "validFrom": "2030-03-07T08:48:00",
+        "validUntil": "2030-03-07T09:48:00"
+    }));
+    let all = merge(legs(&t, 1).unwrap());
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].kind, Kind::Ticket);
+    assert_eq!(all[0].name.as_deref(), Some("City Single Ticket"));
+    assert_eq!(all[0].starts.local.as_deref(), Some("2030-03-07T08:48"));
+    assert_eq!(
+        all[0].reference, None,
+        "a ticket number is not a booking reference"
+    );
+}
+
+#[test]
+fn a_departure_day_without_a_time_dates_the_leg_and_merges_with_the_timed_copy() {
+    // A Eurostar came back with `departureDay` and no `departureTime`.
+    let dayonly = one(serde_json::json!({
+        "@type": "TrainReservation",
+        "reservationNumber": "TESTBB",
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "departureDay": "2030-02-26",
+            "departureStation": {"@type": "TrainStation", "name": "GBSPX"},
+            "arrivalStation": {"@type": "TrainStation", "name": "FRPNO"}
+        }
+    }));
+    let alone = merge(legs(&dayonly, 1).unwrap());
+    assert_eq!(alone[0].starts.local.as_deref(), Some("2030-02-26"));
+
+    let timed = one(serde_json::json!({
+        "@type": "TrainReservation",
+        "reservationNumber": "TESTBB",
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "trainNumber": "ES 9999",
+            "departureTime": {"@type": "QDateTime", "@value": "2030-02-26T09:01:00+00:00", "timezone": "Europe/London"},
+            "departureStation": {"@type": "TrainStation", "name": "London St Pancras"}
+        }
+    }));
+    let both = merge(
+        legs(&dayonly, 1)
+            .unwrap()
+            .into_iter()
+            .chain(legs(&timed, 2).unwrap())
+            .collect(),
+    );
+    assert_eq!(both.len(), 1, "{both:#?}");
+    assert_eq!(
+        both[0].starts.local.as_deref(),
+        Some("2030-02-26T09:01"),
+        "the time beats the day"
+    );
+    assert_eq!(both[0].starts.zone.as_deref(), Some("Europe/London"));
+}
+
+#[test]
+fn a_cancellation_marks_the_leg_it_cancels() {
+    let confirmed = FIXTURE;
+    let cancelled = FIXTURE.replacen(
+        "\"reservationNumber\": \"TESTAA\"",
+        "\"reservationNumber\": \"TESTAA\", \"reservationStatus\": \"http://schema.org/ReservationCancelled\"",
+        1,
+    );
+    let all = merge(
+        legs(confirmed, 1)
+            .unwrap()
+            .into_iter()
+            .chain(legs(&cancelled, 2).unwrap())
+            .collect(),
+    );
+    let tgv: Vec<_> = all
+        .iter()
+        .filter(|l| l.reference.as_deref() == Some("TESTAA"))
+        .collect();
+    assert_eq!(tgv.len(), 1);
+    assert!(tgv[0].cancelled);
+    assert!(
+        all.iter()
+            .filter(|l| l.reference.as_deref() != Some("TESTAA"))
+            .all(|l| !l.cancelled)
+    );
+}
+
+#[test]
+fn markup_that_is_not_a_reservation_yields_nothing() {
+    // Booking.com's "Review your stay" comes back as an EmailMessage.
+    let t = one(serde_json::json!({"@type": "EmailMessage", "description": "Review your stay"}));
+    assert!(legs(&t, 1).unwrap().is_empty());
+}
