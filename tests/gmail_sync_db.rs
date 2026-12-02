@@ -25,6 +25,11 @@ struct Google {
     searches: std::sync::Mutex<Vec<String>>,
     /// How many times message `m2` was asked for; the first is refused.
     m2_asks: AtomicU32,
+    /// Access tokens handed out, `token-1`, `token-2`, …
+    tokens: AtomicU32,
+    /// Whether `token-1` expires after the first message, as an hour-old
+    /// token does in a long run.
+    first_token_expires: bool,
 }
 
 fn raw(subject: &str) -> String {
@@ -33,8 +38,9 @@ fn raw(subject: &str) -> String {
     base64::engine::general_purpose::URL_SAFE.encode(msg)
 }
 
-async fn token() -> impl IntoResponse {
-    axum::Json(serde_json::json!({"access_token": "stand-in"}))
+async fn token(State(g): State<Arc<Google>>) -> impl IntoResponse {
+    let n = g.tokens.fetch_add(1, Ordering::SeqCst) + 1;
+    axum::Json(serde_json::json!({"access_token": format!("token-{n}")}))
 }
 
 async fn search(
@@ -49,8 +55,19 @@ async fn search(
     axum::Json(serde_json::json!({"messages": [{"id": "m2"}, {"id": "m1"}]}))
 }
 
-async fn message(State(g): State<Arc<Google>>, Path(id): Path<String>) -> Response {
-    if id == "m2" && g.m2_asks.fetch_add(1, Ordering::SeqCst) == 0 {
+async fn message(
+    State(g): State<Arc<Google>>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let bearer = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    if g.first_token_expires && id == "m2" && bearer == "Bearer token-1" {
+        return (StatusCode::UNAUTHORIZED, r#"{"error":{"code":401}}"#).into_response();
+    }
+    if !g.first_token_expires && id == "m2" && g.m2_asks.fetch_add(1, Ordering::SeqCst) == 0 {
         // Gmail's per-user quota answer, with a one-second wait asked for.
         let mut h = HeaderMap::new();
         h.insert("retry-after", "1".parse().unwrap());
@@ -65,8 +82,11 @@ async fn message(State(g): State<Arc<Google>>, Path(id): Path<String>) -> Respon
         .into_response()
 }
 
-async fn stand_in() -> (String, Arc<Google>) {
-    let g = Arc::new(Google::default());
+async fn stand_in(first_token_expires: bool) -> (String, Arc<Google>) {
+    let g = Arc::new(Google {
+        first_token_expires,
+        ..Google::default()
+    });
     let app = Router::new()
         .route("/token", post(token))
         .route("/messages", get(search))
@@ -111,7 +131,7 @@ fn state(pool: sqlx::MySqlPool, base: &str) -> (AppState, GmailConfig) {
 #[tokio::test]
 async fn a_run_waits_out_the_quota_stores_and_reads_everything_then_moves_its_mark() {
     let (pool, _guard) = common::setup(OWNER).await;
-    let (base, google) = stand_in().await;
+    let (base, google) = stand_in(false).await;
     let (app, gmail) = state(pool.clone(), &base);
 
     let first = run(&app, &gmail, |_, _| {}).await.expect("first run");
@@ -152,5 +172,20 @@ async fn a_run_waits_out_the_quota_stores_and_reads_everything_then_moves_its_ma
     assert_eq!(
         searches[1],
         format!("(from:rail.example) after:{}", 1_890_000_600 - 86_400)
+    );
+}
+
+#[tokio::test]
+async fn a_token_that_expires_mid_run_is_replaced_and_the_run_finishes() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    let (base, google) = stand_in(true).await;
+    let (app, gmail) = state(pool.clone(), &base);
+
+    let out = run(&app, &gmail, |_, _| {}).await.expect("run");
+    assert_eq!((out.found, out.stored), (2, 2));
+    assert_eq!(
+        google.tokens.load(Ordering::SeqCst),
+        2,
+        "one fresh token, no more"
     );
 }

@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, Utc};
 use sqlx::MySqlPool;
 
-use super::{access_token, message, search, sender_and_subject};
+use super::{GmailError, access_token, message, search, sender_and_subject};
 use crate::config::GmailConfig;
 use crate::extract;
 use crate::state::AppState;
@@ -132,7 +132,7 @@ pub async fn run(
     let user = cfg.owner.as_str();
     let now = Utc::now();
     let version = extract::version(&app.cfg.extractor).await?;
-    let token = access_token(&app.http, &app.cfg.google_token_url, cfg).await?;
+    let mut token = access_token(&app.http, &app.cfg.google_token_url, cfg).await?;
     let through = synced_through(pool, user).await?;
     let ids = search(
         &app.http,
@@ -159,9 +159,15 @@ pub async fn run(
     };
     let total = u32::try_from(fresh.len()).unwrap_or(u32::MAX);
     for (n, id) in fresh.into_iter().enumerate() {
-        let m = message(&app.http, &app.cfg.gmail_base_url, &token, id)
-            .await
-            .with_context(|| format!("fetching message {id}"))?;
+        let m = match message(&app.http, &app.cfg.gmail_base_url, &token, id).await {
+            // The token expired mid-run: one fresh token, one more try.
+            Err(GmailError::Http { status: 401, .. }) => {
+                token = access_token(&app.http, &app.cfg.google_token_url, cfg).await?;
+                message(&app.http, &app.cfg.gmail_base_url, &token, id).await
+            }
+            other => other,
+        }
+        .with_context(|| format!("fetching message {id}"))?;
         let row = store(pool, user, &m).await?;
         outcome.stored += 1;
         // Read now, so a run cut short leaves what it fetched already read.

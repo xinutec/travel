@@ -53,8 +53,9 @@ pub struct Message {
     pub raw: Vec<u8>,
 }
 
-/// A short-lived access token. Asked for once per run; a run is shorter than
-/// the hour it lasts.
+/// A short-lived access token, good for about an hour. A run asks for one at
+/// the start and again if Gmail turns it away: waiting out the quota can make
+/// a long backfill outlive it (`sync::run`).
 pub async fn access_token(
     http: &reqwest::Client,
     token_url: &str,
