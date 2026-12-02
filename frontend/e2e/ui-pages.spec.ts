@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   expectCleanLayout,
   expectRecoversFromMissingBundle,
@@ -178,4 +178,23 @@ test('settings — not linked says so @ phone width', async ({ page }, testInfo)
   await page.goto('/settings');
   await page.getByText('reads no Gmail for you').waitFor();
   await expectCleanLayout(page, testInfo);
+});
+
+// A failed load is an error with a way back, never "nothing booked": the two
+// look alike to a reader, and only one of them is true.
+test('trips — a failed load says so, not "nothing booked", and Retry recovers', async ({
+  page,
+}) => {
+  await mockApi(page);
+  let fail = true;
+  await page.route('**/api/itinerary', (r) =>
+    fail ? r.fulfill({ status: 500, body: 'internal error' }) : r.fulfill({ json: LEGS }),
+  );
+  await page.goto('/');
+  await page.getByText('Could not load your trips.').waitFor();
+  await expect(page.getByText('Nothing booked ahead.')).toHaveCount(0);
+  fail = false;
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await page.getByText('TGV INOUI 9999').waitFor();
+  await expect(page.getByText('Could not load your trips.')).toHaveCount(0);
 });

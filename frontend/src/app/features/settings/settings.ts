@@ -14,6 +14,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { BUILD_INFO } from '../../build-info';
+import { LoadState } from '../../shared/load-state';
 import { GmailStatus } from '../../models';
 import { TravelApi } from '../../travel-api';
 
@@ -44,7 +45,7 @@ function said(e: unknown, fallback: string): string {
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatButtonModule, MatCardModule, MatProgressBarModule],
+  imports: [DecimalPipe, MatButtonModule, MatCardModule, MatProgressBarModule, LoadState],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })

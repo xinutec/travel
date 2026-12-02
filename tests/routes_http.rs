@@ -3,10 +3,11 @@
 //! auth rejection). The pool is created lazily so no DB connection is made —
 //! these run in a plain `cargo test`.
 
+mod app_config;
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt;
-use travel::config::Config;
 use travel::routes;
 use travel::state::AppState;
 
@@ -16,21 +17,7 @@ fn app() -> axum::Router {
         // reach a query, so no MariaDB is required.
         .connect_lazy("mysql://unused:unused@127.0.0.1:1/unused")
         .expect("lazy pool");
-    let cfg = Config {
-        database_url: "unused".into(),
-        bind_addr: "0.0.0.0:0".into(),
-        static_dir: None,
-        gmail: None,
-        google_token_url: "http://127.0.0.1:1/".into(),
-        gmail_base_url: "http://127.0.0.1:1/".into(),
-        extractor: "/nonexistent".into(),
-        session_secret: "test-session-secret".into(),
-        nc_base_url: "https://nc.example".into(),
-        nc_client_id: "test-client".into(),
-        nc_client_secret: "test-secret".into(),
-        nc_redirect_uri: "https://travel.example/auth/callback".into(),
-        dev_login_user: None,
-    };
+    let cfg = app_config::config();
     routes::router(AppState::new(pool, cfg, reqwest::Client::new()))
 }
 

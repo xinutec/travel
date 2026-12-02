@@ -2,16 +2,14 @@
   <h2>Not understood</h2>
   <p class="hint">Booking mail in which no reservation was found.</p>
 
-  @if (messages.isLoading() && !messages.value().length) {
-    <mat-progress-bar mode="indeterminate" />
-  }
-  @if (messages.error()) {
-    <p class="hint error">Could not load the list.</p>
-    <button mat-stroked-button (click)="messages.reload()">Retry</button>
-  }
-  @if (!messages.isLoading() && !messages.error() && !messages.value().length) {
-    <p class="hint">Everything read so far was understood.</p>
-  }
+  <app-load-state
+    [loading]="messages.isLoading() && !messages.value().length"
+    [failed]="!!messages.error()"
+    failedText="Could not load the list."
+    [empty]="!messages.value().length"
+    emptyText="Everything read so far was understood."
+    (retry)="messages.reload()"
+  />
 
   <ul class="messages">
     @for (m of messages.value(); track m.id) {

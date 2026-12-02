@@ -2,7 +2,9 @@
 //! itinerary for its owner, the unread list for what held nothing, and nothing
 //! at all for anyone else. Needs the gate's MariaDB.
 
+mod app_config;
 mod common;
+mod gmail_link;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
@@ -10,7 +12,7 @@ use chrono::Utc;
 use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
-use travel::config::{Config, GmailConfig};
+use travel::config::Config;
 use travel::gmail::Message;
 use travel::gmail::sync::{extract_one, stale, store};
 use travel::routes;
@@ -30,26 +32,10 @@ fn stub() -> String {
 
 fn app(pool: sqlx::MySqlPool) -> axum::Router {
     let cfg = Config {
-        database_url: "unused".into(),
-        bind_addr: "0.0.0.0:0".into(),
-        static_dir: None,
-        gmail: Some(GmailConfig {
-            owner: OWNER.into(),
-            client_id: "id".into(),
-            client_secret: "secret".into(),
-            refresh_token: "token".into(),
-            query: "from:rail.example".into(),
-            backfill_days: 30,
-        }),
-        google_token_url: "http://127.0.0.1:1/".into(),
-        gmail_base_url: "http://127.0.0.1:1/".into(),
+        gmail: Some(gmail_link::gmail(OWNER)),
         extractor: stub(),
         session_secret: SECRET.into(),
-        nc_base_url: "https://nc.example".into(),
-        nc_client_id: "c".into(),
-        nc_client_secret: "s".into(),
-        nc_redirect_uri: "https://travel.example/auth/callback".into(),
-        dev_login_user: None,
+        ..app_config::config()
     };
     routes::router(AppState::new(pool, cfg, reqwest::Client::new()))
 }

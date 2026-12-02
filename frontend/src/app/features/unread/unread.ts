@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { Unread as UnreadMessage } from '../../models';
+import { LoadState } from '../../shared/load-state';
 
 const RECEIVED = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -20,7 +18,7 @@ const RECEIVED = new Intl.DateTimeFormat('en-GB', {
 @Component({
   selector: 'app-unread',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [LoadState],
   templateUrl: './unread.html',
   styleUrl: './unread.scss',
 })

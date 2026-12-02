@@ -1,0 +1,8 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (failed()) {
+  <p class="hint error">{{ failedText() }}</p>
+  <button mat-stroked-button (click)="retry.emit()">Retry</button>
+} @else if (empty()) {
+  <p class="hint">{{ emptyText() }}</p>
+}

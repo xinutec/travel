@@ -129,12 +129,16 @@ pub async fn itinerary(
     .await?;
     let mut legs = Vec::new();
     for (id, json) in &rows {
-        legs.extend(
-            itinerary::legs(json, *id)
-                .map_err(|e| anyhow::anyhow!("stored extraction of message {id}: {e}"))?,
-        );
+        legs.extend(stored_legs(json, *id)?);
     }
     Ok(Json(itinerary::merge(legs)))
+}
+
+/// What a stored extraction yields. It was checked to be a JSON array when
+/// written, so one that no longer reads is a fault to report, not an empty trip.
+fn stored_legs(json: &str, id: u64) -> Result<Vec<Leg>, AppError> {
+    itinerary::legs(json, id)
+        .map_err(|e| AppError::Other(anyhow::anyhow!("stored extraction of message {id}: {e}")))
 }
 
 /// A stored message nothing was found in, or whose reading failed.
@@ -177,12 +181,10 @@ pub async fn unread(
     .await?;
     let mut out = Vec::new();
     for (id, gmail_id, received, sender, subject, extracted, error) in rows {
-        if let Some(json) = &extracted {
-            let found = itinerary::legs(json, id)
-                .map_err(|e| anyhow::anyhow!("stored extraction of message {id}: {e}"))?;
-            if !found.is_empty() {
-                continue;
-            }
+        if let Some(json) = &extracted
+            && !stored_legs(json, id)?.is_empty()
+        {
+            continue;
         }
         out.push(Unread {
             id,

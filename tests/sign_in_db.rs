@@ -2,6 +2,7 @@
 //! grants any code: the cookies it leaves behind. The session is a row, so this
 //! needs TRAVEL_TEST_DATABASE_URL (tests/common).
 
+mod app_config;
 mod common;
 
 use axum::Json;
@@ -69,18 +70,8 @@ async fn signing_in_and_out_removes_each_cookie_where_it_was_set() {
     let (pool, _guard) = common::setup("sign-in-test").await;
     let cfg = Config {
         database_url: String::new(),
-        bind_addr: "0.0.0.0:0".into(),
-        static_dir: None,
-        gmail: None,
-        google_token_url: "http://127.0.0.1:1/".into(),
-        gmail_base_url: "http://127.0.0.1:1/".into(),
-        extractor: "/nonexistent".into(),
-        session_secret: "test-session-secret".into(),
         nc_base_url: nextcloud().await,
-        nc_client_id: "test-client".into(),
-        nc_client_secret: "test-secret".into(),
-        nc_redirect_uri: "https://travel.example/auth/callback".into(),
-        dev_login_user: None,
+        ..app_config::config()
     };
     let app = routes::router(AppState::new(pool, cfg, reqwest::Client::new()));
 

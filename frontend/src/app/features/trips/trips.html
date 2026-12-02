@@ -10,17 +10,14 @@
     </mat-card>
   }
 
-  @if (legs.isLoading() && !legs.value().length) {
-    <mat-progress-bar mode="indeterminate" />
-  }
-  @if (legs.error()) {
-    <p class="hint error">Could not load your trips.</p>
-    <button mat-stroked-button (click)="legs.reload()">Retry</button>
-  }
-
-  @if (!legs.isLoading() && !legs.error() && !upcoming().length) {
-    <p class="hint">Nothing booked ahead.</p>
-  }
+  <app-load-state
+    [loading]="legs.isLoading() && !legs.value().length"
+    [failed]="!!legs.error()"
+    failedText="Could not load your trips."
+    [empty]="!upcoming().length"
+    emptyText="Nothing booked ahead."
+    (retry)="legs.reload()"
+  />
 
   <ng-template #day let-day>
     <h3 class="day">{{ day.label }}</h3>

@@ -1,7 +1,9 @@
 //! A whole sync run against a stand-in Gmail: search, fetch, store, extract,
 //! and the mark that says how far it got. Needs the gate's MariaDB.
 
+mod app_config;
 mod common;
+mod gmail_link;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -99,18 +101,8 @@ async fn stand_in(first_token_expires: bool) -> (String, Arc<Google>) {
 }
 
 fn state(pool: sqlx::MySqlPool, base: &str) -> (AppState, GmailConfig) {
-    let gmail = GmailConfig {
-        owner: OWNER.into(),
-        client_id: "id".into(),
-        client_secret: "secret".into(),
-        refresh_token: "token".into(),
-        query: "from:rail.example".into(),
-        backfill_days: 30,
-    };
+    let gmail = gmail_link::gmail(OWNER);
     let cfg = Config {
-        database_url: "unused".into(),
-        bind_addr: "0.0.0.0:0".into(),
-        static_dir: None,
         gmail: Some(gmail.clone()),
         google_token_url: format!("{base}token"),
         gmail_base_url: base.to_string(),
@@ -118,12 +110,7 @@ fn state(pool: sqlx::MySqlPool, base: &str) -> (AppState, GmailConfig) {
             "{}/tests/fixtures/stub-extractor.sh",
             env!("CARGO_MANIFEST_DIR")
         ),
-        session_secret: "test-session-secret-at-least-32-chars!".into(),
-        nc_base_url: "https://nc.example".into(),
-        nc_client_id: "c".into(),
-        nc_client_secret: "s".into(),
-        nc_redirect_uri: "https://travel.example/auth/callback".into(),
-        dev_login_user: None,
+        ..app_config::config()
     };
     (AppState::new(pool, cfg, reqwest::Client::new()), gmail)
 }

@@ -6,13 +6,12 @@
       <mat-card-title>Gmail</mat-card-title>
     </mat-card-header>
     <mat-card-content>
-      @if (status.isLoading() && !status.hasValue()) {
-        <mat-progress-bar mode="indeterminate" />
-      }
-      @if (status.error()) {
-        <p class="hint error">Could not load the Gmail link.</p>
-        <button mat-stroked-button (click)="status.reload()">Retry</button>
-      }
+      <app-load-state
+        [loading]="status.isLoading() && !status.hasValue()"
+        [failed]="!!status.error()"
+        failedText="Could not load the Gmail link."
+        (retry)="status.reload()"
+      />
 
       @if (status.hasValue()) {
         @let s = status.value();

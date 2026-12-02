@@ -9,6 +9,8 @@
 //! invisible. An Android `WebView` ran several builds behind for hours with a
 //! missing button as the only symptom.
 
+mod app_config;
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use tower::ServiceExt;
@@ -56,19 +58,8 @@ fn app(static_dir: &StaticDir) -> axum::Router {
         .connect_lazy("mysql://unused:unused@127.0.0.1:1/unused")
         .expect("lazy pool");
     let cfg = Config {
-        database_url: "unused".into(),
-        bind_addr: "0.0.0.0:0".into(),
         static_dir: Some(static_dir.0.to_string_lossy().into_owned()),
-        gmail: None,
-        google_token_url: "http://127.0.0.1:1/".into(),
-        gmail_base_url: "http://127.0.0.1:1/".into(),
-        extractor: "/nonexistent".into(),
-        session_secret: "test-session-secret".into(),
-        nc_base_url: "https://nc.example".into(),
-        nc_client_id: "test-client".into(),
-        nc_client_secret: "test-secret".into(),
-        nc_redirect_uri: "https://travel.example/auth/callback".into(),
-        dev_login_user: None,
+        ..app_config::config()
     };
     routes::router(AppState::new(pool, cfg, reqwest::Client::new()))
 }

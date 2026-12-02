@@ -5,9 +5,9 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { GmailStatus, Kind, Leg } from '../../models';
+import { LoadState } from '../../shared/load-state';
 import { clockOf, dayKey, dayOf, isPast } from '../../when';
 
 /** Legs that start on one day. */
@@ -42,7 +42,7 @@ const ICON: Record<Kind, string> = {
 @Component({
   selector: 'app-trips',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule],
+  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, LoadState],
   templateUrl: './trips.html',
   styleUrl: './trips.scss',
 })

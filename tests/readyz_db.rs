@@ -5,6 +5,7 @@
 //! which is the same defect as always answering 200 pointed the other way. This
 //! asserts the probe distinguishes the two states rather than picking one.
 
+mod app_config;
 mod common;
 
 use axum::body::Body;
@@ -17,18 +18,7 @@ use travel::state::AppState;
 fn cfg(url: &str) -> Config {
     Config {
         database_url: url.into(),
-        bind_addr: "0.0.0.0:0".into(),
-        static_dir: None,
-        gmail: None,
-        google_token_url: "http://127.0.0.1:1/".into(),
-        gmail_base_url: "http://127.0.0.1:1/".into(),
-        extractor: "/nonexistent".into(),
-        session_secret: "test-session-secret".into(),
-        nc_base_url: "https://nc.example".into(),
-        nc_client_id: "test-client".into(),
-        nc_client_secret: "test-secret".into(),
-        nc_redirect_uri: "https://travel.example/auth/callback".into(),
-        dev_login_user: None,
+        ..app_config::config()
     }
 }
 
