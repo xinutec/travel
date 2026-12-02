@@ -40,11 +40,25 @@ const leg = (p: Partial<Leg>): Leg => ({
 // Far ahead, so they are "upcoming" whatever day the suite runs.
 const LEGS: Leg[] = [
   leg({
+    provider: 'Eurostar',
+    reference: 'TESTEU',
+    from: { name: 'London St Pancras Int’l', country: 'GB' },
+    to: { name: 'Paris Gare du Nord', country: 'FR' },
+    starts: w({ local: '2099-03-07T11:31', zone: 'Europe/London', utc: '2099-03-07T11:31:00Z' }),
+    ends: w({ local: '2099-03-07T14:51', zone: 'Europe/Paris', utc: '2099-03-07T13:51:00Z' }),
+    seat: 'Coach 1, seat 58',
+    ticket: 'Eurostar Plus',
+  }),
+  leg({
     name: 'TGV INOUI 9999',
     from: { name: 'Paris Gare de l’Est', country: 'FR' },
     to: { name: LONG_STATION, country: 'FR' },
-    starts: w({ local: '2099-03-07T15:55', zone: 'America/Argentina/ComodRivadavia' }),
-    ends: w({ local: '2099-03-07T18:34', zone: 'Europe/Berlin' }),
+    starts: w({
+      local: '2099-03-07T15:55',
+      zone: 'America/Argentina/ComodRivadavia',
+      utc: '2099-03-07T14:55:00Z',
+    }),
+    ends: w({ local: '2099-03-07T18:34', zone: 'Europe/Berlin', utc: '2099-03-07T17:34:00Z' }),
     seat: 'Coach 12, seat 248',
     ticket: 'Flex Première Échange et Remboursement Sans Frais Jusqu’au Départ',
     provider: 'SNCF Voyageurs',
@@ -198,6 +212,20 @@ test('trips — a failed load says so, not "nothing booked", and Retry recovers'
   await expect(page.getByText('Nothing booked ahead.')).toHaveCount(0);
   fail = false;
   await page.getByRole('button', { name: 'Retry' }).click();
-  await page.getByText('TGV INOUI 9999').waitFor();
+  await page.locator('.leg .name', { hasText: 'TGV INOUI 9999' }).waitFor();
   await expect(page.getByText('Could not load your trips.')).toHaveCount(0);
+});
+
+test('trips — the next train says where to be by when, and a day shows its change', async ({
+  page,
+}, testInfo) => {
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('Be at').waitFor();
+  await expect(page.locator('app-next-up')).toContainText('London St Pancras Int’l');
+  await expect(page.locator('app-day-strip').first()).toContainText('1 h 04 to change');
+  await expect(page.locator('app-day-strip').first()).toContainText(
+    'Paris Gare du Nord → Paris Gare de l’Est',
+  );
+  await expectCleanLayout(page, testInfo);
 });

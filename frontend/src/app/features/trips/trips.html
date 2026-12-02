@@ -10,8 +10,10 @@
     </mat-card>
   }
 
+  <app-next-up [legs]="loaded()" [now]="now()" />
+
   <app-load-state
-    [loading]="legs.isLoading() && !legs.value().length"
+    [loading]="legs.isLoading() && !loaded().length"
     [failed]="!!legs.error()"
     failedText="Could not load your trips."
     [empty]="!upcoming().length"
@@ -21,6 +23,7 @@
 
   <ng-template #day let-day>
     <h3 class="day">{{ day.label }}</h3>
+    <app-day-strip class="day-strip" [legs]="day.legs" />
     @for (leg of day.legs; track $index) {
       <mat-card appearance="outlined" class="leg" [class.cancelled]="leg.cancelled">
         <mat-card-content>

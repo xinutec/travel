@@ -1,0 +1,21 @@
+@if (up(); as n) {
+  <mat-card appearance="outlined" class="next">
+    <mat-card-content>
+      <div class="kicker">Next · {{ when() }}</div>
+      <div class="headline">
+        @if (n.early) {
+          Be at <b>{{ n.station }}</b> by <b class="tnum">{{ clock(n.beThere) }}</b>
+        } @else {
+          <b>{{ n.leg.name ?? n.leg.provider }}</b> leaves <b>{{ n.station }}</b> at
+          <b class="tnum">{{ clock(n.beThere) }}</b>
+        }
+      </div>
+      <div class="sub tnum">
+        @if (n.early) {
+          {{ n.leg.provider }} {{ departs() }} ·
+        }
+        {{ countdown() }}
+      </div>
+    </mat-card-content>
+  </mat-card>
+}

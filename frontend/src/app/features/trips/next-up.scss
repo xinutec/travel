@@ -1,0 +1,22 @@
+.next {
+  margin-bottom: 1rem;
+  border-color: var(--mat-sys-primary);
+}
+
+.kicker {
+  font: var(--mat-sys-label-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.headline {
+  font: var(--mat-sys-title-medium);
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

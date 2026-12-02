@@ -1,0 +1,29 @@
+@if (strip(); as s) {
+  <div class="strip" role="img" [attr.aria-label]="'The day’s trains on a clock'">
+    @for (c of s.changes; track $index) {
+      <div class="gap" [style.left.%]="at(c.from)" [style.width.%]="at(c.to) - at(c.from)"></div>
+    }
+    @for (g of s.segments; track $index; let i = $index) {
+      <div
+        [class]="colour(i)"
+        [style.left.%]="at(g.from)"
+        [style.width.%]="at(g.to) - at(g.from)"
+      >
+        {{ g.label }}
+      </div>
+    }
+  </div>
+  <div class="ticks">
+    @for (h of ticks(); track h) {
+      <span class="tnum" [style.left.%]="at(h)">{{ hour(h) }}</span>
+    }
+  </div>
+  @for (c of s.changes; track $index) {
+    <p class="change tnum">
+      <b>{{ duration(c.minutes) }}</b> to change
+      @if (c.walk) {
+        · {{ c.walk }}
+      }
+    </p>
+  }
+}
