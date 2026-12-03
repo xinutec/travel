@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { GmailStatus, Leg, Pdf, Unread, When } from '../src/app/models';
+import type { AlertsStatus, GmailStatus, Leg, Pdf, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -156,8 +156,15 @@ const UNREAD: Unread[] = [
   },
 ];
 
-async function mockApi(page: Page, status: GmailStatus = STATUS): Promise<void> {
+const ALERTS = { sends: true, subscribe: 'https://alerts.example/travel' } satisfies AlertsStatus;
+
+async function mockApi(
+  page: Page,
+  status: GmailStatus = STATUS,
+  alerts: AlertsStatus = ALERTS,
+): Promise<void> {
   await page.route('**/api/gmail', (r) => r.fulfill({ json: status }));
+  await page.route('**/api/alerts', (r) => r.fulfill({ json: alerts }));
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: LEGS }));
   await page.route('**/api/unread', (r) => r.fulfill({ json: UNREAD }));
 }
@@ -234,6 +241,22 @@ test('settings — not linked says so @ phone width', async ({ page }, testInfo)
   await mockApi(page, { ...STATUS, linked: false, last_sync_at: null, messages: 0 });
   await page.goto('/settings');
   await page.getByText('reads no Gmail for you').waitFor();
+  await expectCleanLayout(page, testInfo);
+});
+
+test('settings — alerts point at the topic to subscribe to @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page);
+  await page.goto('/settings');
+  const open = page.getByRole('link', { name: 'Open in ntfy' });
+  await expect(open).toHaveAttribute('href', ALERTS.subscribe);
+  await page.screenshot({ path: testInfo.outputPath('alerts.png'), fullPage: true });
+  await expectCleanLayout(page, testInfo);
+});
+
+test('settings — no alerts says so @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page, STATUS, { sends: false, subscribe: null });
+  await page.goto('/settings');
+  await page.getByText('sends you no alerts').waitFor();
   await expectCleanLayout(page, testInfo);
 });
 

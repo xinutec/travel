@@ -49,5 +49,34 @@
     </mat-card-content>
   </mat-card>
 
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Alerts</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <app-load-state
+        [loading]="alerts.isLoading() && !alerts.hasValue()"
+        [failed]="!!alerts.error()"
+        failedText="Could not load where alerts go."
+        (retry)="alerts.reload()"
+      />
+
+      @if (alerts.hasValue()) {
+        @let a = alerts.value();
+        @if (!a.sends) {
+          <p class="hint">This server sends you no alerts.</p>
+        } @else {
+          <p>You get an alert when a train you are taking runs late, is cancelled or changes platform.</p>
+          @if (a.subscribe; as url) {
+            <p class="hint">
+              Alerts come through ntfy: subscribe in its app, or open the link in a browser and allow notifications.
+            </p>
+            <a mat-stroked-button [href]="url" target="_blank" rel="noopener">Open in ntfy</a>
+          }
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+
   <p class="hint build tnum">Build {{ build.sha }}</p>
 </section>

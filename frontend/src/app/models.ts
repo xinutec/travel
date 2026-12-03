@@ -5,6 +5,7 @@
 // fails if the committed output is stale.
 export type { Call } from './generated/Call';
 export type { Geo } from './generated/Geo';
+export type { AlertsStatus } from './generated/AlertsStatus';
 export type { GmailStatus } from './generated/GmailStatus';
 export type { Kind } from './generated/Kind';
 export type { Leg } from './generated/Leg';

@@ -53,6 +53,33 @@ pub struct GmailStatus {
     pub syncing: Option<SyncState>,
 }
 
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct AlertsStatus {
+    /// This server tells this user when a train changes.
+    pub sends: bool,
+    /// The ntfy page to subscribe on, when the server knows it.
+    pub subscribe: Option<String>,
+}
+
+/// GET /api/alerts: alerts go to the Gmail owner only.
+pub async fn alerts_status(
+    State(app): State<AppState>,
+    AuthUser(user): AuthUser,
+) -> Json<AlertsStatus> {
+    let ntfy = app
+        .cfg
+        .ntfy
+        .as_ref()
+        .filter(|_| owner(&app, &user.user_id).is_some());
+    Json(AlertsStatus {
+        sends: ntfy.is_some(),
+        subscribe: ntfy
+            .and_then(|n| n.public_url.as_ref())
+            .map(|u| format!("{u}/{}", crate::alerts::TOPIC)),
+    })
+}
+
 /// The owner, or `None` for anyone else.
 fn owner<'a>(app: &'a AppState, user_id: &str) -> Option<&'a crate::config::GmailConfig> {
     app.cfg.gmail.as_ref().filter(|g| g.owner == user_id)

@@ -17,3 +17,7 @@
 .build {
   margin-top: 1rem;
 }
+
+mat-card + mat-card {
+  margin-top: 1rem;
+}

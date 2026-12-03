@@ -156,6 +156,9 @@ impl Config {
 pub struct NtfyConfig {
     pub url: String,
     pub token: String,
+    /// `NTFY_PUBLIC_URL`: where the owner subscribes, for Settings to point
+    /// at. Optional: `url` may be an in-cluster name no browser can reach.
+    pub public_url: Option<String>,
 }
 
 /// Both of `NTFY_URL` and `NTFY_TOKEN`, or no alerts.
@@ -164,6 +167,7 @@ pub fn ntfy_from(get: impl Fn(&str) -> Option<String>) -> Option<NtfyConfig> {
     Some(NtfyConfig {
         url: value("NTFY_URL")?,
         token: value("NTFY_TOKEN")?,
+        public_url: value("NTFY_PUBLIC_URL").map(|u| u.trim_end_matches('/').to_string()),
     })
 }
 

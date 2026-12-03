@@ -209,3 +209,43 @@ async fn a_eurostar_confirmation_kitinerary_cannot_read_is_read_and_shown() {
             .all(|m| m["gmail_id"] != "m5")
     );
 }
+
+/// Alerts go to the owner, and Settings points them at the topic to
+/// subscribe to; anyone else is told nothing is sent to them.
+#[tokio::test]
+async fn the_owner_is_pointed_at_the_alerts_topic_and_nobody_else_is() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    let ntfy = |public_url: Option<&str>| {
+        routes::router(AppState::new(
+            pool.clone(),
+            Config {
+                gmail: Some(gmail_link::gmail(OWNER)),
+                session_secret: SECRET.into(),
+                ntfy: Some(travel::config::NtfyConfig {
+                    url: "http://ntfy.invalid".into(),
+                    token: "tk_test".into(),
+                    public_url: public_url.map(String::from),
+                }),
+                ..app_config::config()
+            },
+            reqwest::Client::new(),
+        ))
+    };
+
+    let named = ntfy(Some("https://alerts.example"));
+    let owner = get(&named, &pool, OWNER, "/api/alerts").await;
+    assert_eq!(owner["sends"], true);
+    assert_eq!(owner["subscribe"], "https://alerts.example/travel");
+    let other = get(&named, &pool, OTHER, "/api/alerts").await;
+    assert_eq!(other["sends"], false);
+    assert!(other["subscribe"].is_null());
+
+    // Sent, but the server does not know where people subscribe.
+    let unnamed = get(&ntfy(None), &pool, OWNER, "/api/alerts").await;
+    assert_eq!(unnamed["sends"], true);
+    assert!(unnamed["subscribe"].is_null());
+
+    // No ntfy at all: nothing is sent.
+    let none = get(&app(pool.clone()), &pool, OWNER, "/api/alerts").await;
+    assert_eq!(none["sends"], false);
+}

@@ -102,6 +102,7 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
         ntfy: Some(travel::config::NtfyConfig {
             url: base,
             token: "tk_test".into(),
+            public_url: None,
         }),
         ..app_config::config()
     };

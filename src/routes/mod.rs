@@ -93,6 +93,7 @@ pub fn router(state: AppState) -> Router {
         .route("/me", get(api::me))
         .route("/gmail", get(api::gmail_status))
         .route("/gmail/sync", post(api::sync_now))
+        .route("/alerts", get(api::alerts_status))
         .route("/itinerary", get(api::itinerary))
         .route("/unread", get(api::unread))
         .route("/messages/{id}/pdfs", get(pdfs::list))

@@ -15,7 +15,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { BUILD_INFO } from '../../build-info';
 import { LoadState } from '../../shared/load-state';
-import { GmailStatus } from '../../models';
+import { AlertsStatus, GmailStatus } from '../../models';
 import { TravelApi } from '../../travel-api';
 
 /** How often the status is asked for while a read runs. */
@@ -41,7 +41,7 @@ function said(e: unknown, fallback: string): string {
   return fallback;
 }
 
-/** The Gmail link and its reading. */
+/** The Gmail link and its reading, and where alerts go. */
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +54,7 @@ export class Settings {
 
   readonly build = BUILD_INFO;
   readonly status = httpResource<GmailStatus>(() => '/api/gmail');
+  readonly alerts = httpResource<AlertsStatus>(() => '/api/alerts');
   readonly busy = signal(false);
   readonly problem = signal<string | null>(null);
 
