@@ -86,7 +86,10 @@ and flights.
 **Email.** Operators' delay mails are read like other mail into a status
 (`x-travel-status`, folded onto the leg with the same booking and day by the
 itinerary merge). Of an email and a look-up, the newer word wins
-(`status::newer`). Eurostar's are read now; the others are open work.
+(`status::newer`). Eurostar's and Trainline's are read now. Trainline's
+names no booking, only a destination and a new wall time: it attaches to the
+one train that fits it that day (same destination, booked to leave before the
+new time), placed in that train's zone, or to none.
 
 **Frontend.** One time per leg for everything that counts down (`leavesAt`,
 `arrivesAt` in `when.ts`): the Next card, the day strip and its changes, and

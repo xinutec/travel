@@ -63,7 +63,7 @@ pub const EXTRACTOR: &str = "/usr/lib/x86_64-linux-gnu/libexec/kf6/kitinerary-ex
 
 /// The senders whose mail carries bookings, plus any Wallet pass. A new
 /// provider is one more domain here.
-pub const DEFAULT_GMAIL_QUERY: &str = "from:(eurostar.com OR thetrainline.com \
+pub const DEFAULT_GMAIL_QUERY: &str = "from:(eurostar.com OR thetrainline.com OR comms.trainline.com \
     OR sncf-voyageurs.com OR connect.sncf OR sncf-connect.com OR bahn.de OR oebb.at \
     OR sbb.ch OR ns.nl OR nsinternational.com OR trainpal.com OR greateranglia.co.uk \
     OR ryanair.com OR easyjet.com OR swiss.com OR britishairways.com OR ba.com \

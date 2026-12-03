@@ -14,7 +14,7 @@ use sqlx::MySqlPool;
 use super::{GmailError, access_token, message, search, sender_and_subject};
 use crate::config::GmailConfig;
 use crate::state::AppState;
-use crate::{eurostar, extract};
+use crate::{eurostar, extract, trainline};
 
 /// Between messages, so a first run's hundreds of fetches stay polite. Gmail
 /// also meters a per-user quota a minute; hitting it waits (`super::get`).
@@ -91,6 +91,10 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
         Ok(json) if json == "[]" && eurostar::applies(&sender, &subject) => {
             (Some(read_eurostar(&subject, &raw).unwrap_or(json)), None)
         }
+        Ok(json) if json == "[]" && trainline::applies(&sender, &subject) => (
+            Some(read_trainline(&raw, received.and_utc()).unwrap_or(json)),
+            None,
+        ),
         Ok(json) => (Some(json), None),
         Err(e) => (None, Some(format!("{e:#}"))),
     };
@@ -116,13 +120,21 @@ fn read_eurostar(subject: &str, raw: &[u8]) -> Option<String> {
     serde_json::to_string(&found).ok()
 }
 
+/// A delay email from Trainline, read by [`trainline::read_delay`].
+fn read_trainline(raw: &[u8], received: chrono::DateTime<Utc>) -> Option<String> {
+    let msg = mail_parser::MessageParser::default().parse(raw)?;
+    let found = trainline::read_delay(&msg.body_html(0)?, received)?;
+    serde_json::to_string(&[found]).ok()
+}
+
 /// What reads the mail, as stored beside each result: kitinerary and this
 /// app's own readers. A change to either reads every message again.
 pub async fn readers(binary: &str) -> Result<String> {
     Ok(format!(
-        "{} + {}",
+        "{} + {} + {}",
         extract::version(binary).await?,
-        eurostar::VERSION
+        eurostar::VERSION,
+        trainline::VERSION
     ))
 }
 

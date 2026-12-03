@@ -121,6 +121,9 @@ pub struct Reported {
     pub source: String,
     pub departs: Option<DateTime<Utc>>,
     pub arrives: Option<DateTime<Utc>>,
+    /// A new departure as a bare wall time, from a note that names no booking
+    /// (Trainline's): placed in the zone of the train it attaches to.
+    pub departs_wall: Option<chrono::NaiveTime>,
     /// When the email arrived.
     pub at: Option<DateTime<Utc>>,
 }
@@ -131,6 +134,8 @@ fn reported(v: Option<&Value>) -> Option<Reported> {
         source: text(v, "source")?,
         departs: when(v.get("departs")).instant(),
         arrives: when(v.get("arrives")).instant(),
+        departs_wall: text(v, "departs_wall")
+            .and_then(|t| chrono::NaiveTime::parse_from_str(&t, "%H:%M").ok()),
         at: None,
     })
 }
@@ -562,12 +567,64 @@ pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
             None => out.push(leg),
         }
     }
+    let notes: Vec<Leg> = out
+        .iter()
+        .filter(|l| l.advice && l.reference.is_none())
+        .cloned()
+        .collect();
+    for note in &notes {
+        attach_note(&mut out, note);
+    }
     out.retain(|l| !l.advice);
     for l in &mut out {
         l.status = l.reported.as_ref().and_then(|r| reported_status(l, r));
     }
     out.sort_by_key(sort_key);
     out
+}
+
+/// A delay note that names no booking (Trainline's: a destination, a day, a
+/// new wall time) goes to the one train that fits: the same day, the same
+/// destination by name, booked to leave before the new time and less than
+/// 12 hours before it. None fitting, or two, and it goes nowhere.
+fn attach_note(out: &mut [Leg], note: &Leg) {
+    let (Some(r), Some(d), Some(to)) = (&note.reported, day(&note.starts), &note.to) else {
+        return;
+    };
+    let Some(wall) = r.departs_wall else { return };
+    let Ok(date) = NaiveDate::parse_from_str(&d, "%Y-%m-%d") else {
+        return;
+    };
+    let named = |p: &Place| {
+        let (a, b) = (compact(&p.name), compact(&to.name));
+        a.contains(&b) || b.contains(&a)
+    };
+    let fits: Vec<(usize, DateTime<Utc>)> = out
+        .iter()
+        .enumerate()
+        .filter_map(|(i, l)| {
+            if l.advice || l.kind != Kind::Train || day(&l.starts)? != d || !named(l.to.as_ref()?) {
+                return None;
+            }
+            let booked = l.starts.instant()?;
+            let zone: chrono_tz::Tz = l.starts.zone.as_deref()?.parse().ok()?;
+            let new = date
+                .and_time(wall)
+                .and_local_timezone(zone)
+                .single()?
+                .with_timezone(&Utc);
+            (new >= booked && new - booked < chrono::Duration::hours(12)).then_some((i, new))
+        })
+        .collect();
+    let [(i, new)] = fits[..] else { return };
+    let word = Reported {
+        departs: Some(new),
+        departs_wall: None,
+        ..r.clone()
+    };
+    if out[i].reported.as_ref().is_none_or(|x| word.at > x.at) {
+        out[i].reported = Some(word);
+    }
 }
 
 /// An email's word as a status: its times against the booked ones. Without a
