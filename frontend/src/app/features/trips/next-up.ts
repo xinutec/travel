@@ -3,7 +3,7 @@ import { MatCardModule } from '@angular/material/card';
 
 import { Leg } from '../../models';
 import { Here } from '../../here';
-import { next, until } from '../../timeline';
+import { next, riding, until } from '../../timeline';
 import { leavesAt } from '../../when';
 
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -12,7 +12,10 @@ const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
 /** How long before the next deadline the phone's location is watched. */
 const WATCH_BEFORE_MS = 6 * 3_600_000;
 
-/** The one thing to know now: where to be, by when, and how long until then. */
+/**
+ * The one thing to know now: on a train, where and when it arrives; otherwise
+ * where to be next, by when, and how long until then.
+ */
 @Component({
   selector: 'app-next-up',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +30,8 @@ export class NextUp {
 
   private readonly here = inject(Here);
 
+  /** The train you are on: while it runs, the card is about it. */
+  readonly ride = computed(() => riding(this.legs(), this.now()));
   readonly up = computed(() => next(this.legs(), this.now(), this.here.fix()));
 
   constructor() {
@@ -50,6 +55,7 @@ export class NextUp {
     return sameDay(day, today) ? 'today' : sameDay(day, tomorrow) ? 'tomorrow' : DAY.format(day);
   });
   readonly clock = (d: Date) => CLOCK.format(d);
+  readonly until = (d: Date) => until(d, this.now());
   readonly countdown = computed(() => {
     const n = this.up();
     return n ? until(n.at, this.now()) : '';

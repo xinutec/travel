@@ -1,4 +1,20 @@
-@if (up(); as n) {
+@if (ride(); as r) {
+  <mat-card appearance="outlined" class="next">
+    <mat-card-content>
+      <div class="kicker">On board</div>
+      <div class="headline">
+        <b>{{ r.leg.name ?? r.leg.provider }}</b> arrives at <b>{{ r.station }}</b> at
+        <b class="tnum">{{ clock(r.arrives) }}</b>
+      </div>
+      <div class="sub tnum">
+        @if (r.track) {
+          platform {{ r.track }} ·
+        }
+        {{ until(r.arrives) }}
+      </div>
+    </mat-card-content>
+  </mat-card>
+} @else if (up(); as n) {
   <mat-card appearance="outlined" class="next">
     <mat-card-content>
       <div class="kicker">

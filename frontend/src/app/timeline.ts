@@ -258,6 +258,37 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
   return { leg, stage: 'departs', at: departs, station, here, ...advice };
 }
 
+/** The leg under way: left, not yet arrived. */
+export interface Ride {
+  leg: Leg;
+  /** When it arrives, as expected. */
+  arrives: Date;
+  station: string | null;
+  /** The platform it arrives at, when known. */
+  track: string | null;
+}
+
+/**
+ * The leg you are on now, by its expected times: the card is about this ride
+ * until it arrives, and only then about what is next.
+ */
+export function riding(legs: Leg[], now: Date): Ride | null {
+  const t = now.getTime();
+  for (const leg of legs) {
+    const [leaves, arrives] = [leavesAt(leg), arrivesAt(leg)];
+    if (!leaves || !arrives || isCancelled(leg)) continue;
+    if (Date.parse(leaves) <= t && t < Date.parse(arrives)) {
+      return {
+        leg,
+        arrives: new Date(Date.parse(arrives)),
+        station: leg.to?.name ?? null,
+        track: leg.status?.arrival?.track ?? null,
+      };
+    }
+  }
+  return null;
+}
+
 /** "in 14 h 25", "in 25 min", "now"; past two days, "in 5 days". */
 export function until(when: Date, now: Date): string {
   const minutes = Math.round((when.getTime() - now.getTime()) / 60_000);

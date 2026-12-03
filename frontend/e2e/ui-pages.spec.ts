@@ -349,3 +349,17 @@ test('trips — a late train shows its expected times and platform @ phone width
   await card.screenshot({ path: testInfo.outputPath('late.png') });
   await expectCleanLayout(page, testInfo);
 });
+
+// On a train, the card is about that ride, not the next one.
+test('trips — on board, the card says where and when the train arrives', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-07T16:30:00Z') });
+  await mockApi(page);
+  await page.goto('/');
+  const card = page.locator('app-next-up');
+  await expect(card).toContainText('On board');
+  await expect(card).toContainText('TGV INOUI 9999 arrives at');
+  await expect(card).toContainText('platform 10');
+  await expect(card).not.toContainText('Next');
+  await card.screenshot({ path: testInfo.outputPath('onboard.png') });
+  await expectCleanLayout(page, testInfo);
+});

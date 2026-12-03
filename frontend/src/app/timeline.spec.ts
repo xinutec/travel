@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Leg, When } from './models';
-import { at, duration, elapsed, metres, next, strip, until } from './timeline';
+import { at, duration, elapsed, metres, next, riding, strip, until } from './timeline';
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
@@ -253,5 +253,39 @@ describe('a train running late', () => {
   it('is no next train once cancelled by the operator', () => {
     const gone = { ...late, status: { ...late.status!, cancelled: true } };
     expect(next([gone], new Date('2030-03-07T14:00:00Z'))).toBeNull();
+  });
+});
+
+describe('on board', () => {
+  it('is the leg under way, until it arrives', () => {
+    const r = riding([eurostar, tgv], new Date('2030-03-07T15:30:00Z'))!;
+    expect(r.leg).toBe(tgv);
+    expect(r.arrives.toISOString()).toBe('2030-03-07T17:34:00.000Z');
+    expect(r.station).toBe('Karlsruhe Hbf');
+    expect(riding([eurostar, tgv], new Date('2030-03-07T14:00:00Z'))).toBeNull();
+    expect(riding([eurostar, tgv], new Date('2030-03-07T17:34:00Z'))).toBeNull();
+  });
+
+  it('runs by the expected times, platform included', () => {
+    const late = {
+      ...tgv,
+      status: {
+        source: 'Transitous',
+        checked_at: '2030-03-07T17:00:00Z',
+        departure: null,
+        arrival: {
+          scheduled: '2030-03-07T17:34:00Z',
+          expected: '2030-03-07T18:09:00Z',
+          track: '10',
+          scheduled_track: null,
+          cancelled: false,
+        },
+        cancelled: false,
+        real_time: true,
+      },
+    };
+    const r = riding([late], new Date('2030-03-07T17:50:00Z'))!;
+    expect(r.arrives.toISOString()).toBe('2030-03-07T18:09:00.000Z');
+    expect(r.track).toBe('10');
   });
 });
