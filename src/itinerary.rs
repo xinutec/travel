@@ -70,7 +70,7 @@ pub struct Leg {
     pub reference: Option<String>,
     /// Who runs it: "DB AG", an airline, the hotel.
     pub provider: Option<String>,
-    /// Train or flight number ("ICE 9590", "LH 123"), or the stay's or event's name.
+    /// Train or flight number ("ICE 123", "LH 123"), or the stay's or event's name.
     pub name: Option<String>,
     pub from: Option<Place>,
     pub to: Option<Place>,

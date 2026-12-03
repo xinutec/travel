@@ -16,7 +16,7 @@ reference: string | null,
  */
 provider: string | null, 
 /**
- * Train or flight number ("ICE 9590", "LH 123"), or the stay's or event's name.
+ * Train or flight number ("ICE 123", "LH 123"), or the stay's or event's name.
  */
 name: string | null, from: Place | null, to: Place | null, starts: When, ends: When, 
 /**

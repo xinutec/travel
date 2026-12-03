@@ -64,7 +64,7 @@ pub fn read_message(subject: &str, html: &str) -> Option<Vec<Value>> {
 
 /// "Essential info for your trip to Brussels-Midi on 7 March 2030 –
 /// ref TESTZZ", whose body says "Please arrive at London St Pancras Int'l …"
-/// and then "Arrive at Eurostar departures at: | 10:16". That time is the
+/// and then "Arrive at Eurostar departures at: | 06:46". That time is the
 /// operator's own advice for this trip, at that station.
 pub fn read_essential(subject: &str, html: &str) -> Option<Value> {
     let rest = subject
