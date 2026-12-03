@@ -160,6 +160,34 @@ async fn a_run_waits_out_the_quota_stores_and_reads_everything_then_moves_its_ma
         searches[1],
         format!("(from:rail.example) after:{}", 1_890_000_600 - 86_400)
     );
+
+    // A sender added: the next run reads the whole window again, and stores
+    // only what it had not.
+    let wider = GmailConfig {
+        query: "from:(rail.example OR more.example)".into(),
+        ..gmail.clone()
+    };
+    let third = run(&app, &wider, |_, _| {}).await.expect("third run");
+    assert_eq!(third.stored, 0);
+    let searches = google.searches.lock().unwrap().clone();
+    let window = searches[2]
+        .rsplit_once("after:")
+        .unwrap()
+        .1
+        .parse::<i64>()
+        .unwrap();
+    assert!(
+        window < 1_890_000_600 - 86_400 * 300,
+        "back over the backfill window, not from the mark: {}",
+        searches[2]
+    );
+    // And the run after that, with the same search, from the mark again.
+    run(&app, &wider, |_, _| {}).await.expect("fourth run");
+    let last = google.searches.lock().unwrap().last().unwrap().clone();
+    assert!(
+        last.ends_with(&format!("after:{}", 1_890_000_600 - 86_400)),
+        "{last}"
+    );
 }
 
 #[tokio::test]

@@ -68,7 +68,7 @@ pub const DEFAULT_GMAIL_QUERY: &str = "from:(eurostar.com OR thetrainline.com OR
     OR sbb.ch OR ns.nl OR nsinternational.com OR trainpal.com OR greateranglia.co.uk \
     OR ryanair.com OR easyjet.com OR swiss.com OR britishairways.com OR ba.com \
     OR lufthansa.com OR united.com OR aircanada.ca OR airtransat.com OR booking.com \
-    OR marriott.com OR eventbrite.com OR fresha.com) OR filename:pkpass";
+    OR marriott.com OR eventbrite.com OR fresha.com OR ouigo.com) OR filename:pkpass";
 
 fn env(key: &str) -> Result<String> {
     std::env::var(key).with_context(|| format!("missing required env var {key}"))

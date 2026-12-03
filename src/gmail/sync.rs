@@ -32,12 +32,18 @@ pub struct Outcome {
 }
 
 pub async fn synced_through(pool: &MySqlPool, user_id: &str) -> Result<Option<DateTime<Utc>>> {
-    let row: Option<(Option<chrono::NaiveDateTime>,)> =
-        sqlx::query_as("SELECT synced_through FROM gmail_account WHERE user_id = ?")
-            .bind(user_id)
-            .fetch_optional(pool)
-            .await?;
-    Ok(row.and_then(|(t,)| t).map(|t| t.and_utc()))
+    Ok(mark(pool, user_id).await?.0)
+}
+
+/// How far a completed run has read, and with which search.
+async fn mark(pool: &MySqlPool, user_id: &str) -> Result<(Option<DateTime<Utc>>, Option<String>)> {
+    let row: Option<(Option<chrono::NaiveDateTime>, Option<String>)> = sqlx::query_as(
+        "SELECT synced_through, searched_query FROM gmail_account WHERE user_id = ?",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map_or((None, None), |(t, q)| (t.map(|t| t.and_utc()), q)))
 }
 
 /// The search for this run: the configured one, from a day behind the mark,
@@ -164,7 +170,13 @@ pub async fn run(
     let now = Utc::now();
     let version = readers(&app.cfg.extractor).await?;
     let mut token = access_token(&app.http, &app.cfg.google_token_url, cfg).await?;
-    let through = synced_through(pool, user).await?;
+    // A mark made with another search says nothing about this one: a sender
+    // added is read back over the whole window. Stored messages are skipped.
+    let (marked, searched) = mark(pool, user).await?;
+    let through = match searched {
+        Some(q) if q != cfg.query => None,
+        _ => marked,
+    };
     let ids = search(
         &app.http,
         &app.cfg.gmail_base_url,
@@ -177,7 +189,9 @@ pub async fn run(
         found: ids.len(),
         ..Outcome::default()
     };
-    let mut newest = through;
+    // The mark only moves forward: a search read again from the start moves
+    // it no further back than it was.
+    let mut newest = marked;
     // Oldest first, so a run cut short has moved forward in order.
     let fresh: Vec<&String> = {
         let mut v = Vec::new();
@@ -221,14 +235,15 @@ pub async fn run(
         tracing::warn!("ticket documents: {e:#}");
     }
     sqlx::query(
-        "INSERT INTO gmail_account (user_id, synced_through, last_sync_at, last_error) \
-         VALUES (?, ?, ?, NULL) ON DUPLICATE KEY UPDATE \
+        "INSERT INTO gmail_account (user_id, synced_through, last_sync_at, last_error, \
+         searched_query) VALUES (?, ?, ?, NULL, ?) ON DUPLICATE KEY UPDATE \
          synced_through = VALUES(synced_through), last_sync_at = VALUES(last_sync_at), \
-         last_error = NULL",
+         last_error = NULL, searched_query = VALUES(searched_query)",
     )
     .bind(user)
     .bind(newest.unwrap_or(now).naive_utc())
     .bind(now.naive_utc())
+    .bind(&cfg.query)
     .execute(pool)
     .await?;
     Ok(outcome)
