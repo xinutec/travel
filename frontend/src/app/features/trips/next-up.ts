@@ -25,7 +25,7 @@ export class NextUp {
     const n = this.up();
     if (!n) return '';
     const today = new Date(this.now());
-    const day = new Date(n.beThere);
+    const day = new Date(n.at);
     const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
     const tomorrow = new Date(today);
     tomorrow.setDate(today.getDate() + 1);
@@ -34,7 +34,7 @@ export class NextUp {
   readonly clock = (d: Date) => CLOCK.format(d);
   readonly countdown = computed(() => {
     const n = this.up();
-    return n ? until(n.beThere, this.now()) : '';
+    return n ? until(n.at, this.now()) : '';
   });
   readonly departs = computed(() => {
     const u = this.up()?.leg.starts.utc;

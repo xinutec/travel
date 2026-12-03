@@ -110,6 +110,24 @@ describe('next', () => {
     expect(n.beThere.toISOString()).toBe('2030-03-07T14:55:00.000Z');
   });
 
+  it('moves on to the gates, then the departure, once a deadline has passed', () => {
+    const advised = { ...eurostar, arrive_by: w({ local: '2030-03-07T10:16', zone: 'Europe/London' }) };
+    const at = (t: string) => next([advised], new Date(t))!;
+    expect(at('2030-03-07T10:00:00Z').stage).toBe('arrive');
+    const gates = at('2030-03-07T10:28:00Z');
+    expect(gates.stage).toBe('gates');
+    expect(gates.at.toISOString()).toBe('2030-03-07T11:01:00.000Z');
+    const departs = at('2030-03-07T11:10:00Z');
+    expect(departs.stage).toBe('departs');
+    expect(departs.at.toISOString()).toBe('2030-03-07T11:31:00.000Z');
+  });
+
+  it('goes straight to the departure where no gate time is known', () => {
+    const n = next([tgv], new Date('2030-03-07T14:00:00Z'))!;
+    expect(n.stage).toBe('departs');
+    expect(n.at.toISOString()).toBe('2030-03-07T14:55:00.000Z');
+  });
+
   it('skips a cancelled leg and is nothing once all have left', () => {
     expect(next([{ ...eurostar, cancelled: true }, tgv], evening)!.leg).toBe(tgv);
     expect(next([eurostar, tgv], new Date('2030-03-08T00:00:00Z'))).toBeNull();

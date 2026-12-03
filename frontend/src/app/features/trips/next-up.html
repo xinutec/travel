@@ -3,20 +3,26 @@
     <mat-card-content>
       <div class="kicker">Next · {{ when() }}</div>
       <div class="headline">
-        @if (n.source === 'departure') {
-          <b>{{ n.leg.name ?? n.leg.provider }}</b> leaves <b>{{ n.station }}</b> at
-          <b class="tnum">{{ clock(n.beThere) }}</b>
-        } @else {
-          Be at <b>{{ n.station }}</b> by <b class="tnum">{{ clock(n.beThere) }}</b>
+        @switch (n.stage) {
+          @case ('arrive') {
+            Be at <b>{{ n.station }}</b> by <b class="tnum">{{ clock(n.at) }}</b>
+          }
+          @case ('gates') {
+            Gates close at <b class="tnum">{{ clock(n.at) }}</b>
+          }
+          @case ('departs') {
+            <b>{{ n.leg.name ?? n.leg.provider }}</b> leaves <b>{{ n.station }}</b> at
+            <b class="tnum">{{ clock(n.at) }}</b>
+          }
         }
       </div>
       <div class="sub tnum">
-        @if (n.source !== 'departure') {
+        @if (n.stage !== 'departs') {
           {{ n.leg.name ?? n.leg.provider }} {{ departs() }} ·
         }
         {{ countdown() }}
       </div>
-      @if (n.source !== 'departure') {
+      @if (n.stage === 'arrive') {
         <div class="why">{{ n.source === 'operator' ? 'As ' + n.leg.provider + ' asked for this trip' : n.says }}</div>
       }
     </mat-card-content>

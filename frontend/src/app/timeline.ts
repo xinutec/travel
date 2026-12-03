@@ -119,9 +119,34 @@ function rule(leg: Leg): Rule | null {
   );
 }
 
+/**
+ * When the gates close, where an operator says so: Eurostar's check-in page,
+ * 30 minutes before departure (15 for Premier) in London and Brussels.
+ */
+interface Gates {
+  provider: string;
+  zone: string;
+  fare?: RegExp;
+  minutes: number;
+}
+
+const GATES: Gates[] = [
+  { provider: 'Eurostar', zone: 'Europe/London', fare: /premier/i, minutes: 15 },
+  { provider: 'Eurostar', zone: 'Europe/London', minutes: 30 },
+  { provider: 'Eurostar', zone: 'Europe/Brussels', fare: /premier/i, minutes: 15 },
+  { provider: 'Eurostar', zone: 'Europe/Brussels', minutes: 30 },
+];
+
+/** The deadlines of one departure, in order; the card shows the first still ahead. */
+export type Stage = 'arrive' | 'gates' | 'departs';
+
 export interface Next {
   leg: Leg;
-  /** The instant to be at the station. */
+  /** Which deadline is next. */
+  stage: Stage;
+  /** That deadline. */
+  at: Date;
+  /** The instant to be at the station (the `arrive` deadline). */
   beThere: Date;
   source: Source;
   /** The rule's own words, when a rule decided it. */
@@ -147,13 +172,33 @@ function advised(leg: Leg): Date | null {
 export function next(legs: Leg[], now: Date): Next | null {
   const leg = legs.find((l) => l.starts.utc && Date.parse(l.starts.utc) > now.getTime() && !l.cancelled);
   if (!leg?.starts.utc) return null;
-  const departs = Date.parse(leg.starts.utc);
+  const departs = new Date(Date.parse(leg.starts.utc));
   const station = leg.from?.name ?? null;
   const own = advised(leg);
-  if (own) return { leg, beThere: own, source: 'operator', says: null, station };
-  const r = rule(leg);
-  if (r) return { leg, beThere: new Date(departs - r.minutes * 60_000), source: 'rule', says: r.says, station };
-  return { leg, beThere: new Date(departs), source: 'departure', says: null, station };
+  const r = own ? null : rule(leg);
+  const advice: Pick<Next, 'beThere' | 'source' | 'says'> = own
+    ? { beThere: own, source: 'operator', says: null }
+    : r
+      ? { beThere: new Date(departs.getTime() - r.minutes * 60_000), source: 'rule', says: r.says }
+      : { beThere: departs, source: 'departure', says: null };
+  const g = GATES.find(
+    (x) =>
+      x.provider === leg.provider &&
+      x.zone === leg.starts.zone &&
+      (!x.fare || x.fare.test(leg.ticket ?? '')),
+  );
+  const gates = g ? new Date(departs.getTime() - g.minutes * 60_000) : null;
+  // A passed deadline gives way to the next: never "be there 12 minutes ago".
+  const deadlines: [Stage, Date | null][] = [
+    ['arrive', advice.source === 'departure' ? null : advice.beThere],
+    ['gates', gates],
+    ['departs', departs],
+  ];
+  for (const [stage, at] of deadlines) {
+    if (at && at.getTime() > now.getTime()) return { leg, stage, at, station, ...advice };
+  }
+  // The leg was chosen for departing after now, so its departure is ahead.
+  return { leg, stage: 'departs', at: departs, station, ...advice };
 }
 
 /** "in 14 h 25", "in 25 min", "now"; past two days, "in 5 days". */
