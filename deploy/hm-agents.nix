@@ -1,6 +1,6 @@
 # home-manager module: keeps travel's booking and ticket numbers in dev-lint's
-# private denylist on the Mac, so no repository can commit one
-# (scripts/sync-denylist.py says why).
+# private denylist on the Mac, in ~/.config/dev-lint/private-denylist.d/travel.txt,
+# so no repository can commit one (scripts/sync-denylist.py says why).
 #
 # Apply: commit here, then in ~/.config/home-manager
 #   nix flake update travel && home-manager switch --flake .#$USER
@@ -34,7 +34,14 @@ in
         + "this file. To change: edit that module + commit, then in "
         + "~/.config/home-manager run 'nix flake update travel && home-manager "
         + "switch --flake .#$USER'. Runs: scripts/sync-denylist.py.";
-      ProgramArguments = [ "${sync}/bin/travel-sync-denylist" ];
+      # As a child of the bash that holds Full Disk Access, which the Mac's
+      # agents all start as (xinutec-infra/mac-mini/hm-agents.nix asserts it);
+      # `; exit $?` keeps bash from exec'ing into the script.
+      ProgramArguments = [
+        "${pkgs.bashInteractive}/bin/bash"
+        "-c"
+        "${sync}/bin/travel-sync-denylist; exit $?"
+      ];
       # The system's ssh, with the account's own key.
       EnvironmentVariables.PATH = "/usr/bin:/bin";
       RunAtLoad = true;
