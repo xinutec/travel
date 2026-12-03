@@ -166,9 +166,10 @@ extracted fields, so conflicts reduce to user notes and overrides.
 
 ## 7. Non-goals
 
-Buying tickets. Booking rides: no public API. NFC transit tickets (Navigo, IDF
-Mobilités): they live on the phone's secure element, and only the operator's
-app can load them. Loyalty balances.
+Buying inside the app: booking is a hand-off to the operator's own site
+([`../roadmap.md`](../roadmap.md), phase 3). Booking rides: no public API.
+NFC transit tickets (Navigo, IDF Mobilités): they live on the phone's secure
+element, and only the operator's app can load them. Loyalty balances.
 
 ## 8. First slice
 
@@ -184,13 +185,14 @@ checks against real mail run against the live mailbox and commit nothing.
 
 ## 9. Open decisions
 
+What comes next is [`../roadmap.md`](../roadmap.md); these are the choices it
+leaves open.
+
 - **Push channel:** self-hosted ntfy, or UnifiedPush through it. No push
   infrastructure exists on the fleet yet.
 - **Flight status:** which API, and whether a paid tier is worth it.
-- **Google client:** a new OAuth client in the same Cloud project as health's,
-  or a separate project.
 - **CalDAV code:** life has it (`src/calendar/`). Copy, or extract to a shared
-  crate first. Copying adds one more copy to the duplication the apps
-  unification is trying to remove.
-- **Where kitinerary runs:** in the app image (Debian base, would need a
-  nix-built binary copied in) or a sidecar container.
+  crate first.
+
+Settled: the Google client is "Xinutec Travel" in the Cloud project health
+uses; kitinerary runs in the app image, from Debian's `libkitinerary-bin`.

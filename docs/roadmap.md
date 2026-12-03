@@ -1,0 +1,66 @@
+# travel — roadmap
+
+## The goal
+
+One simple app, on the Xinutec server, for all travel: what is booked, where
+to be when, and in time booking itself. Free, without ads, with no interest in
+making money. It reads mail read-only, and the data stays on the server.
+
+It replaces the booking apps' everyday use: 34 of them on the phone at the
+start, of which about 10 must stay (see "Out of scope").
+
+## How it is built
+
+- Simple over clever: a feature earns its place by an app it lets go.
+- Free and open sources first: kitinerary, Wikidata, the operators' open APIs.
+- Nothing guessed: what is not known shows as not known.
+- Every piece of advice comes from a rule with its source, and a test.
+
+## Phases
+
+### Done — see what is booked
+
+Bookings from Gmail (kitinerary, and travel's own reader for Eurostar); the
+itinerary; the Next card (where to be by when, from the operator's own advice
+or a rule, then gates, then departure); a strip per travel day with its
+changes, today's shaded up to now; knowing you are at the station by the
+phone's location; the mail nothing was found in, by sender.
+
+### 1. Complete the view
+
+So the ticket and the status are here, and the operators' apps can go.
+
+- Tickets offline: the barcodes in PDF tickets and Wallet passes, shown at the
+  gate with no signal.
+- Readers for the senders that give nothing yet: SNCF confirmations,
+  Booking.com stays, Marriott, the airlines.
+- Live status for trains: delays and platforms, from the operators' open APIs
+  (SNCF, DB, NS, TfL).
+- Trips in the calendar, over Nextcloud's CalDAV.
+- A push when it is time to leave, through a self-hosted ntfy.
+- Small fixes: station names written in capitals by SNCF's PDFs; a stay
+  without times showing an empty time column.
+
+### 2. Plan
+
+One search instead of three apps: journeys across operators through
+Transitous, the free, open, community-run European planner. A planned trip is
+saved and shows on the itinerary like a booked one, marked as planned.
+
+### 3. Book
+
+From a planned journey, the operator's own booking page opens with the route
+and date filled in. The ticket email comes back through Gmail and the trip
+turns from planned to booked by itself. Buying from the operator directly:
+no middleman fee, no aggregator account.
+
+## Out of scope
+
+- Buying inside the app. Operators offer no booking API to individuals, and
+  the aggregators' APIs are paid business contracts; the hand-off in phase 3
+  gets most of the benefit without either.
+- Ride-hailing (Uber, Bolt, Lyft, Waymo, Freenow): there is no public booking
+  API. A deep link with the destination filled in is as far as it goes.
+- NFC transit tickets (Navigo, IDF Mobilités): they live on the phone's secure
+  element, and only the operator's app can load them.
+- Loyalty balances.

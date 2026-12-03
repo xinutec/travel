@@ -5,7 +5,8 @@ flights, hotels, events, appointments.
 Reads them from Gmail, extracts them with KDE's kitinerary, keeps the tickets
 offline on the phone, and writes each leg to the calendar.
 
-Design: [`docs/design/overview.md`](docs/design/overview.md).
+Design: [`docs/design/overview.md`](docs/design/overview.md). What comes
+next, and the goal: [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Link Gmail
 
