@@ -9,6 +9,7 @@ export type { GmailStatus } from './generated/GmailStatus';
 export type { Kind } from './generated/Kind';
 export type { Leg } from './generated/Leg';
 export type { Me } from './generated/Me';
+export type { Pdf } from './generated/Pdf';
 export type { Place } from './generated/Place';
 export type { Token } from './generated/Token';
 export type { TokenFormat } from './generated/TokenFormat';

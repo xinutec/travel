@@ -5,6 +5,19 @@
   </button>
 </div>
 @let count = pages.length;
+@if (pdfsFailed() && !pdfs().length) {
+  <p class="pdfs-failed">The ticket PDF can’t be listed now (offline?). The code below is the ticket.</p>
+}
+@if (pdfs().length) {
+  <div class="pdfs">
+    @for (p of pdfs(); track pdfUrl(p)) {
+      <a mat-stroked-button [href]="pdfUrl(p)" target="_blank" rel="noopener">
+        <mat-icon>picture_as_pdf</mat-icon>
+        {{ pdfs().length > 1 ? (p.name ?? 'Ticket PDF') : 'Open the PDF' }}
+      </a>
+    }
+  </div>
+}
 <div class="pages">
   @for (p of pages; track $index) {
     <div class="page">

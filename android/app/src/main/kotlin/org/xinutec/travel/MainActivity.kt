@@ -1,17 +1,27 @@
 package org.xinutec.travel
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.view.WindowManager
+import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 import org.xinutec.shell.ShellConfig
 import org.xinutec.shell.WebShellActivity
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * Every reservation in one place — the Angular app served at [TRAVEL_URL], in the
@@ -54,6 +64,15 @@ class MainActivity : WebShellActivity() {
      * to full while a ticket shows, and back to the system's level after.
      */
     override fun onWebViewCreated(web: WebView) {
+        // A ticket PDF: the WebView cannot show one, so it arrives here as a
+        // download. Only travel's own, fetched with the page's session.
+        web.setDownloadListener { url, _, disposition, mime, _ ->
+            if (Uri.parse(url).host == TRAVEL_HOST &&
+                mime == "application/pdf"
+            ) {
+                openPdf(url, disposition)
+            }
+        }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         WebViewCompat.addWebMessageListener(
             web,
@@ -65,6 +84,98 @@ class MainActivity : WebShellActivity() {
             }
             val body = message.data?.let { runCatching { JSONObject(it) }.getOrNull() }
             if (body?.optString("op") == "brightness") brightness(body.optBoolean("on"))
+        }
+    }
+
+    /**
+     * Saves a ticket PDF, fetched with the page's cookie, to the phone's
+     * Downloads and opens it in the phone's PDF viewer. With no network, the copy
+     * saved before opens instead: a ticket opened once is there at the gate.
+     * Downloads through MediaStore needs no permission from Android 10 on.
+     */
+    private fun openPdf(url: String, disposition: String?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val name =
+            disposition
+                ?.substringAfter("filename=\"", "")
+                ?.substringBefore('"')
+                ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                ?.takeIf { it.endsWith(".pdf") }
+                ?: "ticket.pdf"
+        val cookie = CookieManager.getInstance().getCookie(url)
+        Thread {
+            val saved = runCatching { download(url, cookie, name) }.getOrNull() ?: savedPdf(name)
+            runOnUiThread { saved?.let(::viewPdf) }
+        }.start()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun download(url: String, cookie: String?, name: String): Uri {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 30_000
+        cookie?.let { conn.setRequestProperty("Cookie", it) }
+        try {
+            check(conn.responseCode == 200) { "HTTP ${conn.responseCode}" }
+            // One copy per ticket: a newer one replaces the older.
+            savedPdf(name)?.let { contentResolver.delete(it, null, null) }
+            val values =
+                ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+            val uri =
+                checkNotNull(
+                    contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values),
+                )
+            checkNotNull(contentResolver.openOutputStream(uri)).use { out ->
+                conn.inputStream.use { it.copyTo(out) }
+            }
+            contentResolver.update(
+                uri,
+                ContentValues().apply {
+                    put(MediaStore.Downloads.IS_PENDING, 0)
+                },
+                null,
+                null,
+            )
+            return uri
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** The copy of `name` this app saved to Downloads before, if any. */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun savedPdf(name: String): Uri? =
+        contentResolver
+            .query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Downloads._ID),
+                "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+                arrayOf(name),
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    ContentUris.withAppendedId(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        c.getLong(0),
+                    )
+                } else {
+                    null
+                }
+            }
+
+    private fun viewPdf(uri: Uri) {
+        val view =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/pdf")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(view)
+        } catch (_: ActivityNotFoundException) {
+            // No PDF viewer on the phone: the copy stays in Downloads.
         }
     }
 

@@ -4,6 +4,7 @@
 pub mod api;
 pub mod auth;
 pub mod health;
+pub mod pdfs;
 pub mod telemetry;
 
 use axum::Router;
@@ -94,6 +95,8 @@ pub fn router(state: AppState) -> Router {
         .route("/gmail/sync", post(api::sync_now))
         .route("/itinerary", get(api::itinerary))
         .route("/unread", get(api::unread))
+        .route("/messages/{id}/pdfs", get(pdfs::list))
+        .route("/messages/{id}/pdfs/{index}", get(pdfs::one))
         // What the person did, folded into the same log as what the API saw.
         .route("/telemetry", post(telemetry::record))
         // One INFO line per API request. Scoped to /api so static-asset serving

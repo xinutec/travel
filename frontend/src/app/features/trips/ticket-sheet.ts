@@ -3,7 +3,10 @@ import {
   Component,
   DestroyRef,
   inject,
+  signal,
 } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { DomSanitizer, type SafeUrl } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -11,7 +14,8 @@ import { MatIconModule } from '@angular/material/icon';
 
 import { render } from '../../barcode';
 import { brightness } from '../../bridge';
-import type { Leg, Token } from '../../models';
+import type { Leg, Pdf, Token } from '../../models';
+import { forLeg, pdfUrl, type LegPdf } from '../../pdfs';
 
 /** One ticket as the sheet shows it. */
 interface Page {
@@ -44,8 +48,28 @@ export class TicketSheet {
   readonly leg = inject<Leg>(MAT_DIALOG_DATA);
   private readonly sanitizer = inject(DomSanitizer);
   readonly pages: Page[] = this.leg.tickets.map((token) => this.page(token));
+  /** The ticket as a PDF, for an inspector who wants paper; none offline
+   *  unless opened before. */
+  readonly pdfs = signal<LegPdf[]>([]);
+  /** Asking for the PDFs failed (offline, most likely): said, not hidden. */
+  readonly pdfsFailed = signal(false);
+  readonly pdfUrl = pdfUrl;
 
   constructor() {
+    const http = inject(HttpClient);
+    if (this.leg.messages.length) {
+      forkJoin(
+        this.leg.messages.map((message) =>
+          http.get<Pdf[]>(`/api/messages/${message}/pdfs`).pipe(
+            map((list) => ({ ok: true, pdfs: list.map((p) => ({ ...p, message })) })),
+            catchError(() => of({ ok: false, pdfs: [] as LegPdf[] })),
+          ),
+        ),
+      ).subscribe((answers) => {
+        this.pdfs.set(forLeg(this.leg, answers.flatMap((a) => a.pdfs)));
+        this.pdfsFailed.set(answers.every((a) => !a.ok));
+      });
+    }
     brightness(true);
     inject(DestroyRef).onDestroy(() => brightness(false));
   }

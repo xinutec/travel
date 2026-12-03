@@ -69,3 +69,24 @@
 .error {
   color: var(--mat-sys-error);
 }
+
+// The ticket as a PDF, under the bar: for an inspector who wants paper.
+.pdfs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0 1rem;
+
+  a {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.pdfs-failed {
+  margin: 0;
+  padding: 0 1rem;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

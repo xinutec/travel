@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { GmailStatus, Leg, Unread, When } from '../src/app/models';
+import type { GmailStatus, Leg, Pdf, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -312,9 +312,19 @@ test('trips — today’s strip shades the day so far and its heading says the t
 // seat and reference under it, and a second ticket a swipe away.
 test('trips — a ticket opens full screen with its code @ phone width', async ({ page }, testInfo) => {
   await mockApi(page);
+  // The booking email carries the trip's PDFs, each named by its booking.
+  await page.route('**/api/messages/1/pdfs', (r) =>
+    r.fulfill({
+      json: [
+        { index: 0, name: 'TESTEU_London_Ticket1.pdf', bytes: 1000 },
+        { index: 1, name: '000000000001_Paris_Est_Ticket1.pdf', bytes: 1000 },
+      ] satisfies Pdf[],
+    }),
+  );
   await page.goto('/');
   await page.getByRole('button', { name: 'Show ticket' }).click();
   const sheet = page.locator('app-ticket-sheet');
+  await expect(sheet.getByRole('link', { name: 'Open the PDF' })).toHaveAttribute('href', '/api/messages/1/pdfs/1');
   // Measured once the dialog has finished fading in, not through it.
   await page.locator('.mat-mdc-dialog-container.mdc-dialog--open').waitFor();
   await expect(sheet.locator('img.code')).toHaveCount(2);
