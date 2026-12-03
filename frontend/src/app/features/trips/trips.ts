@@ -85,16 +85,13 @@ export class Trips {
   /** The legs, or none while the request has failed: a failed resource's
    *  `value()` throws, and one throwing binding stops the whole screen. */
   readonly loaded = computed(() => (this.legs.hasValue() ? this.legs.value() : []));
-  readonly upcoming = computed(() =>
-    byDay(this.loaded().filter((l) => !isPast(l, this.now()))),
-  );
+  /**
+   * Whole days: today's, and any with a leg still to come. A leg running late
+   * is past by its timetable while you are still on it, so a day is not split.
+   */
+  readonly upcoming = computed(() => byDay(this.loaded()).filter((d) => !this.over(d)));
   /** Newest first: the trip just taken is the one looked for. */
-  readonly past = computed(() =>
-    byDay(
-      this.loaded().filter((l) => isPast(l, this.now())),
-      true,
-    ),
-  );
+  readonly past = computed(() => byDay(this.loaded(), true).filter((d) => this.over(d)));
   readonly unlinked = computed(() => this.status.hasValue() && !this.status.value().linked);
 
   private readonly dialogs = inject(Dialogs);
@@ -118,6 +115,11 @@ export class Trips {
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   });
   readonly clock = (d: Date) => CLOCK.format(d);
+
+  /** A day is over when it is not today and every leg on it has ended. */
+  private over(day: Day): boolean {
+    return day.key !== this.today() && day.legs.every((l) => isPast(l, this.now()));
+  }
 
   constructor() {
     const tick = setInterval(() => this.now.set(new Date()), 60_000);

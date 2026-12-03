@@ -303,3 +303,14 @@ test('trips — back closes the ticket, not the screen', async ({ page }) => {
     await page.locator('app-ticket-sheet img.code').first().waitFor();
   });
 });
+
+// A train running late is past by its timetable while you are still on it:
+// its day stays on the list whole, not filed under past trips.
+test('trips — a leg whose arrival time has gone stays with its day', async ({ page }) => {
+  await page.clock.install({ time: new Date('2099-03-07T14:20:00Z') });
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('today ·').waitFor();
+  await expect(page.locator('.leg .name', { hasText: 'Eurostar' }).first()).toBeVisible();
+  await expect(page.locator('app-next-up')).toContainText('TGV INOUI 9999');
+});
