@@ -3,7 +3,7 @@ import { MatCardModule } from '@angular/material/card';
 
 import { Leg } from '../../models';
 import { Here } from '../../here';
-import { next, riding, until } from '../../timeline';
+import { fits, next, riding, until } from '../../timeline';
 import { leavesAt } from '../../when';
 
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -56,6 +56,7 @@ export class NextUp {
   });
   readonly clock = (d: Date) => CLOCK.format(d);
   readonly until = (d: Date) => until(d, this.now());
+  readonly fits = fits;
   readonly countdown = computed(() => {
     const n = this.up();
     return n ? until(n.at, this.now()) : '';

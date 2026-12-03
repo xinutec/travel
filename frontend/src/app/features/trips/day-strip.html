@@ -29,5 +29,8 @@
         · {{ c.walk }}
       }
     </p>
+    @if (c.connection; as k) {
+      <p class="fit" [class.short]="k.spare < 0">{{ fits(k) }}</p>
+    }
   }
 }

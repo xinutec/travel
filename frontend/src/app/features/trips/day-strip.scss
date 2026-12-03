@@ -80,9 +80,16 @@
   }
 }
 
-.change {
+.change,
+.fit {
   margin: 0.125rem 0 0;
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
   overflow-wrap: anywhere;
+}
+
+// A change a delay has made too short.
+.fit.short {
+  color: var(--mat-sys-error);
+  font-weight: 500;
 }

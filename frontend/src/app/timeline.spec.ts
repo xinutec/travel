@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Leg, When } from './models';
-import { at, duration, elapsed, metres, next, riding, strip, until } from './timeline';
+import { at, connection, duration, elapsed, fits, metres, next, riding, strip, until } from './timeline';
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
@@ -287,5 +287,88 @@ describe('on board', () => {
     const r = riding([late], new Date('2030-03-07T17:50:00Z'))!;
     expect(r.arrives.toISOString()).toBe('2030-03-07T18:09:00.000Z');
     expect(r.track).toBe('10');
+  });
+});
+
+describe('a change between trains', () => {
+  // Sunday's shape: an ICE into Paris Est, then the Eurostar from Nord.
+  const EST = { lat: 48.8768, lon: 2.3591 };
+  const NORD = { lat: 48.8809, lon: 2.3553 };
+  const ice = leg({
+    name: 'ICE 9998',
+    from: { name: 'Karlsruhe Hbf', country: 'DE', geo: null },
+    to: { name: 'Paris Est', country: 'FR', geo: EST },
+    starts: w({ utc: '2030-03-10T11:08:00Z' }),
+    ends: w({ utc: '2030-03-10T13:51:00Z' }),
+  });
+  const home = leg({
+    provider: 'Eurostar',
+    from: { name: 'Paris Gare du Nord', country: 'FR', geo: NORD },
+    to: { name: 'London St Pancras Int’l', country: 'GB', geo: ST_PANCRAS },
+    starts: w({ local: '2030-03-10T17:06', zone: 'Europe/Paris', utc: '2030-03-10T16:06:00Z' }),
+    ends: w({ utc: '2030-03-10T17:39:00Z' }),
+  });
+  const late = (expected: string) => ({
+    ...ice,
+    status: {
+      source: 'Transitous',
+      checked_at: '2030-03-10T12:00:00Z',
+      departure: null,
+      arrival: { scheduled: '2030-03-10T13:51:00Z', expected, track: null, scheduled_track: null, cancelled: false },
+      cancelled: false,
+      real_time: true,
+    },
+  });
+
+  it('fits the walk and the next train’s check-in, by its operator’s rule', () => {
+    const c = connection(ice, home)!;
+    expect(c.source).toBe('rule');
+    expect(c.deadline.toISOString()).toBe('2030-03-10T15:06:00.000Z');
+    expect(c.walk).toBe(9); // Est to Nord, about 530 m as the crow flies
+    expect(c.spare).toBe(75 - 9);
+  });
+
+  it('is too short once the first train runs late enough', () => {
+    expect(connection(late('2030-03-10T15:00:00Z'), home)!.spare).toBe(6 - 9);
+  });
+
+  it('takes the operator’s own advice for the trip over its rule', () => {
+    const advised = { ...home, arrive_by: w({ local: '2030-03-10T16:21', zone: 'Europe/Paris' }) };
+    const c = connection(ice, advised)!;
+    expect(c.source).toBe('operator');
+    expect(c.spare).toBe(90 - 9);
+  });
+
+  it('walks nowhere at one station, and counts to the departure where nothing is asked', () => {
+    const onward = leg({
+      name: 'TGV 9999',
+      from: { name: 'Paris Est', country: 'FR', geo: EST },
+      starts: w({ utc: '2030-03-10T14:55:00Z' }),
+      ends: w({ utc: '2030-03-10T17:00:00Z' }),
+    });
+    const c = connection(ice, onward)!;
+    expect(c.walk).toBeNull();
+    expect(c.source).toBe('departure');
+    expect(c.spare).toBe(64);
+    // A delay can shrink again: the deadline is the booked departure, and says so.
+    expect(fits(c)).toMatch(/· TGV 9999 is booked to leave at \d\d:\d\d$/);
+  });
+
+  it('says it in a sentence, in the onward station’s time', () => {
+    expect(fits(connection(ice, home)!)).toBe(
+      '1 h 06 to spare · at Paris Gare du Nord by 16:06 (Eurostar’s usual from Paris), after a ~9 min walk',
+    );
+    expect(fits(connection(late('2030-03-10T15:00:00Z'), home)!)).toMatch(/^3 min short · /);
+  });
+
+  it('follows you on board: the card says whether the next train is still made', () => {
+    const r = riding([late('2030-03-10T15:00:00Z'), home], new Date('2030-03-10T14:30:00Z'))!;
+    expect(r.then!.onward).toBe(home);
+    expect(r.then!.spare).toBe(-3);
+  });
+
+  it('is on the strip with its change', () => {
+    const s = strip([late('2030-03-10T15:00:00Z'), home])!;
+    expect(s.changes[0].connection!.spare).toBe(-3);
   });
 });

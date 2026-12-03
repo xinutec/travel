@@ -1,5 +1,5 @@
 import { Geo, Leg } from './models';
-import { arrivesAt, isCancelled, leavesAt } from './when';
+import { arrivesAt, clockIn, isCancelled, leavesAt } from './when';
 
 /** A leg placed on a day's strip, in the reader's own hours (0–24). */
 export interface Segment {
@@ -16,6 +16,27 @@ export interface Change {
   minutes: number;
   /** "Paris Gare du Nord → Paris Est" when it does. */
   walk: string | null;
+  /** Whether the change is long enough, by the next train's own deadline. */
+  connection: Connection | null;
+}
+
+/** What a change has to fit: the walk, then the next train's deadline. */
+export interface Connection {
+  /** When to be at the next train's station, booked: its operator's advice
+   *  or rule, else its departure. */
+  deadline: Date;
+  /** Where the deadline comes from. */
+  source: Source;
+  /** The rule's own words, when a rule decided it. */
+  says: string | null;
+  /** The walk between two stations, estimated, in minutes; `null` at one
+   *  station, or where a station is not placed. */
+  walk: number | null;
+  /** Minutes left after arriving (as expected) and walking; below zero, the
+   *  change is too short. */
+  spare: number;
+  /** The train it connects to. */
+  onward: Leg;
 }
 
 export interface Strip {
@@ -64,6 +85,7 @@ export function strip(legs: Leg[]): Strip | null {
       to: b.from,
       minutes: Math.round((b.from - a.to) * 60),
       walk: there && next && there.toLowerCase() !== next.toLowerCase() ? `${there} → ${next}` : null,
+      connection: connection(a.leg, b.leg),
     });
   }
   // At least 07–21, widened to whole hours around what is placed.
@@ -215,6 +237,60 @@ function advised(leg: Leg): Date | null {
 }
 
 /**
+ * When to be at a leg's station, by the booked time: the operator's advice
+ * for this trip, else its rule, else the departure itself.
+ */
+function beThere(leg: Leg): Pick<Next, 'beThere' | 'source' | 'says'> | null {
+  if (!leg.starts.utc) return null;
+  const booked = new Date(Date.parse(leg.starts.utc));
+  const own = advised(leg);
+  if (own) return { beThere: own, source: 'operator', says: null };
+  const r = rule(leg);
+  if (r) return { beThere: new Date(booked.getTime() - r.minutes * 60_000), source: 'rule', says: r.says };
+  return { beThere: booked, source: 'departure', says: null };
+}
+
+/** Walking between stations: the straight line, ×1.4 for the streets, at
+ *  5 km/h. An estimate, and said as one. */
+const STREETS = 1.4;
+const WALK_M_PER_MIN = 5_000 / 60;
+
+/**
+ * Whether a change from `a` to `b` is long enough: from `a`'s expected
+ * arrival, less the walk between stations, to `b`'s deadline. `null` when
+ * either time is unknown.
+ */
+export function connection(a: Leg, b: Leg): Connection | null {
+  const arrives = arrivesAt(a);
+  const due = beThere(b);
+  if (!arrives || !due) return null;
+  const there = a.to?.name.toLowerCase();
+  const same = !!there && there === b.from?.name.toLowerCase();
+  const [x, y] = [a.to?.geo, b.from?.geo];
+  const walk = same || !x || !y ? null : Math.ceil((metres(x, y) * STREETS) / WALK_M_PER_MIN);
+  const spare = Math.floor((due.beThere.getTime() - Date.parse(arrives)) / 60_000) - (walk ?? 0);
+  return { deadline: due.beThere, source: due.source, says: due.says, walk, spare, onward: b };
+}
+
+/**
+ * A connection in a sentence: "1 h 06 to spare · at Paris Gare du Nord by
+ * 16:06 (Eurostar’s usual from Paris), after a ~9 min walk"; "3 min short · …".
+ * The deadline is in the onward station's own time.
+ */
+export function fits(c: Connection): string {
+  const margin = c.spare < 0 ? `${duration(-c.spare)} short` : `${duration(c.spare)} to spare`;
+  const station = c.onward.from?.name;
+  const clock = clockIn(c.deadline.toISOString(), c.onward.starts.zone);
+  const by =
+    c.source === 'departure'
+      ? `${c.onward.name ?? c.onward.provider ?? 'it'} is booked to leave at ${clock}`
+      : `at ${station ?? 'the station'} by ${clock}` +
+        (c.source === 'operator' ? `, as ${c.onward.provider ?? 'the operator'} asked` : ` (${c.says})`);
+  const walk = c.walk ? `, after a ~${c.walk} min walk` : '';
+  return `${margin} · ${by}${walk}`;
+}
+
+/**
  * The first leg that has not left yet, with when to be there and why. It
  * leaves at its expected time; being there and the gates stay on the booked
  * one, as a delay can shrink again.
@@ -229,13 +305,10 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
   const departs = new Date(Date.parse(leaves));
   const booked = leg.starts.utc ? new Date(Date.parse(leg.starts.utc)) : departs;
   const station = leg.from?.name ?? null;
-  const own = advised(leg);
-  const r = own ? null : rule(leg);
-  const advice: Pick<Next, 'beThere' | 'source' | 'says'> = own
-    ? { beThere: own, source: 'operator', says: null }
-    : r
-      ? { beThere: new Date(booked.getTime() - r.minutes * 60_000), source: 'rule', says: r.says }
-      : { beThere: departs, source: 'departure', says: null };
+  const due = beThere(leg);
+  // Where nothing is advised, being there is the departure as it now stands.
+  const advice: Pick<Next, 'beThere' | 'source' | 'says'> =
+    due && due.source !== 'departure' ? due : { beThere: departs, source: 'departure', says: null };
   const g = GATES.find(
     (x) =>
       x.provider === leg.provider &&
@@ -266,7 +339,12 @@ export interface Ride {
   station: string | null;
   /** The platform it arrives at, when known. */
   track: string | null;
+  /** The next train after it, if it leaves within a day, and whether the
+   *  change fits. */
+  then: Connection | null;
 }
+
+const DAY_MS = 24 * 3_600_000;
 
 /**
  * The leg you are on now, by its expected times: the card is about this ride
@@ -278,11 +356,17 @@ export function riding(legs: Leg[], now: Date): Ride | null {
     const [leaves, arrives] = [leavesAt(leg), arrivesAt(leg)];
     if (!leaves || !arrives || isCancelled(leg)) continue;
     if (Date.parse(leaves) <= t && t < Date.parse(arrives)) {
+      const onward = legs.find((l) => {
+        const t2 = leavesAt(l);
+        return l !== leg && !isCancelled(l) && t2 && Date.parse(t2) >= Date.parse(arrives) &&
+          Date.parse(t2) - Date.parse(arrives) < DAY_MS;
+      });
       return {
         leg,
         arrives: new Date(Date.parse(arrives)),
         station: leg.to?.name ?? null,
         track: leg.status?.arrival?.track ?? null,
+        then: onward ? connection(leg, onward) : null,
       };
     }
   }

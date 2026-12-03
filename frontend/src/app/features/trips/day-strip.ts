@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { Leg } from '../../models';
-import { duration, elapsed, strip } from '../../timeline';
+import { duration, elapsed, fits, strip } from '../../timeline';
 
 /** Hours on the strip's scale are labelled every three. */
 const TICK = 3;
@@ -43,6 +43,7 @@ export class DayStrip {
     return ((h - s.start) / (s.end - s.start)) * 100;
   };
   readonly duration = duration;
+  readonly fits = fits;
   readonly colour = (i: number) => `seg ${COLOURS[i % COLOURS.length]}`;
   readonly hour = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
 }

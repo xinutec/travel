@@ -254,6 +254,8 @@ test('trips — the next train says where to be by when, and a day shows its cha
   await page.getByText('Be at').waitFor();
   await expect(page.locator('app-next-up')).toContainText('London St Pancras Int’l');
   await expect(page.locator('app-day-strip').first()).toContainText('1 h 49 to change');
+  // Whether it fits: the onward train asks nothing, so its departure decides.
+  await expect(page.locator('app-day-strip .fit').first()).toContainText('to spare · TGV INOUI 9999 is booked to leave at');
   await expect(page.locator('app-day-strip').first()).toContainText(
     'Paris Gare du Nord → Paris Gare de l’Est',
   );
@@ -347,6 +349,7 @@ test('trips — a late train shows its expected times and platform @ phone width
   await expect(card).toContainText('platform 10');
   await expect(card).toContainText('Live · Transitous');
   await card.screenshot({ path: testInfo.outputPath('late.png') });
+  await page.locator('app-day-strip').first().screenshot({ path: testInfo.outputPath('strip.png') });
   await expectCleanLayout(page, testInfo);
 });
 

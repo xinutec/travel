@@ -12,6 +12,11 @@
         }
         {{ until(r.arrives) }}
       </div>
+      @if (r.then; as k) {
+        <div class="then" [class.short]="k.spare < 0">
+          Then {{ k.onward.name ?? k.onward.provider }}: {{ fits(k) }}
+        </div>
+      }
     </mat-card-content>
   </mat-card>
 } @else if (up(); as n) {
