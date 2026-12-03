@@ -28,6 +28,20 @@ pub async fn legs(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
                 .with_context(|| format!("stored extraction of message {id}"))?,
         );
     }
+    // Tickets fetched from links in the mail, cited by the message they came from.
+    let docs: Vec<(u64, String, NaiveDateTime)> = sqlx::query_as(
+        "SELECT message_id, extracted, fetched_at FROM document \
+         WHERE user_id = ? AND extracted IS NOT NULL AND extracted <> '[]'",
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?;
+    for (id, json, fetched) in &docs {
+        all.extend(
+            itinerary::legs_issued(json, *id, fetched.and_utc())
+                .with_context(|| format!("stored extraction of a document of message {id}"))?,
+        );
+    }
     Ok(itinerary::merge(all))
 }
 

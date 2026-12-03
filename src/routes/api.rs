@@ -170,8 +170,19 @@ pub async fn unread(
     .bind(&user.user_id)
     .fetch_all(&app.pool)
     .await?;
+    // A message whose ticket came through a link it holds is understood too.
+    let with_documents: Vec<u64> = sqlx::query_scalar(
+        "SELECT DISTINCT message_id FROM document WHERE user_id = ? \
+         AND extracted IS NOT NULL AND extracted <> '[]'",
+    )
+    .bind(&user.user_id)
+    .fetch_all(&app.pool)
+    .await?;
     let mut out = Vec::new();
     for (id, gmail_id, received, sender, subject, extracted, error) in rows {
+        if with_documents.contains(&id) {
+            continue;
+        }
         if let Some(json) = &extracted
             && !stored_legs(json, id)?.is_empty()
         {

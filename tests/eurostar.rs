@@ -346,3 +346,41 @@ fn a_delay_that_starts_on_the_way_gives_only_the_arrival() {
         Some(Utc.with_ymd_and_hms(2030, 3, 7, 10, 40, 0).unwrap())
     );
 }
+
+#[test]
+fn a_ticket_email_gives_its_wallet_pass_link_unwrapped_from_the_tracking() {
+    use travel::eurostar::{is_tickets, ticket_links};
+    assert!(is_tickets(
+        "Eurostar <noreply@eurostar.com>",
+        "Your Eurostar tickets to Paris Gare du Nord on Thursday, 7 March 2030"
+    ));
+    assert!(!is_tickets(
+        "Eurostar <noreply@eurostar.com>",
+        "Booking confirmation"
+    ));
+    // The links as the email has them: each behind click tracking. Invented ids.
+    let wrap = |l: &str| {
+        format!(
+            "https://track.example/L0/{}/1/0102-abc/xyz=473",
+            l.replace(':', "%3A").replace('/', "%2F")
+        )
+    };
+    let apple = "https://tickets-api.eurostar.com/apple-wallet/tickets/VEVTVFRJQ0tFVDE=";
+    let html = format!(
+        "<a href=\"{}\">Add to Apple Wallet</a><a href=\"{}\">Google</a>\
+         <a href=\"{}\">again</a><a href=\"{}\">app</a>",
+        wrap(apple),
+        wrap("https://tickets-api.eurostar.com/google/tickets/VEVTVA=="),
+        wrap(apple),
+        wrap("https://play.google.com/store/apps/details?id=com.eurostar.androidapp"),
+    );
+    assert_eq!(ticket_links(&html), vec![apple.to_string()]);
+    // Elsewhere, or not https: not followed.
+    assert!(
+        ticket_links("<a href=\"https://evil.example/apple-wallet/tickets/X\">x</a>").is_empty()
+    );
+    assert!(
+        ticket_links("<a href=\"http://tickets-api.eurostar.com/apple-wallet/tickets/X\">x</a>")
+            .is_empty()
+    );
+}

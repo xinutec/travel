@@ -215,6 +215,11 @@ pub async fn run(
             outcome.extracted += 1;
         }
     }
+    // Tickets behind links in the mail (Eurostar's Wallet passes). A failure
+    // here is the document's, recorded on it; the mail run stands.
+    if let Err(e) = crate::documents::sweep(app, &version, user).await {
+        tracing::warn!("ticket documents: {e:#}");
+    }
     sqlx::query(
         "INSERT INTO gmail_account (user_id, synced_through, last_sync_at, last_error) \
          VALUES (?, ?, ?, NULL) ON DUPLICATE KEY UPDATE \

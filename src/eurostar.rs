@@ -49,6 +49,49 @@ pub const STATUS: &str = "x-travel-status";
 /// Shown as the source of a status read from a delay email.
 pub const DELAY_SOURCE: &str = "Eurostar email";
 
+/// Whether this is Eurostar's ticket email ("Your Eurostar tickets to …"),
+/// whose ticket is behind its links rather than in it.
+pub fn is_tickets(sender: &str, subject: &str) -> bool {
+    sender.to_ascii_lowercase().contains("@eurostar.com")
+        && subject.trim_start().starts_with("Your Eurostar tickets")
+}
+
+/// The Wallet pass links in a ticket email, unwrapped from the click
+/// tracking around them (`…/L0/<the link, percent-encoded>/1/…`). A pass holds
+/// the barcode as text, which kitinerary reads.
+pub fn ticket_links(html: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for href in html
+        .split("href=\"")
+        .skip(1)
+        .filter_map(|s| s.split('"').next())
+    {
+        let href = html_escape::decode_html_entities(href);
+        let link = match href.split_once("/L0/") {
+            Some((_, wrapped)) => {
+                let inner = wrapped.split_once("/1/").map_or(wrapped, |(l, _)| l);
+                url::form_urlencoded::parse(format!("x={}", inner.replace('+', "%2B")).as_bytes())
+                    .next()
+                    .map(|(_, v)| v.into_owned())
+                    .unwrap_or_default()
+            }
+            None => href.into_owned(),
+        };
+        let ok = url::Url::parse(&link).is_ok_and(|u| {
+            u.scheme() == "https"
+                && u.host_str() == Some(TICKETS_HOST)
+                && u.path().starts_with("/apple-wallet/tickets/")
+        });
+        if ok && !out.contains(&link) {
+            out.push(link);
+        }
+    }
+    out
+}
+
+/// Where Eurostar serves a ticket's Wallet pass.
+pub const TICKETS_HOST: &str = "tickets-api.eurostar.com";
+
 /// Whether this message is one this module reads.
 pub fn applies(sender: &str, subject: &str) -> bool {
     let from_eurostar = sender.to_ascii_lowercase().contains("@eurostar.com");

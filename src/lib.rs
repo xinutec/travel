@@ -4,6 +4,7 @@
 
 pub mod config;
 pub mod db;
+pub mod documents;
 pub mod error;
 pub mod eurostar;
 pub mod extract;

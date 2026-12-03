@@ -74,13 +74,24 @@ barcode-scanner app reads back as the payload, with the phone offline.
 
 ## Slice 2 — Eurostar's own tickets
 
-A ticket fetched from the operator joins the same path as an email: a stored
-`document` read by kitinerary, its token merged onto the leg by reference and
-day, shown by slice 1. Fetching is server side where the site's API answers a
-plain request with a session or pnr and surname, else a hidden WebView on the
-phone (life's ShopBridge) that posts the document to the server. Which one
-Eurostar needs is decided by research recorded here first. Refetch only what
-lacks a ticket, at most daily: it is someone else's site.
+**What was found** (the research, 2026-12): Eurostar's site talks to one
+GraphQL gateway (`site-api.eurostar.com/gateway`) that answers a booking and
+its ticket PDFs for a reference and surname, but refuses a plain request
+(403) and only answers a browser. Opening the dashboard's "Get your tickets"
+page emails the tickets: never load it unattended.
+
+That email ("Your Eurostar tickets to …") holds no ticket, but links to the
+ticket's Wallet pass on `tickets-api.eurostar.com`, which a plain request
+fetches. kitinerary reads the pass: the reservation, the train number, the
+seat and the barcode.
+
+**So the path is the mail's:** `documents.rs` follows the Wallet links in
+Eurostar's ticket emails, once each (a failure again at most daily), keeps
+the pass verbatim in `document`, and kitinerary reads it like a message. The
+itinerary merges what it yields by reference and day, and slice 1 shows the
+code. No browser and no login. The ticket email comes when Eurostar issues the
+ticket; the hidden WebView stays the fallback for an operator whose ticket is
+only in its dashboard.
 
 ## Slice 3 — the rest of the ticket path
 
