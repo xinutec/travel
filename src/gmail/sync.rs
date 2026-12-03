@@ -14,7 +14,7 @@ use sqlx::MySqlPool;
 use super::{GmailError, access_token, message, search, sender_and_subject};
 use crate::config::GmailConfig;
 use crate::state::AppState;
-use crate::{eurostar, extract, sncf, trainline};
+use crate::{booking, eurostar, extract, sncf, trainline};
 
 /// Between messages, so a first run's hundreds of fetches stay polite. Gmail
 /// also meters a per-user quota a minute; hitting it waits (`super::get`).
@@ -97,6 +97,9 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
         Ok(json) if json == "[]" && eurostar::applies(&sender, &subject) => {
             (Some(read_eurostar(&subject, &raw).unwrap_or(json)), None)
         }
+        Ok(json) if json == "[]" && booking::applies(&sender, &subject) => {
+            (Some(read_booking(&subject, &raw).unwrap_or(json)), None)
+        }
         Ok(json) if json == "[]" && sncf::applies(&sender, &subject) => {
             (Some(read_sncf(&subject, &raw).unwrap_or(json)), None)
         }
@@ -128,6 +131,13 @@ fn read_eurostar(subject: &str, raw: &[u8]) -> Option<String> {
     serde_json::to_string(&found).ok()
 }
 
+/// A stay confirmed by Booking.com, read by [`booking::read`].
+fn read_booking(subject: &str, raw: &[u8]) -> Option<String> {
+    let msg = mail_parser::MessageParser::default().parse(raw)?;
+    let found = booking::read(subject, &msg.body_html(0)?)?;
+    serde_json::to_string(&[found]).ok()
+}
+
 /// A booking email from SNCF Connect, read by [`sncf::read_message`].
 fn read_sncf(subject: &str, raw: &[u8]) -> Option<String> {
     let msg = mail_parser::MessageParser::default().parse(raw)?;
@@ -146,11 +156,12 @@ fn read_trainline(raw: &[u8]) -> Option<String> {
 /// app's own readers. A change to either reads every message again.
 pub async fn readers(binary: &str) -> Result<String> {
     Ok(format!(
-        "{} + {} + {} + {}",
+        "{} + {} + {} + {} + {}",
         extract::version(binary).await?,
         eurostar::VERSION,
         trainline::VERSION,
-        sncf::VERSION
+        sncf::VERSION,
+        booking::VERSION
     ))
 }
 
