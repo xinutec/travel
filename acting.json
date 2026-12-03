@@ -24,6 +24,11 @@
     },
     {
       "class": "OutOfScope",
+      "path": "scripts/sync-denylist.py",
+      "why": "reads travel's database read-only and writes the local, untracked dev-lint denylist"
+    },
+    {
+      "class": "OutOfScope",
       "path": "scripts/google-auth.py",
       "why": "a person runs it once to link Gmail; it writes a token file and changes nothing else"
     },

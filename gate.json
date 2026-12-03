@@ -250,6 +250,19 @@
     },
     {
       "argv": [
+        "python3",
+        "-I",
+        "scripts/sync-denylist.py",
+        "--check"
+      ],
+      "artifacts": [],
+      "cwd": ".",
+      "env": {},
+      "name": "the booking denylist is fresh",
+      "timeout_s": 60
+    },
+    {
+      "argv": [
         "nix",
         "run",
         "git+file:../dev-lint?ref=HEAD#fleet",

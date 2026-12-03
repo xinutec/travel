@@ -135,6 +135,16 @@ in  { name = "travel"
         }
       , G.checkTable "../dev-lint"
       , G.devLint "../"
+      , {-  dev-lint's PII rule refuses a booking reference only if it is on the
+            denylist, which deploy/hm-agents.nix refreshes daily from travel's own
+            data. A job that has stopped would let the next booking through in
+            silence; this says so at the next commit.
+        -}
+        G.Check::{
+        , name = "the booking denylist is fresh"
+        , argv = [ "python3", "-I", "scripts/sync-denylist.py", "--check" ]
+        , timeout_s = 60
+        }
       ]
       # G.acting "../dev-lint"
     }
