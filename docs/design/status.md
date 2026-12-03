@@ -32,7 +32,7 @@ names for phase 2; a MOTIS server at `api.transitous.org`):
 
 | Sender | Says | Shape |
 |---|---|---|
-| Eurostar `noreply@eurostar.com` | "is delayed (ref …)": train number, date, new departure and arrival ("around 18:07 … around 19:48") | English prose, one per change |
+| Eurostar `noreply@eurostar.com` | "is delayed (ref …)": train number, date, new departure and arrival ("around 18:07 … around 19:48"), or only the arrival when the delay starts on the way | English prose, one per change |
 | Trainline `comms.trainline.com` | "Your train is delayed": destination, new departure ("partira finalement à 16:40") | French or English prose, no train number |
 | SNCF `infos.sncf-voyageurs.com` | train number, date, and either a new time or a note ("about 15 minutes longer") | bilingual prose |
 | DB `deutschebahn.com` | train, station, scheduled and new time, platform, for every leg of the journey | structured text |

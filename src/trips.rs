@@ -52,9 +52,9 @@ pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
     let mut all = legs(pool, user_id).await?;
     let mut known = statuses(pool, user_id).await?;
     for leg in &mut all {
-        if let Some(k) = leg.key() {
-            leg.status = known.remove(&k);
-        }
+        // An operator's email and Transitous can both speak.
+        let looked_up = leg.key().and_then(|k| known.remove(&k));
+        leg.status = crate::status::newer(leg.status.take(), looked_up);
     }
     Ok(all)
 }

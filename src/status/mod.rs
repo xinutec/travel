@@ -44,3 +44,12 @@ pub struct Status {
     /// are the timetable, not a confirmation.
     pub real_time: bool,
 }
+
+/// Of two statuses for one leg (an operator's email, a Transitous look-up),
+/// the one checked last: the newer word wins.
+pub fn newer(a: Option<Status>, b: Option<Status>) -> Option<Status> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(if b.checked_at > a.checked_at { b } else { a }),
+        (a, b) => a.or(b),
+    }
+}

@@ -26,7 +26,7 @@ use chrono_tz::Tz;
 use serde_json::{Value, json};
 
 /// Changes when what this reads changes, so stored messages are read again.
-pub const VERSION: &str = "travel-eurostar 3";
+pub const VERSION: &str = "travel-eurostar 4";
 
 /// Marks a reservation as part of a complete statement of its booking.
 pub const STATEMENT: &str = "x-travel-statement";
@@ -39,6 +39,14 @@ pub const ARRIVE_BY: &str = "x-travel-arrive-by";
 /// own it is no trip.
 pub const ADVICE: &str = "x-travel-advice";
 
+/// What the operator said about how a leg is running, on an advice-only
+/// reservation from its delay email: `{source, departs, arrives}`, each time
+/// as kitinerary writes one.
+pub const STATUS: &str = "x-travel-status";
+
+/// Shown as the source of a status read from a delay email.
+pub const DELAY_SOURCE: &str = "Eurostar email";
+
 /// Whether this message is one this module reads.
 pub fn applies(sender: &str, subject: &str) -> bool {
     let from_eurostar = sender.to_ascii_lowercase().contains("@eurostar.com");
@@ -46,7 +54,8 @@ pub fn applies(sender: &str, subject: &str) -> bool {
     from_eurostar
         && (s.starts_with("booking confirmation")
             || s.contains("exchange confirmation")
-            || s.starts_with("essential info for your trip"))
+            || s.starts_with("essential info for your trip")
+            || s.contains(" is delayed (ref "))
 }
 
 /// What a message from Eurostar says, by its subject: a booking, or the
@@ -57,6 +66,8 @@ pub fn read_message(subject: &str, html: &str) -> Option<Vec<Value>> {
         .starts_with("essential info for your trip")
     {
         read_essential(subject, html).map(|v| vec![v])
+    } else if subject.contains(" is delayed (ref ") {
+        read_delay(subject, html).map(|v| vec![v])
     } else {
         read(html)
     }
@@ -99,6 +110,66 @@ pub fn read_essential(subject: &str, html: &str) -> Option<Value> {
             "departureDay": day.format("%Y-%m-%d").to_string(),
             "departureStation": station(&from),
             "arrivalStation": station(to.trim()),
+        },
+    }))
+}
+
+/// "Your train to … on 07/03/2030 is delayed (ref TESTZZ)", whose body says
+/// "… your journey with us from A to B on 07/03/2030 (train number 9999)."
+/// and "It will now leave A around 18:07 and arrive in B around 19:48." The
+/// new times are the operator's word on this trip, read as a status; either
+/// may be left out ("It will now arrive in B around 15:34"), not both.
+pub fn read_delay(subject: &str, html: &str) -> Option<Value> {
+    let (_, reference) = subject.trim().rsplit_once("(ref ")?;
+    let reference = reference.strip_suffix(')')?.trim();
+    if reference.len() < 5 || !reference.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let text = lines(html).join(" ");
+    let (_, rest) = text.split_once("journey with us from ")?;
+    let (from, rest) = rest.split_once(" to ")?;
+    let (to, rest) = rest.split_once(" on ")?;
+    let (date, rest) = rest.split_once(" (train number ")?;
+    let (number, rest) = rest.split_once(')')?;
+    if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let day = NaiveDate::parse_from_str(date.trim(), "%d/%m/%Y").ok()?;
+    let clock = |after: &str| -> Option<NaiveTime> {
+        let (_, t) = rest.split_once(after)?;
+        NaiveTime::parse_from_str(t.get(..5)?, "%H:%M").ok()
+    };
+    // A delay that starts on the way gives only the new arrival.
+    let leaves = clock(&format!("leave {from} around "));
+    let arr = clock(&format!("arrive in {to} around "));
+    if leaves.is_none() && arr.is_none() {
+        return None;
+    }
+    let mut status = json!({"source": DELAY_SOURCE});
+    if let Some(leaves) = leaves {
+        status["departs"] = moment(day.and_time(leaves), from)?;
+    }
+    if let Some(arr) = arr {
+        // An arrival before the departure is the next morning.
+        let arrives = match leaves {
+            Some(l) if arr < l => day.succ_opt()?.and_time(arr),
+            _ => day.and_time(arr),
+        };
+        status["arrives"] = moment(arrives, to)?;
+    }
+    Some(json!({
+        "@context": "http://schema.org",
+        "@type": "TrainReservation",
+        "reservationNumber": reference,
+        ADVICE: true,
+        STATUS: status,
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "provider": {"@type": "Organization", "name": "Eurostar"},
+            "trainNumber": format!("Eurostar {number}"),
+            "departureDay": day.format("%Y-%m-%d").to_string(),
+            "departureStation": station(from),
+            "arrivalStation": station(to),
         },
     }))
 }

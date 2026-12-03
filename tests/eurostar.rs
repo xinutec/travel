@@ -53,7 +53,7 @@ fn a_station_it_does_not_know_keeps_its_wall_time_without_a_zone() {
 }
 
 #[test]
-fn only_eurostars_bookings_and_trip_advice_are_read() {
+fn only_eurostars_bookings_trip_advice_and_delays_are_read() {
     assert!(applies(
         "Eurostar <noreply@eurostar.com>",
         "Booking confirmation | Thursday, 7 March 2030 - Reference: TESTZZ"
@@ -66,9 +66,13 @@ fn only_eurostars_bookings_and_trip_advice_are_read() {
         "Eurostar <noreply@eurostar.com>",
         "Essential info for your trip to Paris Gare du Nord on 7 March 2030 – ref TESTZZ"
     ));
-    assert!(!applies(
+    assert!(applies(
         "Eurostar <noreply@eurostar.com>",
         "Your train to London St Pancras International on 07/03/2030 is delayed (ref TESTZZ)"
+    ));
+    assert!(!applies(
+        "Eurostar <noreply@eurostar.com>",
+        "Your journey is coming up"
     ));
     assert!(!applies("Someone <a@rail.example>", "Booking confirmation"));
 }
@@ -215,5 +219,130 @@ fn eurostar_stations_are_placed_so_the_phone_can_tell_you_are_there() {
     assert!(
         l[0].to.as_ref().unwrap().geo.is_some(),
         "Brussels-Midi is placed"
+    );
+}
+
+/// A delay email, shaped as Eurostar's are: sentences between `<br>`s in
+/// one block. Contents invented.
+fn delay(leaves: &str, arrives: Option<&str>) -> (String, String) {
+    let leave = if leaves.is_empty() {
+        String::new()
+    } else {
+        format!("leave London St Pancras International around {leaves}")
+    };
+    let arrive = match (leaves.is_empty(), arrives) {
+        (_, None) => String::new(),
+        (true, Some(t)) => format!("arrive in Brussels-Midi around {t}"),
+        (false, Some(t)) => format!(" and arrive in Brussels-Midi around {t}"),
+    };
+    (
+        "Your train to Brussels-Midi on 07/03/2030 is delayed (ref TESTZZ)".into(),
+        format!(
+            "<html><body><table><tr><td><div style=\"font-size:14px\">Hello,<br><br>We're \
+             contacting you about your journey with us from London St Pancras International \
+             to Brussels-Midi on 07/03/2030 (train number 9999).<br><br>Due to an earlier \
+             train arriving late, your train is delayed. It will now {leave}{arrive}.<br><br>As a reminder, Eurostar ticket \
+             checks close:<br>• 30 minutes before departure</div></td></tr></table></body></html>"
+        ),
+    )
+}
+
+fn booked_and_delayed(mails: &[(String, String, u32)]) -> Vec<travel::itinerary::Leg> {
+    use travel::eurostar::read_message;
+    let booking = serde_json::to_string(&read(RETURN).unwrap()).unwrap();
+    let t = |h| Utc.with_ymd_and_hms(2030, 3, 7, h, 0, 0).unwrap();
+    let mut all = legs_issued(
+        &booking,
+        1,
+        Utc.with_ymd_and_hms(2030, 2, 1, 9, 0, 0).unwrap(),
+    )
+    .unwrap();
+    for (n, (s, h, at)) in mails.iter().enumerate() {
+        let found = serde_json::to_string(&read_message(s, h).unwrap()).unwrap();
+        all.extend(legs_issued(&found, 30 + n as u64, t(*at)).unwrap());
+    }
+    merge(all)
+}
+
+#[test]
+fn a_delay_email_is_the_operators_word_on_the_leg_it_names() {
+    let (s, h) = delay("08:31", Some("11:40"));
+    assert!(applies("Eurostar <noreply@eurostar.com>", &s));
+    let merged = booked_and_delayed(&[(s, h, 7)]);
+    assert_eq!(
+        merged.len(),
+        2,
+        "a delay is no trip of its own: {merged:#?}"
+    );
+    let out = &merged[0];
+    assert_eq!(
+        out.name.as_deref(),
+        Some("Eurostar 9999"),
+        "the email names the train"
+    );
+    let st = out.status.as_ref().expect("a status");
+    assert_eq!(st.source, "Eurostar email");
+    assert_eq!(
+        st.checked_at,
+        Utc.with_ymd_and_hms(2030, 3, 7, 7, 0, 0).unwrap()
+    );
+    let dep = st.departure.as_ref().unwrap();
+    // Booked 08:01 London, now around 08:31 London (GMT in March 2030).
+    assert_eq!(
+        dep.scheduled,
+        Utc.with_ymd_and_hms(2030, 3, 7, 8, 1, 0).unwrap()
+    );
+    assert_eq!(
+        dep.expected,
+        Some(Utc.with_ymd_and_hms(2030, 3, 7, 8, 31, 0).unwrap())
+    );
+    // Booked 11:05 Brussels (UTC+1), now around 11:40.
+    let arr = st.arrival.as_ref().unwrap();
+    assert_eq!(
+        arr.expected,
+        Some(Utc.with_ymd_and_hms(2030, 3, 7, 10, 40, 0).unwrap())
+    );
+    assert!(merged[1].status.is_none(), "the return is untouched");
+}
+
+#[test]
+fn the_newest_delay_email_wins_and_one_without_an_arrival_still_reads() {
+    let (s1, h1) = delay("08:31", Some("11:40"));
+    let (s2, h2) = delay("08:46", None);
+    let merged = booked_and_delayed(&[(s1, h1, 7), (s2, h2, 8)]);
+    let st = merged[0].status.as_ref().unwrap();
+    assert_eq!(
+        st.departure.as_ref().unwrap().expected,
+        Some(Utc.with_ymd_and_hms(2030, 3, 7, 8, 46, 0).unwrap())
+    );
+    assert_eq!(st.arrival, None);
+}
+
+#[test]
+fn a_delay_email_that_does_not_read_gives_nothing() {
+    use travel::eurostar::read_delay;
+    let (s, h) = delay("08:31", None);
+    assert!(read_delay(&s, &h.replace("(train number 9999)", "(train number soon)")).is_none());
+    assert!(read_delay(&s, &h.replace("around 08:31", "around half past")).is_none());
+    assert!(read_delay(&s.replace("(ref TESTZZ)", ""), &h).is_none());
+}
+
+#[test]
+fn a_delay_for_a_trip_not_booked_shows_nothing() {
+    use travel::eurostar::read_message;
+    let (s, h) = delay("08:31", None);
+    let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
+    assert!(merge(legs(&a, 1).unwrap()).is_empty());
+}
+
+#[test]
+fn a_delay_that_starts_on_the_way_gives_only_the_arrival() {
+    let (s, h) = delay("", Some("11:40"));
+    let merged = booked_and_delayed(&[(s, h, 9)]);
+    let st = merged[0].status.as_ref().unwrap();
+    assert_eq!(st.departure, None);
+    assert_eq!(
+        st.arrival.as_ref().unwrap().expected,
+        Some(Utc.with_ymd_and_hms(2030, 3, 7, 10, 40, 0).unwrap())
     );
 }

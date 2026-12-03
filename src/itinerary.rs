@@ -108,6 +108,31 @@ pub struct Leg {
     #[serde(skip)]
     #[ts(skip)]
     pub advice: bool,
+    /// What an operator's email said about how it runs (`eurostar::STATUS`);
+    /// [`merge`] turns the newest into the leg's status.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub reported: Option<Reported>,
+}
+
+/// An operator's word on how a leg runs, as its email gave it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reported {
+    pub source: String,
+    pub departs: Option<DateTime<Utc>>,
+    pub arrives: Option<DateTime<Utc>>,
+    /// When the email arrived.
+    pub at: Option<DateTime<Utc>>,
+}
+
+fn reported(v: Option<&Value>) -> Option<Reported> {
+    let v = v?;
+    Some(Reported {
+        source: text(v, "source")?,
+        departs: when(v.get("departs")).instant(),
+        arrives: when(v.get("arrives")).instant(),
+        at: None,
+    })
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -282,6 +307,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
             .get(crate::eurostar::ADVICE)
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        reported: reported(r.get(crate::eurostar::STATUS)),
     };
     match ty {
         "TrainReservation" | "BusReservation" => {
@@ -371,6 +397,9 @@ pub fn legs_issued(
     let mut found = legs(extracted, message)?;
     for l in &mut found {
         l.issued = Some(issued);
+        if let Some(r) = &mut l.reported {
+            r.at = Some(issued);
+        }
     }
     Ok(found)
 }
@@ -488,6 +517,13 @@ fn absorb(into: &mut Leg, from: &Leg) {
             into.tickets.push(t.clone());
         }
     }
+    if from
+        .reported
+        .as_ref()
+        .is_some_and(|f| into.reported.as_ref().is_none_or(|i| f.at > i.at))
+    {
+        into.reported.clone_from(&from.reported);
+    }
     into.cancelled |= from.cancelled;
     into.advice &= from.advice;
     for m in &from.messages {
@@ -527,8 +563,38 @@ pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
         }
     }
     out.retain(|l| !l.advice);
+    for l in &mut out {
+        l.status = l.reported.as_ref().and_then(|r| reported_status(l, r));
+    }
     out.sort_by_key(sort_key);
     out
+}
+
+/// An email's word as a status: its times against the booked ones. Without a
+/// booked instant there is nothing to be late against, and no status.
+fn reported_status(leg: &Leg, r: &Reported) -> Option<crate::status::Status> {
+    let call = |booked: Option<DateTime<Utc>>, expected: Option<DateTime<Utc>>| {
+        Some(crate::status::Call {
+            scheduled: booked?,
+            expected: Some(expected?),
+            track: None,
+            scheduled_track: None,
+            cancelled: false,
+        })
+    };
+    let departure = call(leg.starts.instant(), r.departs);
+    let arrival = call(leg.ends.instant(), r.arrives);
+    if departure.is_none() && arrival.is_none() {
+        return None;
+    }
+    Some(crate::status::Status {
+        source: r.source.clone(),
+        checked_at: r.at?,
+        departure,
+        arrival,
+        cancelled: false,
+        real_time: true,
+    })
 }
 
 /// UTC when known, else the wall time read as if it were UTC: hours off at

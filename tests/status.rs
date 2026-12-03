@@ -200,3 +200,17 @@ fn a_late_train_is_followed_until_its_expected_arrival() {
     assert!(due(&leg, None, utc("2030-03-07T18:50:00Z")));
     assert!(!due(&leg, None, utc("2030-03-07T19:10:00Z")));
 }
+
+#[test]
+fn of_an_email_and_a_look_up_the_newer_word_wins() {
+    use travel::status::newer;
+    let at = |h| {
+        let mut s = read(&json(TRIP), &run(), &booked(), utc("2030-03-07T00:00:00Z")).unwrap();
+        s.checked_at = utc(&format!("2030-03-07T{h:02}:00:00Z"));
+        s
+    };
+    assert_eq!(newer(Some(at(9)), Some(at(10))), Some(at(10)));
+    assert_eq!(newer(Some(at(11)), Some(at(10))), Some(at(11)));
+    assert_eq!(newer(None, Some(at(10))), Some(at(10)));
+    assert_eq!(newer(Some(at(9)), None), Some(at(9)));
+}
