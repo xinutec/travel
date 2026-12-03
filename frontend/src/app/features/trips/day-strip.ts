@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { Leg } from '../../models';
-import { duration, strip } from '../../timeline';
+import { duration, elapsed, strip } from '../../timeline';
 
 /** Hours on the strip's scale are labelled every three. */
 const TICK = 3;
@@ -21,8 +21,14 @@ const COLOURS = ['c0', 'c1', 'c2'] as const;
 })
 export class DayStrip {
   readonly legs = input.required<Leg[]>();
+  /** The reader's now; on today's strip, what is behind it is shaded. */
+  readonly now = input.required<Date>();
 
   readonly strip = computed(() => strip(this.legs()));
+  readonly nowAt = computed(() => {
+    const s = this.strip();
+    return s ? elapsed(s, this.now()) : null;
+  });
   readonly ticks = computed(() => {
     const s = this.strip();
     if (!s) return [];

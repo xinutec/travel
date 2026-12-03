@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Leg, When } from './models';
-import { at, duration, metres, next, strip, until } from './timeline';
+import { at, duration, elapsed, metres, next, strip, until } from './timeline';
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
@@ -69,6 +69,23 @@ describe('strip', () => {
   it('names no walk when the change is at one station', () => {
     const same = { ...tgv, from: { name: 'Paris Gare du Nord', country: 'FR', geo: null } };
     expect(strip([eurostar, same])!.changes[0].walk).toBeNull();
+  });
+});
+
+describe('now on the strip', () => {
+  // Built from the strip's own day, so the test holds in any zone it runs in.
+  const s = strip([eurostar, tgv])!;
+  const later = (hours: number) => new Date(s.day.getTime() + hours * 3_600_000);
+
+  it('is where now falls, on today’s strip only', () => {
+    expect(elapsed(s, later(12.5))).toBeCloseTo(12.5, 5);
+    expect(elapsed(s, later(36))).toBeNull();
+    expect(elapsed(s, later(-12))).toBeNull();
+  });
+
+  it('stays on the bar before it starts and after it ends', () => {
+    expect(elapsed(s, later(1))).toBe(s.start);
+    expect(elapsed(s, later(23.5))).toBe(s.end);
   });
 });
 

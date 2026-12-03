@@ -38,6 +38,25 @@
   color: var(--mat-sys-on-secondary);
 }
 
+// The day so far, dimmed over whatever it covers, with a line at its edge.
+.past {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: color-mix(in srgb, var(--mat-sys-surface) 55%, transparent);
+  pointer-events: none;
+}
+
+.now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mat-sys-primary);
+}
+
 .gap {
   position: absolute;
   top: calc(50% - 0.25rem);

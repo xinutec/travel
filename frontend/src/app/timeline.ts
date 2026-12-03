@@ -18,6 +18,8 @@ export interface Change {
 }
 
 export interface Strip {
+  /** The reader's local midnight the hours count from. */
+  day: Date;
   start: number;
   end: number;
   segments: Segment[];
@@ -62,7 +64,16 @@ export function strip(legs: Leg[]): Strip | null {
   // At least 07–21, widened to whole hours around what is placed.
   const start = Math.min(7, Math.floor(Math.min(...segments.map((s) => s.from))));
   const end = Math.max(21, Math.ceil(Math.max(...segments.map((s) => s.to))));
-  return { start, end, segments, changes };
+  return { day, start, end, segments, changes };
+}
+
+/**
+ * Where now falls on a strip, in its hours: `null` unless the strip is
+ * today's, and held to its ends so the shading never spills off the bar.
+ */
+export function elapsed(s: Strip, now: Date): number | null {
+  if (s.day.toDateString() !== now.toDateString()) return null;
+  return Math.min(s.end, Math.max(s.start, hourOf(now.toISOString(), s.day)));
 }
 
 /** "1 h 04", "45 min". */

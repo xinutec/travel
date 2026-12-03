@@ -26,16 +26,25 @@ interface Day {
   legs: Leg[];
 }
 
-function byDay(legs: Leg[]): Day[] {
-  const days: Day[] = [];
+/**
+ * Legs grouped by the day they start, one group per day whatever order they
+ * came in, days in date order (undated last). `newestFirst` reverses the days,
+ * for what is past.
+ */
+function byDay(legs: Leg[], newestFirst = false): Day[] {
+  const days = new Map<string, Day>();
   for (const leg of legs) {
     const key = dayKey(leg);
-    const last = days.at(-1);
-    if (last?.key === key) last.legs.push(leg);
-    else days.push({ key, label: dayOf(leg.starts) || 'Date unknown', legs: [leg] });
+    const day = days.get(key);
+    if (day) day.legs.push(leg);
+    else days.set(key, { key, label: dayOf(leg.starts) || 'Date unknown', legs: [leg] });
   }
-  return days;
+  const order = (d: Day) => d.key || '\uffff';
+  const sorted = [...days.values()].sort((a, b) => order(a).localeCompare(order(b)));
+  return newestFirst ? sorted.filter((d) => d.key).reverse().concat(sorted.filter((d) => !d.key)) : sorted;
 }
+
+const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 const ICON: Record<Kind, string> = {
   train: 'train',
@@ -80,14 +89,19 @@ export class Trips {
   /** Newest first: the trip just taken is the one looked for. */
   readonly past = computed(() =>
     byDay(
-      this.loaded()
-        .filter((l) => isPast(l, this.now()))
-        .reverse(),
+      this.loaded().filter((l) => isPast(l, this.now())),
+      true,
     ),
   );
   readonly unlinked = computed(() => this.status.hasValue() && !this.status.value().linked);
 
   readonly icon = (k: Kind) => ICON[k];
+  /** Today as a day key (`YYYY-MM-DD`), on the reader's calendar. */
+  readonly today = computed(() => {
+    const n = this.now();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  });
+  readonly clock = (d: Date) => CLOCK.format(d);
 
   constructor() {
     const tick = setInterval(() => this.now.set(new Date()), 60_000);

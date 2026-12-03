@@ -22,8 +22,13 @@
   />
 
   <ng-template #day let-day>
-    <h3 class="day">{{ day.label }}</h3>
-    <app-day-strip class="day-strip" [legs]="day.legs" />
+    <h3 class="day">
+      <span>{{ day.label }}</span>
+      @if (day.key === today()) {
+        <span class="today tnum">today · {{ clock(now()) }}</span>
+      }
+    </h3>
+    <app-day-strip class="day-strip" [legs]="day.legs" [now]="now()" />
     @for (leg of day.legs; track $index) {
       <mat-card appearance="outlined" class="leg" [class.cancelled]="leg.cancelled">
         <mat-card-content>

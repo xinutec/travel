@@ -12,6 +12,10 @@
         {{ g.label }}
       </div>
     }
+    @if (nowAt(); as h) {
+      <div class="past" [style.width.%]="at(h)"></div>
+      <div class="now" [style.left.%]="at(h)"></div>
+    }
   </div>
   <div class="ticks">
     @for (h of ticks(); track h) {

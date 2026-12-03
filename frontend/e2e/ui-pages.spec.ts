@@ -251,3 +251,18 @@ test('trips — without location, the card still asks you to be there by', async
   await page.getByText('Be at').waitFor();
   await expect(page.locator('app-next-up')).not.toContainText('You’re at');
 });
+
+test('trips — today’s strip shades the day so far and its heading says the time', async ({
+  page,
+}, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-07T12:40:00Z') });
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('today ·').waitFor();
+  const today = page.locator('app-day-strip').first();
+  await expect(today.locator('.past')).toHaveCount(1);
+  await expect(today.locator('.now')).toHaveCount(1);
+  // Only today's strip.
+  await expect(page.locator('app-day-strip .past')).toHaveCount(1);
+  await expectCleanLayout(page, testInfo);
+});

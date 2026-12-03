@@ -1,7 +1,16 @@
 .day {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
   margin: 1.25rem 0 0.5rem;
   font: var(--mat-sys-title-small);
   color: var(--mat-sys-on-surface-variant);
+
+  .today {
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-primary);
+  }
 }
 
 .day-strip {
