@@ -1,23 +1,34 @@
-//! Trainline's delay emails: a destination and a new time, and nothing that
-//! names the booking. The message keeps the real email's wording; the
-//! stations, times and days are invented.
+//! Trainline's delay emails: the journey as booked and as it now runs, and
+//! nothing that names the booking. The HTML keeps the real email's order of
+//! values; the stations, times and days are invented.
 
 use chrono::{TimeZone, Utc};
 use serde_json::json;
 use travel::itinerary::{Leg, legs_issued, merge};
 use travel::trainline::{applies, read_delay};
 
-/// The body, as Trainline's email has it.
-fn email(to: &str, at: &str) -> String {
+/// The HTML, in the real email's order: the journey's day, then each end's
+/// booked time and station, and its new time when it moved.
+fn email(day: &str, dep: (&str, Option<&str>), arr: (&str, Option<&str>)) -> String {
+    let moved = |t: Option<&str>| {
+        t.map(|t| format!("<tr><td>{t}</td></tr>"))
+            .unwrap_or_default()
+    };
     format!(
-        "<html><body><table><tr><td>Votre train a du retard</td></tr><tr><td>\
-         Votre train pour {to} partira finalement à {at}<br>Mais pas de panique : \
-         consultez dans notre app les infos de votre trajet en temps réel</td></tr>\
-         </table></body></html>"
+        "<html><body><table><tr><td>Sorry, your train is delayed</td></tr>\
+         <tr><td>Your train to Testville Hbf will now depart at 16:15</td></tr>\
+         <tr><td>View in app</td></tr><tr><td>Your journey on {day}</td></tr>\
+         <tr><td>Outward</td></tr><tr><td>{}&emsp;Paris Gare de l’Est</td></tr>{}\
+         <tr><td>{}&emsp;Testville Hbf</td></tr>{}<tr><td>--&gt;</td></tr>\
+         <tr><td>Privacy Policy</td></tr></table></body></html>",
+        dep.0,
+        moved(dep.1),
+        arr.0,
+        moved(arr.1)
     )
 }
 
-/// A booked TGV, Paris Est 15:55 Paris time to Karlsruhe, on `day`.
+/// A booked TGV from Paris Est to Testville, as the ticket PDF writes it.
 fn tgv(reference: &str, day: &str, dep: &str) -> String {
     json!([{
         "@type": "TrainReservation",
@@ -26,22 +37,25 @@ fn tgv(reference: &str, day: &str, dep: &str) -> String {
             "@type": "TrainTrip",
             "trainNumber": "TGV INOUI 9999",
             "departureStation": {"@type": "TrainStation", "name": "PARIS EST"},
-            "arrivalStation": {"@type": "TrainStation", "name": "KARLSRUHE HBF"},
-            "departureTime": {"@type": "QDateTime", "@value": format!("{day}T{dep}:00+01:00"), "timezone": "Europe/Paris"}
+            "arrivalStation": {"@type": "TrainStation", "name": "TESTVILLE HBF"},
+            "departureTime": {"@type": "QDateTime", "@value": format!("{day}T{dep}:00+01:00"), "timezone": "Europe/Paris"},
+            "arrivalTime": {"@type": "QDateTime", "@value": format!("{day}T18:34:00+01:00"), "timezone": "Europe/Berlin"}
         }
     }])
     .to_string()
 }
 
-fn with_note(bookings: &[String], note: &str) -> Vec<Leg> {
+fn with_notes(bookings: &[String], notes: &[(String, u32)]) -> Vec<Leg> {
     let booked_at = Utc.with_ymd_and_hms(2030, 2, 1, 9, 0, 0).unwrap();
     let mut all = Vec::new();
     for (n, b) in bookings.iter().enumerate() {
         all.extend(legs_issued(b, n as u64 + 1, booked_at).unwrap());
     }
-    let received = Utc.with_ymd_and_hms(2030, 3, 7, 14, 30, 0).unwrap();
-    let found = read_delay(note, received).expect("the note reads");
-    all.extend(legs_issued(&json!([found]).to_string(), 99, received).unwrap());
+    for (n, (html, hour)) in notes.iter().enumerate() {
+        let found = read_delay(html).expect("the note reads");
+        let at = Utc.with_ymd_and_hms(2030, 3, 7, *hour, 0, 0).unwrap();
+        all.extend(legs_issued(&json!([found]).to_string(), 90 + n as u64, at).unwrap());
+    }
     merge(all)
 }
 
@@ -57,71 +71,78 @@ fn only_trainlines_delay_mail_is_read() {
     ));
     assert!(!applies(
         "Trainline <no-reply@comms.trainline.com>",
-        "Your next trip"
+        "Get ready for Testville Hbf"
     ));
 }
 
 #[test]
-fn the_delay_goes_to_the_train_to_that_place_that_day() {
-    let all = with_note(
-        &[tgv("TESTAA", "2030-03-07", "15:55")],
-        &email("Karlsruhe Hbf", "16:40"),
+fn the_delay_goes_to_the_train_booked_then_and_there() {
+    let note = email(
+        "07/03/2030",
+        ("15:55", Some("16:40")),
+        ("18:34", Some("19:34")),
     );
+    let all = with_notes(&[tgv("TESTAA", "2030-03-07", "15:55")], &[(note, 14)]);
     assert_eq!(all.len(), 1, "a note is no trip of its own: {all:#?}");
     let st = all[0].status.as_ref().expect("a status");
     assert_eq!(st.source, "Trainline email");
+    // 16:40 in Paris, 19:34 in the arrival's own zone.
     let dep = st.departure.as_ref().unwrap();
     assert_eq!(
         dep.scheduled,
         Utc.with_ymd_and_hms(2030, 3, 7, 14, 55, 0).unwrap()
     );
-    // 16:40 in the train's own zone.
     assert_eq!(
         dep.expected,
         Some(Utc.with_ymd_and_hms(2030, 3, 7, 15, 40, 0).unwrap())
     );
+    let arr = st.arrival.as_ref().unwrap();
+    assert_eq!(
+        arr.expected,
+        Some(Utc.with_ymd_and_hms(2030, 3, 7, 18, 34, 0).unwrap())
+    );
 }
 
 #[test]
-fn a_note_that_fits_no_train_or_two_goes_nowhere() {
-    // Another day.
-    let other_day = with_note(
-        &[tgv("TESTAA", "2030-03-08", "15:55")],
-        &email("Karlsruhe Hbf", "16:40"),
+fn the_newer_note_wins() {
+    let first = email(
+        "07/03/2030",
+        ("15:55", Some("16:40")),
+        ("18:34", Some("19:34")),
     );
-    assert!(other_day[0].status.is_none());
-    // Another destination.
-    let elsewhere = with_note(
+    let second = email(
+        "07/03/2030",
+        ("15:55", Some("16:15")),
+        ("18:34", Some("19:09")),
+    );
+    let all = with_notes(
         &[tgv("TESTAA", "2030-03-07", "15:55")],
-        &email("Strasbourg", "16:40"),
+        &[(first, 14), (second, 15)],
     );
-    assert!(elsewhere[0].status.is_none());
-    // A "delay" to before the booked time is no delay of this train.
-    let earlier = with_note(
-        &[tgv("TESTAA", "2030-03-07", "15:55")],
-        &email("Karlsruhe Hbf", "15:10"),
+    let dep = all[0].status.as_ref().unwrap().departure.clone().unwrap();
+    assert_eq!(
+        dep.expected,
+        Some(Utc.with_ymd_and_hms(2030, 3, 7, 15, 15, 0).unwrap())
     );
-    assert!(earlier[0].status.is_none());
-    // Two trains it could be: neither.
-    let two = with_note(
-        &[
-            tgv("TESTAA", "2030-03-07", "15:55"),
-            tgv("TESTBB", "2030-03-07", "16:10"),
-        ],
-        &email("Karlsruhe Hbf", "16:40"),
-    );
-    assert!(two.iter().all(|l| l.status.is_none()), "{two:#?}");
 }
 
 #[test]
-fn another_wording_gives_nothing() {
-    let received = Utc.with_ymd_and_hms(2030, 3, 7, 14, 30, 0).unwrap();
+fn a_note_for_another_train_or_day_goes_nowhere() {
+    let note = email("07/03/2030", ("15:55", Some("16:40")), ("18:34", None));
+    // Another day; another booked time.
+    for booking in [
+        tgv("TESTAA", "2030-03-08", "15:55"),
+        tgv("TESTAA", "2030-03-07", "16:10"),
+    ] {
+        let all = with_notes(&[booking], &[(note.clone(), 14)]);
+        assert!(all[0].status.is_none(), "{all:#?}");
+    }
+}
+
+#[test]
+fn a_note_with_nothing_moved_or_another_shape_gives_nothing() {
+    assert!(read_delay(&email("07/03/2030", ("15:55", None), ("18:34", None))).is_none());
     assert!(
-        read_delay(
-            "<p>Your train to Karlsruhe Hbf will now leave at 16:40</p>",
-            received
-        )
-        .is_none()
+        read_delay("<p>Votre train pour Testville Hbf partira finalement à 16:40</p>").is_none()
     );
-    assert!(read_delay(&email("Karlsruhe Hbf", "bientôt"), received).is_none());
 }

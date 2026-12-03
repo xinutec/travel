@@ -40,7 +40,7 @@ names for phase 2; a MOTIS server at `api.transitous.org`):
 | Sender | Says | Shape |
 |---|---|---|
 | Eurostar `noreply@eurostar.com` | "is delayed (ref …)": train number, date, new departure and arrival ("around 18:07 … around 19:48"), or only the arrival when the delay starts on the way | English prose, one per change |
-| Trainline `comms.trainline.com` | "Your train is delayed": destination, new departure ("partira finalement à 16:40") | French or English prose, no train number |
+| Trainline `comms.trainline.com` | "Your train is delayed": the journey's day, each end's booked time and station, and its new time | HTML in English (the plain-text part is French and says less), no booking reference or train number |
 | SNCF `infos.sncf-voyageurs.com` | train number, date, and either a new time or a note ("about 15 minutes longer") | bilingual prose |
 | DB `deutschebahn.com` | train, station, scheduled and new time, platform, for every leg of the journey | structured text |
 | SWISS, Air Canada | flight delays | prose |
@@ -87,9 +87,10 @@ and flights.
 (`x-travel-status`, folded onto the leg with the same booking and day by the
 itinerary merge). Of an email and a look-up, the newer word wins
 (`status::newer`). Eurostar's and Trainline's are read now. Trainline's
-names no booking, only a destination and a new wall time: it attaches to the
-one train that fits it that day (same destination, booked to leave before the
-new time), placed in that train's zone, or to none.
+names no booking: its HTML gives the journey's day, each end's booked wall
+time and station and the new time; it attaches to the one train booked then,
+between those stations, with the new times placed in that train's zones, or
+to none.
 
 **Frontend.** One time per leg for everything that counts down (`leavesAt`,
 `arrivesAt` in `when.ts`): the Next card, the day strip and its changes, and

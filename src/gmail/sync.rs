@@ -91,10 +91,9 @@ pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64)
         Ok(json) if json == "[]" && eurostar::applies(&sender, &subject) => {
             (Some(read_eurostar(&subject, &raw).unwrap_or(json)), None)
         }
-        Ok(json) if json == "[]" && trainline::applies(&sender, &subject) => (
-            Some(read_trainline(&raw, received.and_utc()).unwrap_or(json)),
-            None,
-        ),
+        Ok(json) if json == "[]" && trainline::applies(&sender, &subject) => {
+            (Some(read_trainline(&raw).unwrap_or(json)), None)
+        }
         Ok(json) => (Some(json), None),
         Err(e) => (None, Some(format!("{e:#}"))),
     };
@@ -121,9 +120,9 @@ fn read_eurostar(subject: &str, raw: &[u8]) -> Option<String> {
 }
 
 /// A delay email from Trainline, read by [`trainline::read_delay`].
-fn read_trainline(raw: &[u8], received: chrono::DateTime<Utc>) -> Option<String> {
+fn read_trainline(raw: &[u8]) -> Option<String> {
     let msg = mail_parser::MessageParser::default().parse(raw)?;
-    let found = trainline::read_delay(&msg.body_html(0)?, received)?;
+    let found = trainline::read_delay(&msg.body_html(0)?)?;
     serde_json::to_string(&[found]).ok()
 }
 
