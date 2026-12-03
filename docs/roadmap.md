@@ -66,6 +66,20 @@ aggregator account.
 An operator not supported yet gets the hand-off: its booking page opens with
 the route and date filled in.
 
+### Later — pack
+
+What to take on a trip, kept with the trip: a list per trip of what to bring,
+with a check for each thing once it is packed. Some of it the app can suggest
+from the trip itself (a passport for a border crossing, a charger, clothes for
+the nights away); what only the traveller knows (a present for a birthday on
+the trip) is added by hand, or by the assistant on the traveller's behalf when
+it comes up in conversation, so it lands on the trip's list without a second
+step. That needs a small write API for the list, used the way life's to-dos are
+written from outside.
+
+Not started; noted so the data model leaves room for it (a list belongs to a
+trip, and a trip is the itinerary's legs grouped by time and place).
+
 ## Out of scope
 
 - Aggregators' booking APIs: paid business contracts. Phase 3 books through
