@@ -24,11 +24,16 @@ names for phase 2; a MOTIS server at `api.transitous.org`):
   (`20261203_15:55_fr-horaires-sncf_…`), so once found it is followed by id.
 - One train can appear twice, from two feeds (the ICE 9590 from DB's and from
   SNCF's): prefer the copy with `realTime`, then the one with a platform.
-- **The Eurostar feed's times are an hour early** (London times read as Paris
-  time, so all year): 9018, booked 11:31 London (11:31Z), is listed at 10:31Z.
-  It has platforms and no real-time data. The client corrects this one known
-  fault (`MISREAD` in `transitous.rs`), and the booked time must still match,
-  so the correction lapses by itself if the feed is fixed.
+- **The Eurostar feed's trips from London are an hour early** (written in
+  London time, read as Paris time, so all year): 9018, booked 11:31 London
+  (11:31Z), is listed at 10:31Z. Its trips from Paris are right (9047, 17:06
+  Paris, listed 16:06Z). It has platforms and no real-time data. The client
+  corrects this one known fault for trips that start in London (`MISREAD` in
+  `transitous.rs`); a time as listed always wins, and the booked time must
+  still match, so the correction lapses by itself if the feed is fixed.
+- **Eurostar's confirmations name no train number.** Such a leg is matched by
+  operator (`agencyName`), boarding station and booked minute instead, and
+  keyed by its departure time.
 
 **The operators' emails** (all already in the mailbox):
 

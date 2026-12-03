@@ -34,10 +34,12 @@ const RADIUS: u32 = 500;
 /// look-ahead covers its delay.
 const LOOK_AHEAD: Duration = Duration::hours(6);
 
-/// Feeds whose times Transitous reads in the wrong zone: the feed's id as it
-/// appears in a trip id, the zone its times are written in, the zone they are
-/// read as. Eurostar's lists London times as Paris times, so every train
-/// shows an hour early (9018, booked 11:31 London, listed 10:31Z).
+/// Feeds whose times Transitous reads in the wrong zone, for trips that start
+/// in one zone: the feed's id as it appears in a trip id, the zone those trips
+/// start in (and are written in), the zone they are read as. Eurostar's trips
+/// from London are written in London time and read as Paris time, so they
+/// show an hour early (9018, booked 11:31 London, listed 10:31Z); its trips
+/// from Paris are right.
 const MISREAD: [(&str, Tz, Tz); 1] = [(
     "fr-eurostar-gtfs-plan-de-transport-et-temps-reel",
     chrono_tz::Europe::London,
@@ -56,23 +58,37 @@ fn offset(tz: Tz, at: DateTime<Utc>) -> Duration {
     ))
 }
 
-/// What may have to be added to a run's listed times: nothing, then its
-/// feed's known misreading.
-fn corrections(trip_id: &str, at: DateTime<Utc>) -> Vec<Duration> {
+/// What may have to be added to a run's listed times: nothing, then the
+/// known misreading of its feed, if the trip starts (`origin`, an IANA zone)
+/// where that misreading happens.
+fn corrections(trip_id: &str, origin: Option<&str>, at: DateTime<Utc>) -> Vec<Duration> {
     let mut out = vec![Duration::zero()];
     for (feed, written, read_as) in MISREAD {
-        if trip_id.contains(&format!("_{feed}_")) {
+        if trip_id.contains(&format!("_{feed}_")) && origin == Some(written.name()) {
             out.push(offset(read_as, at) - offset(written, at));
         }
     }
     out
 }
 
-/// The correction that makes a listed time the booked one, if any does.
-fn matching(trip_id: &str, listed: DateTime<Utc>, booked: DateTime<Utc>) -> Option<Duration> {
-    corrections(trip_id, listed)
+/// The correction that makes a listed time the booked one, if any does; none
+/// at all is tried first.
+fn matching(
+    trip_id: &str,
+    origin: Option<&str>,
+    listed: DateTime<Utc>,
+    booked: DateTime<Utc>,
+) -> Option<Duration> {
+    corrections(trip_id, origin, listed)
         .into_iter()
         .find(|c| listed + *c == booked)
+}
+
+/// The correction a `stoptimes` entry needs to be the booked train.
+fn entry_fix(s: &Value, booked: DateTime<Utc>) -> Option<Duration> {
+    let listed = s.get("place").and_then(|p| time(p, "scheduledDeparture"))?;
+    let origin = s.get("tripFrom").and_then(|f| text(f, "tz"));
+    matching(text(s, "tripId")?, origin, listed, booked)
 }
 
 /// The run a booked train is, as Transitous names it.
@@ -97,27 +113,53 @@ fn flag(v: &Value, key: &str) -> bool {
     v.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// The run in a `stoptimes` answer that is the booked train: same number,
-/// same scheduled departure. One train listed by two feeds (DB's and SNCF's)
-/// is one run: the copy with real-time data leads, then one with a platform.
-pub fn pick(stoptimes: &Value, number: &str, booked: DateTime<Utc>) -> Option<Run> {
+/// What a booking says the train is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Train<'a> {
+    /// Its number ("9577").
+    Number(&'a str),
+    /// Only who runs it ("Eurostar", whose bookings name no number): one
+    /// operator's train leaving one station at one minute is still one train.
+    Operator(&'a str),
+}
+
+impl<'a> Train<'a> {
+    pub fn of(leg: &'a Leg) -> Option<Self> {
+        leg.train_number()
+            .map(Train::Number)
+            .or_else(|| leg.provider.as_deref().map(Train::Operator))
+    }
+
+    fn is(self, s: &Value) -> bool {
+        match self {
+            Train::Number(n) => text(s, "tripShortName") == Some(n),
+            Train::Operator(o) => {
+                text(s, "agencyName").is_some_and(|a| a.to_lowercase().contains(&o.to_lowercase()))
+            }
+        }
+    }
+}
+
+/// The run in a `stoptimes` answer that is the booked train: the same train
+/// and the same scheduled departure. One train listed by two feeds (DB's and
+/// SNCF's) is one run: the copy with real-time data leads, then one with a
+/// platform.
+pub fn pick(stoptimes: &Value, train: Train<'_>, booked: DateTime<Utc>) -> Option<Run> {
     stoptimes
         .get("stopTimes")?
         .as_array()?
         .iter()
-        .filter(|s| text(s, "tripShortName") == Some(number))
-        .filter(|s| {
-            s.get("place")
-                .and_then(|p| time(p, "scheduledDeparture"))
-                .and_then(|t| matching(text(s, "tripId")?, t, booked))
-                .is_some()
-        })
-        .max_by_key(|s| {
+        .filter(|s| train.is(s))
+        .filter_map(|s| Some((s, entry_fix(s, booked)?)))
+        // As listed beats corrected; then real-time data, then a platform.
+        .max_by_key(|(s, fix)| {
             (
+                fix.is_zero(),
                 flag(s, "realTime"),
                 s.get("place").and_then(|p| text(p, "track")).is_some(),
             )
         })
+        .map(|(s, _)| s)
         .map(|s| Run {
             trip_id: text(s, "tripId").unwrap_or_default().to_string(),
             stop_id: s
@@ -220,6 +262,7 @@ pub fn read(trip: &Value, run: &Run, leg: &Leg, checked_at: DateTime<Utc>) -> Op
 
     let fix = matching(
         &run.trip_id,
+        part.get("from").and_then(|f| text(f, "tz")),
         time(board, "scheduledDeparture")?,
         leg.starts.instant()?,
     )?;
@@ -294,8 +337,8 @@ impl Transitous<'_> {
 
     /// The run that is `leg`, if Transitous has one whose timetable agrees.
     pub async fn find(&self, leg: &Leg) -> Result<Option<Run>> {
-        let (Some(number), Some(booked), Some(from)) =
-            (leg.train_number(), leg.starts.instant(), leg.from.as_ref())
+        let (Some(train), Some(booked), Some(from)) =
+            (Train::of(leg), leg.starts.instant(), leg.from.as_ref())
         else {
             return Ok(None);
         };
@@ -316,7 +359,7 @@ impl Transitous<'_> {
                 ],
             )
             .await?;
-        Ok(pick(&answer, number, booked))
+        Ok(pick(&answer, train, booked))
     }
 
     /// How `run` is going, for `leg`.

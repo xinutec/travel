@@ -3,7 +3,8 @@
   {
    "place": {"name": "St-Pancras-International", "stopId": "fr-eurostar-gtfs-plan-de-transport-et-temps-reel_st_pancras", "lat": 51.5319, "lon": -0.1263, "tz": "Europe/London",
              "scheduledDeparture": "2030-03-07T10:31:00Z", "departure": "2030-03-07T10:31:00Z", "track": "9", "cancelled": false},
-   "mode": "HIGHSPEED_RAIL", "realTime": false, "tripShortName": "9998", "displayName": "EST 9998",
+   "mode": "HIGHSPEED_RAIL", "realTime": false, "agencyName": "Eurostar", "tripShortName": "9998",
+   "tripFrom": {"name": "St-Pancras-International", "tz": "Europe/London"}, "displayName": "EST 9998",
    "tripId": "20300307_11:31_fr-eurostar-gtfs-plan-de-transport-et-temps-reel_9998-0307", "cancelled": false, "tripCancelled": false
   }
  ]

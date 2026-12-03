@@ -621,14 +621,21 @@ impl Leg {
     }
 
     /// What names this leg across re-reads of the mail: kind, booking, day and
-    /// train. Message ids change when mail is re-read; this does not.
+    /// train (its number, or its departure time where the booking names none,
+    /// as Eurostar's do). Message ids change when mail is re-read; this does not.
     pub fn key(&self) -> Option<String> {
+        if self.kind != Kind::Train {
+            return None;
+        }
+        let train = match self.train_number() {
+            Some(n) => n.to_string(),
+            None => format!("at {}", timed(&self.starts)?.get(11..16)?),
+        };
         Some(format!(
-            "{:?}|{}|{}|{}",
+            "{:?}|{}|{}|{train}",
             self.kind,
             self.reference.as_deref()?,
             day(&self.starts)?,
-            self.train_number()?
         ))
     }
 }

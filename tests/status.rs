@@ -7,7 +7,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde_json::{Value, json};
 use travel::itinerary::{Geo, Kind, Leg, Place, When, legs};
 use travel::status::poll::due;
-use travel::status::transitous::{Run, pick, read};
+use travel::status::transitous::{Run, Train, pick, read};
 
 const STOPTIMES: &str = include_str!("fixtures/transitous/stoptimes.json");
 const TRIP: &str = include_str!("fixtures/transitous/trip.json");
@@ -70,7 +70,12 @@ fn a_booked_train_knows_its_number_instant_and_key() {
 
 #[test]
 fn the_run_is_the_one_whose_timetable_matches_the_booking() {
-    let run = pick(&json(STOPTIMES), "9999", utc("2030-03-07T14:55:00Z")).unwrap();
+    let run = pick(
+        &json(STOPTIMES),
+        Train::Number("9999"),
+        utc("2030-03-07T14:55:00Z"),
+    )
+    .unwrap();
     // Two feeds list the train; the one with real-time data leads.
     assert_eq!(run.trip_id, "20300307_15:55_fr-sncf_TEST9999");
     assert_eq!(run.stop_id, "fr-sncf_PARIS_EST");
@@ -81,11 +86,19 @@ fn a_timetable_an_hour_off_is_not_the_train() {
     // Same number, same station, wrong timetable, in a feed with no known
     // fault: no status beats a wrong one.
     assert_eq!(
-        pick(&json(STOPTIMES), "9999", utc("2030-03-07T15:55:00Z")),
+        pick(
+            &json(STOPTIMES),
+            Train::Number("9999"),
+            utc("2030-03-07T15:55:00Z")
+        ),
         None
     );
     assert_eq!(
-        pick(&json(STOPTIMES), "1234", utc("2030-03-07T14:55:00Z")),
+        pick(
+            &json(STOPTIMES),
+            Train::Number("1234"),
+            utc("2030-03-07T14:55:00Z")
+        ),
         None
     );
 }
@@ -242,7 +255,8 @@ fn eurostars_feed_read_in_the_wrong_zone_is_corrected_and_still_checked() {
     let stoptimes = json(include_str!("fixtures/transitous/eurostar_stoptimes.json"));
     let trip = json(include_str!("fixtures/transitous/eurostar_trip.json"));
     let booked = utc("2030-03-07T11:31:00Z");
-    let run = pick(&stoptimes, "9998", booked).expect("listed an hour early, corrected");
+    let run =
+        pick(&stoptimes, Train::Number("9998"), booked).expect("listed an hour early, corrected");
 
     let mut leg = eurostar();
     leg.to = Some(place("Paris Gare du Nord", Some((48.8809, 2.3553))));
@@ -253,7 +267,14 @@ fn eurostars_feed_read_in_the_wrong_zone_is_corrected_and_still_checked() {
     assert_eq!(s.arrival.unwrap().scheduled, utc("2030-03-07T13:51:00Z"));
 
     // Two hours off is not the known fault.
-    assert_eq!(pick(&stoptimes, "9998", utc("2030-03-07T12:31:00Z")), None);
+    assert_eq!(
+        pick(
+            &stoptimes,
+            Train::Number("9998"),
+            utc("2030-03-07T12:31:00Z")
+        ),
+        None
+    );
     // A booking the run no longer matches (moved to another train time).
     let mut moved = leg.clone();
     moved.starts.utc = Some(utc("2030-03-07T12:01:00Z"));
@@ -266,7 +287,12 @@ fn a_feed_that_is_fixed_matches_as_listed() {
     // correction is applied.
     let fixed = include_str!("fixtures/transitous/eurostar_stoptimes.json")
         .replace("2030-03-07T10:31:00Z", "2030-03-07T11:31:00Z");
-    let run = pick(&json(&fixed), "9998", utc("2030-03-07T11:31:00Z")).unwrap();
+    let run = pick(
+        &json(&fixed),
+        Train::Number("9998"),
+        utc("2030-03-07T11:31:00Z"),
+    )
+    .unwrap();
     let trip = include_str!("fixtures/transitous/eurostar_trip.json")
         .replace("2030-03-07T10:31:00Z", "2030-03-07T11:31:00Z")
         .replace("2030-03-07T12:51:00Z", "2030-03-07T13:51:00Z");
@@ -274,4 +300,49 @@ fn a_feed_that_is_fixed_matches_as_listed() {
     leg.to = Some(place("Paris Gare du Nord", Some((48.8809, 2.3553))));
     let s = read(&json(&trip), &run, &leg, Utc::now()).unwrap();
     assert_eq!(s.arrival.unwrap().scheduled, utc("2030-03-07T13:51:00Z"));
+}
+
+#[test]
+fn a_booking_without_a_number_is_matched_by_its_operator_and_minute() {
+    // Eurostar's confirmations name no train: the leg is keyed by its time.
+    let mut leg = eurostar();
+    leg.name = None;
+    assert_eq!(
+        leg.key().as_deref(),
+        Some("Train|TESTES|2030-03-07|at 11:31")
+    );
+    leg.provider = Some("Eurostar".into());
+    assert_eq!(Train::of(&leg), Some(Train::Operator("Eurostar")));
+
+    let stoptimes = json(include_str!("fixtures/transitous/eurostar_stoptimes.json"));
+    let booked = utc("2030-03-07T11:31:00Z");
+    assert!(pick(&stoptimes, Train::Operator("Eurostar"), booked).is_some());
+    assert_eq!(
+        pick(&stoptimes, Train::Operator("Thameslink"), booked),
+        None
+    );
+}
+
+#[test]
+fn the_correction_is_only_for_trips_from_london_and_as_listed_wins() {
+    // From Paris the feed is right. A Eurostar an hour before the booked one
+    // must not pass for it by the London correction.
+    let from_paris = |trip: &str, at: &str| {
+        json!({
+            "place": {"name": "Paris-Nord", "stopId": "es_paris_nord", "lat": 48.8809, "lon": 2.3553,
+                      "scheduledDeparture": at, "departure": at},
+            "agencyName": "Eurostar", "tripShortName": trip, "realTime": false,
+            "tripFrom": {"name": "Paris-Nord", "tz": "Europe/Paris"},
+            "tripId": format!("20300310_x_fr-eurostar-gtfs-plan-de-transport-et-temps-reel_{trip}")
+        })
+    };
+    let booked = utc("2030-03-10T16:06:00Z");
+    let earlier = json!({"stopTimes": [from_paris("9045", "2030-03-10T15:06:00Z")]});
+    assert_eq!(pick(&earlier, Train::Operator("Eurostar"), booked), None);
+    let both = json!({"stopTimes": [
+        from_paris("9045", "2030-03-10T15:06:00Z"),
+        from_paris("9047", "2030-03-10T16:06:00Z"),
+    ]});
+    let run = pick(&both, Train::Operator("Eurostar"), booked).unwrap();
+    assert!(run.trip_id.ends_with("_9047"));
 }
