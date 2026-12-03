@@ -272,3 +272,17 @@ fn a_ticket_issued_again_shows_the_newest_code_only() {
     let codes: Vec<_> = all[0].tickets.iter().map(|t| t.payload.as_str()).collect();
     assert_eq!(codes, ["TESTTGV-AGAIN"]);
 }
+
+#[test]
+fn a_train_named_by_its_number_alone_is_the_same_train() {
+    // A reminder says "8999" where the ticket says "TGV INOUI 8999".
+    let short = FIXTURE.replace("\"ICE 9998\"", "\"9998\"");
+    let all = merge(
+        legs(&short, 1)
+            .unwrap()
+            .into_iter()
+            .chain(legs(FIXTURE, 2).unwrap())
+            .collect(),
+    );
+    assert_eq!(all.len(), 2, "{all:#?}");
+}

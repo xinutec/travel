@@ -15,6 +15,7 @@ pub mod nextcloud;
 pub mod pending_login;
 pub mod routes;
 pub mod session;
+pub mod sncf;
 pub mod state;
 pub mod stations;
 pub mod status;

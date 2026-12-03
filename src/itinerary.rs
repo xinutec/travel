@@ -461,13 +461,23 @@ fn same(a: &Leg, b: &Leg) -> bool {
         && a.reference == b.reference
         && day(&a.starts).is_some()
         && day(&a.starts) == day(&b.starts)
-        && agree(
-            &a.name.as_deref().map(compact),
-            &b.name.as_deref().map(compact),
-        )
+        && agree(&train_id(a), &train_id(b))
         && agree(&a.starts.utc, &b.starts.utc)
         && agree(&timed(&a.starts), &timed(&b.starts))
         && places_agree(a.from.as_ref(), b.from.as_ref())
+}
+
+/// What tells two copies' trains apart: the number when the name ends in one
+/// ("TGV INOUI 8534" and a reminder's "8534" are one train), else the name.
+fn train_id(l: &Leg) -> Option<String> {
+    let name = l.name.as_deref()?.trim_end();
+    let stem = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let digits = &name[stem.len()..];
+    Some(if digits.is_empty() {
+        compact(name)
+    } else {
+        digits.to_string()
+    })
 }
 
 /// Whether two names can be one station. Sources write them differently —

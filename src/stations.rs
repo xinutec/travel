@@ -48,3 +48,82 @@ pub fn name(identifier: &str) -> Option<&'static str> {
 pub fn geo(identifier: &str) -> Option<(f64, f64)> {
     station(identifier)?.geo
 }
+
+/// Words in a station's name that say nothing about which station it is.
+const COMMON: [&str; 16] = [
+    "paris",
+    "gare",
+    "de",
+    "du",
+    "des",
+    "la",
+    "le",
+    "l",
+    "hbf",
+    "hauptbahnhof",
+    "station",
+    "et",
+    "and",
+    "hall",
+    "st",
+    "saint",
+];
+
+fn words(name: &str) -> Vec<String> {
+    name.split(|c: char| !c.is_alphanumeric())
+        .map(str::to_lowercase)
+        .filter(|w| w.len() > 1 && !w.chars().all(|c| c.is_ascii_digit()))
+        .filter(|w| !COMMON.contains(&w.as_str()))
+        .collect()
+}
+
+/// The Benerail code of a station named as an operator's email names it
+/// ("Paris Montparnasse 1 Et 2" is "Gare Montparnasse"): every telling word
+/// of the name in the table's name, and exactly one station so. `None`
+/// unless that one is certain.
+pub fn find(name: &str) -> Option<&'static str> {
+    let wanted = words(name);
+    if wanted.is_empty() {
+        return None;
+    }
+    let hits: Vec<(&'static str, Vec<String>)> = BENERAIL
+        .iter()
+        .map(|(code, s)| (*code, words(s.name)))
+        .filter(|(_, have)| wanted.iter().all(|w| have.contains(w)))
+        .collect();
+    let one = |v: Vec<&'static str>| (v.len() == 1).then(|| v[0]);
+    // Several: the one named by exactly those words ("Karlsruhe Hbf" is
+    // "Karlsruhe", not "Karlsruhe-Durlach"), if just one is.
+    one(hits.iter().map(|(c, _)| *c).collect()).or_else(|| {
+        let mut sorted = wanted.clone();
+        sorted.sort();
+        one(hits
+            .iter()
+            .filter(|(_, have)| {
+                let mut h = have.clone();
+                h.sort();
+                h == sorted
+            })
+            .map(|(c, _)| *c)
+            .collect())
+    })
+}
+
+/// The zone of a station by its code's country, for the countries trains of
+/// these operators reach.
+pub fn zone(code: &str) -> Option<chrono_tz::Tz> {
+    use chrono_tz::Europe;
+    Some(match code.get(..2)? {
+        "FR" => Europe::Paris,
+        "DE" => Europe::Berlin,
+        "BE" => Europe::Brussels,
+        "NL" => Europe::Amsterdam,
+        "LU" => Europe::Luxembourg,
+        "CH" => Europe::Zurich,
+        "IT" => Europe::Rome,
+        "ES" => Europe::Madrid,
+        "AT" => Europe::Vienna,
+        "GB" => Europe::London,
+        _ => return None,
+    })
+}

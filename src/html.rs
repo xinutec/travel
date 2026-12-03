@@ -44,6 +44,14 @@ pub fn lines(html: &str) -> Vec<String> {
         .map(|l| {
             html_escape::decode_html_entities(&l)
                 .replace('\u{a0}', " ")
+                // Invisible characters mailers pad with (zero-width joiners,
+                // the combining grapheme joiner): nothing a reader should see.
+                .replace(
+                    [
+                        '\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{34f}',
+                    ],
+                    "",
+                )
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ")
