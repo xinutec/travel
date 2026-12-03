@@ -127,6 +127,9 @@ call is always newer than a mail about the same train.
    message of the measured shape. Done when a Eurostar delay shows from the
    mail.
 3. **DB, Trainline, SNCF mail; flights** as they turn up.
+4. **Low priority: operator notices without a time** (SNCF's "border checks,
+   about 15 minutes longer") as a line of the operator's text on the leg.
+   Times and platforms come first.
 
 Push when a status changes is phase 1's "push when it is time to leave"; it
 reads from the same table.
