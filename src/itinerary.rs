@@ -520,10 +520,10 @@ fn absorb(into: &mut Leg, from: &Leg) {
     fill(&mut into.seat, &from.seat);
     fill(&mut into.ticket, &from.ticket);
     fill_when(&mut into.arrive_by, &from.arrive_by);
-    for t in &from.tickets {
-        if !into.tickets.contains(t) {
-            into.tickets.push(t.clone());
-        }
+    // The codes of one copy, the newest that has any: a ticket issued again
+    // (a second pass for the same seat) replaces the first, it does not join it.
+    if into.tickets.is_empty() {
+        into.tickets.clone_from(&from.tickets);
     }
     if from
         .reported

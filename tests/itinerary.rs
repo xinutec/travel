@@ -255,3 +255,20 @@ fn a_bare_ticket_carries_its_own_barcode() {
     assert_eq!(all[0].tickets[0].format, TokenFormat::Qr);
     assert!(all[0].tickets[0].binary);
 }
+
+#[test]
+fn a_ticket_issued_again_shows_the_newest_code_only() {
+    use chrono::{TimeZone, Utc};
+    let with =
+        |code: &str| FIXTURE.replace("aztecCode:TESTTGV0000000001", &format!("aztecCode:{code}"));
+    let at = |h| Utc.with_ymd_and_hms(2030, 3, 1, h, 0, 0).unwrap();
+    let all = merge(
+        travel::itinerary::legs_issued(&with("TESTTGV-FIRST"), 1, at(9))
+            .unwrap()
+            .into_iter()
+            .chain(travel::itinerary::legs_issued(&with("TESTTGV-AGAIN"), 2, at(10)).unwrap())
+            .collect(),
+    );
+    let codes: Vec<_> = all[0].tickets.iter().map(|t| t.payload.as_str()).collect();
+    assert_eq!(codes, ["TESTTGV-AGAIN"]);
+}
