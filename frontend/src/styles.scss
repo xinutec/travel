@@ -16,6 +16,8 @@ html {
       density: 0,
     )
   );
+  // A dialog one tonal step above the page, so it has an edge on a dark theme.
+  @include mat.dialog-overrides((container-color: var(--mat-sys-surface-container-high)));
 
   // The charts' colours, separate from the theme: one blue for every mark, and
   // a five-step blue ramp for the clock. Both stepped for each scheme and
@@ -81,4 +83,10 @@ mat-icon {
   &.error {
     color: var(--mat-sys-error);
   }
+}
+
+// The ticket sheet fills the screen: no rounded corners, no margin to the edge.
+.ticket-sheet {
+  --mat-dialog-container-shape: 0;
+  --mat-dialog-container-max-width: 100vw;
 }

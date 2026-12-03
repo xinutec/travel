@@ -17,6 +17,7 @@ function leg(p: Partial<Leg>): Leg {
     ends: w({}),
     seat: null,
     ticket: null,
+    tickets: [],
     cancelled: false,
     arrive_by: w({}),
     messages: [],

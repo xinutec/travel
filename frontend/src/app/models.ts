@@ -9,6 +9,8 @@ export type { Kind } from './generated/Kind';
 export type { Leg } from './generated/Leg';
 export type { Me } from './generated/Me';
 export type { Place } from './generated/Place';
+export type { Token } from './generated/Token';
+export type { TokenFormat } from './generated/TokenFormat';
 export type { SyncState } from './generated/SyncState';
 export type { TelemetryEvent } from './generated/TelemetryEvent';
 export type { Unread } from './generated/Unread';

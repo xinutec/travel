@@ -12,7 +12,7 @@
    "trainNumber": "TGV INOUI 9999"
   },
   "reservationNumber": "TESTAA",
-  "reservedTicket": {"@type": "Ticket", "ticketedSeat": {"@type": "Seat", "seatNumber": "248", "seatSection": "12"}}
+  "reservedTicket": {"@type": "Ticket", "ticketToken": "aztecCode:TESTTGV0000000001", "ticketedSeat": {"@type": "Seat", "seatNumber": "248", "seatSection": "12"}}
  },
  {
   "@context": "http://schema.org",
@@ -41,6 +41,6 @@
    "trainNumber": "ICE 9998"
   },
   "reservationNumber": "000000000001",
-  "reservedTicket": {"@type": "Ticket", "name": "Super Sparpreis Europa", "ticketedSeat": {"@type": "Seat", "seatNumber": "21", "seatSection": "28"}}
+  "reservedTicket": {"@type": "Ticket", "name": "Super Sparpreis Europa", "ticketToken": "aztecbin:I1VUMDFURVNUAAEC/yBpbnZlbnRlZCBJQ0UgdGlja2V0", "ticketedSeat": {"@type": "Seat", "seatNumber": "21", "seatSection": "28"}}
  }
 ]

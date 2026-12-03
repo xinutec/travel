@@ -3,6 +3,7 @@
 //! time with none) and its one ICE read twice; refs and dates are invented.
 
 use travel::itinerary::{Kind, legs, merge, when};
+use travel::token::{Token, TokenFormat};
 
 const FIXTURE: &str = include_str!("fixtures/two_documents_one_ice.json");
 
@@ -217,4 +218,40 @@ fn a_station_left_as_its_code_reads_as_the_station() {
     named[0]["reservationFor"]["departureStation"]["name"] = "London St Pancras Int'l".into();
     let l = &legs(&named.to_string(), 1).unwrap()[0];
     assert_eq!(l.from.as_ref().unwrap().name, "London St Pancras Int'l");
+}
+
+#[test]
+fn a_ticket_keeps_its_barcode_and_a_copy_seen_twice_shows_it_once() {
+    let ice = Token {
+        format: TokenFormat::Aztec,
+        payload: "I1VUMDFURVNUAAEC/yBpbnZlbnRlZCBJQ0UgdGlja2V0".into(),
+        binary: true,
+    };
+    let all = merge(
+        legs(FIXTURE, 1)
+            .unwrap()
+            .into_iter()
+            .chain(legs(FIXTURE, 2).unwrap())
+            .collect(),
+    );
+    assert_eq!(all[0].tickets.len(), 1);
+    assert_eq!(all[0].tickets[0].payload, "TESTTGV0000000001");
+    assert_eq!(
+        all[1].tickets,
+        vec![ice],
+        "the ICE's two copies, one with the ticket and one without, read twice"
+    );
+}
+
+#[test]
+fn a_bare_ticket_carries_its_own_barcode() {
+    let t = one(serde_json::json!({
+        "@type": "Ticket",
+        "name": "City Single Ticket",
+        "ticketToken": "qrcodebin:AAEC",
+        "validFrom": "2030-03-07T08:48:00"
+    }));
+    let all = merge(legs(&t, 1).unwrap());
+    assert_eq!(all[0].tickets[0].format, TokenFormat::Qr);
+    assert!(all[0].tickets[0].binary);
 }

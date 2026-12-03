@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  expectBackClosesOverlay,
   expectCleanLayout,
   expectRecoversFromMissingBundle,
   expectViewportIsPhone,
@@ -32,6 +33,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   ends: w({}),
   seat: null,
   ticket: null,
+  tickets: [],
   cancelled: false,
   arrive_by: w({}),
   messages: [1],
@@ -72,6 +74,11 @@ const LEGS: Leg[] = [
     starts: w({ local: '2099-03-10T12:08', utc: '2099-03-10T11:08:00Z' }),
     ends: w({ utc: '2099-03-10T13:51:00Z' }),
     seat: 'Coach 28, seat 21',
+    // Two codes, so the sheet pages; invented bytes the size of a real one.
+    tickets: [
+      { format: 'aztec', payload: btoa('#UT01TEST'.padEnd(330, '\u00a7')), binary: true },
+      { format: 'pdf417', payload: 'TEST ' + '1234567890 '.repeat(15), binary: false },
+    ],
   }),
   leg({
     kind: 'lodging',
@@ -265,4 +272,34 @@ test('trips — today’s strip shades the day so far and its heading says the t
   // Only today's strip.
   await expect(page.locator('app-day-strip .past')).toHaveCount(1);
   await expectCleanLayout(page, testInfo);
+});
+
+// The ticket at the gate: full screen, the code drawn on the phone, the leg's
+// seat and reference under it, and a second ticket a swipe away.
+test('trips — a ticket opens full screen with its code @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Show ticket' }).click();
+  const sheet = page.locator('app-ticket-sheet');
+  // Measured once the dialog has finished fading in, not through it.
+  await page.locator('.mat-mdc-dialog-container.mdc-dialog--open').waitFor();
+  await expect(sheet.locator('img.code')).toHaveCount(2);
+  await expect(sheet).toContainText('Coach 28, seat 21');
+  await expect(sheet).toContainText('1 of 2');
+  const box = await sheet.locator('img.code').first().boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(300);
+  // The dialog fades in; `animations: 'disabled'` shows it as it ends up.
+  await page.screenshot({ path: testInfo.outputPath('ticket.png'), animations: 'disabled' });
+  await expectCleanLayout(page, testInfo, { root: 'app-ticket-sheet' });
+});
+
+// Back on the phone closes the ticket and stays on the trips screen.
+test('trips — back closes the ticket, not the screen', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Show ticket' }).waitFor();
+  await expectBackClosesOverlay(page, async () => {
+    await page.getByRole('button', { name: 'Show ticket' }).click();
+    await page.locator('app-ticket-sheet img.code').first().waitFor();
+  });
 });

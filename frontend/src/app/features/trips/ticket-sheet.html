@@ -1,0 +1,33 @@
+<div class="bar">
+  <span class="title">{{ leg.name ?? leg.provider ?? 'Ticket' }}</span>
+  <button mat-icon-button mat-dialog-close aria-label="Close">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+@let count = pages.length;
+<div class="pages">
+  @for (p of pages; track $index) {
+    <div class="page">
+      @if (p.image) {
+        <img class="code" [src]="p.image" [alt]="'Ticket code ' + ($index + 1)" />
+      } @else if (p.token.format === 'link') {
+        <a mat-flat-button [href]="p.token.payload" target="_blank" rel="noopener">Open the ticket</a>
+      } @else if (p.error) {
+        <p class="error">This code could not be drawn: {{ p.error }}</p>
+      } @else {
+        <p class="raw">{{ p.token.payload }}</p>
+      }
+      <div class="facts">
+        @if (leg.seat) {
+          <span>{{ leg.seat }}</span>
+        }
+        @if (leg.reference) {
+          <span class="tnum">{{ leg.reference }}</span>
+        }
+        @if (count > 1) {
+          <span>{{ $index + 1 }} of {{ count }}</span>
+        }
+      </div>
+    </div>
+  }
+</div>

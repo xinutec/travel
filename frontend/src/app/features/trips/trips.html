@@ -41,6 +41,11 @@
             @if (leg.reference) {
               <span class="ref tnum" title="Booking reference">{{ leg.reference }}</span>
             }
+            @if (leg.tickets.length) {
+              <button mat-icon-button class="ticket" aria-label="Show ticket" (click)="openTicket(leg)">
+                <mat-icon>qr_code_2</mat-icon>
+              </button>
+            }
           </div>
           @if (leg.from || leg.to) {
             <div class="route">

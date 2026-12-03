@@ -17,6 +17,8 @@ use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
+use crate::token::Token;
+
 /// What sort of reservation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -80,6 +82,8 @@ pub struct Leg {
     pub seat: Option<String>,
     /// The fare or ticket name ("Super Sparpreis Europa").
     pub ticket: Option<String>,
+    /// The ticket's barcodes, to show at the gate.
+    pub tickets: Vec<Token>,
     /// A copy of it said it was cancelled.
     pub cancelled: bool,
     /// When the operator asked you to be at the station for it, from its own
@@ -219,6 +223,15 @@ fn seat(ticket: Option<&Value>) -> Option<String> {
     }
 }
 
+/// The barcode a ticket carries, as a list so copies of a leg can pool theirs.
+fn tokens(ticket: Option<&Value>) -> Vec<Token> {
+    ticket
+        .and_then(|t| text(t, "ticketToken"))
+        .and_then(|t| crate::token::parse(&t))
+        .into_iter()
+        .collect()
+}
+
 /// One JSON-LD reservation as a leg; `None` for what is not a reservation.
 pub fn leg(r: &Value, message: u64) -> Option<Leg> {
     let ty = r.get("@type")?.as_str()?;
@@ -238,6 +251,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         ends: When::default(),
         seat: seat(ticket),
         ticket: ticket.and_then(|t| text(t, "name")),
+        tickets: tokens(ticket),
         cancelled: text(r, "reservationStatus")
             .is_some_and(|s| s.ends_with("ReservationCancelled")),
         messages: vec![message],
@@ -306,6 +320,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
             leg.name = text(r, "name");
             leg.seat = seat(Some(r));
             leg.ticket = None;
+            leg.tickets = tokens(Some(r));
             leg.starts = when(r.get("validFrom"));
             leg.ends = when(r.get("validUntil"));
         }
@@ -451,6 +466,11 @@ fn absorb(into: &mut Leg, from: &Leg) {
     fill(&mut into.seat, &from.seat);
     fill(&mut into.ticket, &from.ticket);
     fill_when(&mut into.arrive_by, &from.arrive_by);
+    for t in &from.tickets {
+        if !into.tickets.contains(t) {
+            into.tickets.push(t.clone());
+        }
+    }
     into.cancelled |= from.cancelled;
     into.advice &= from.advice;
     for m in &from.messages {

@@ -57,4 +57,6 @@ dependencies {
     // core-ktx for the prefs/insets KTX. No Compose, no AppCompat: this app is a
     // single WebView.
     implementation(libs.androidx.core.ktx)
+    // addWebMessageListener, for the page's one bridge (TravelBridge).
+    implementation(libs.androidx.webkit)
 }

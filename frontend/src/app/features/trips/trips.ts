@@ -12,11 +12,13 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { Dialogs } from '@xinutec/ui-scaffold';
 
 import { GmailStatus, Kind, Leg } from '../../models';
 import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
 import { NextUp } from './next-up';
+import { TicketSheet } from './ticket-sheet';
 import { clockOf, dayKey, dayOf, isPast } from '../../when';
 
 /** Legs that start on one day. */
@@ -95,7 +97,21 @@ export class Trips {
   );
   readonly unlinked = computed(() => this.status.hasValue() && !this.status.value().linked);
 
+  private readonly dialogs = inject(Dialogs);
+
   readonly icon = (k: Kind) => ICON[k];
+
+  /** The leg's tickets, full screen. */
+  openTicket(leg: Leg): void {
+    this.dialogs.open(TicketSheet, {
+      data: leg,
+      width: '100vw',
+      maxWidth: '100vw',
+      height: '100dvh',
+      panelClass: 'ticket-sheet',
+      autoFocus: false,
+    });
+  }
   /** Today as a day key (`YYYY-MM-DD`), on the reader's calendar. */
   readonly today = computed(() => {
     const n = this.now();

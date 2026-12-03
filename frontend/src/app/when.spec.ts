@@ -17,6 +17,7 @@ function leg(starts: When, ends: When = w({})): Leg {
     ends,
     seat: null,
     ticket: null,
+    tickets: [],
     cancelled: false,
     arrive_by: w({}),
     messages: [],

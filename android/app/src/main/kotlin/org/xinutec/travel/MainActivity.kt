@@ -3,8 +3,13 @@ package org.xinutec.travel
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.view.WindowManager
 import android.webkit.GeolocationPermissions
+import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 import org.xinutec.shell.ShellConfig
 import org.xinutec.shell.WebShellActivity
 
@@ -17,6 +22,9 @@ import org.xinutec.shell.WebShellActivity
  * tell when you are already at the station. It goes to travel's own page only,
  * stays on the phone (the page compares it with the station; nothing is sent),
  * and refusing it leaves the app working as before.
+ *
+ * And one bridge, `TravelBridge`: full brightness while a ticket's barcode is
+ * on screen, so a gate's scanner reads it.
  */
 class MainActivity : WebShellActivity() {
     override val shell =
@@ -39,6 +47,38 @@ class MainActivity : WebShellActivity() {
         }
 
     override fun createWebChromeClient() = TravelWebChromeClient()
+
+    /**
+     * `TravelBridge`, for travel's own page and its main frame only (checked by
+     * the origin rule and again here): `{op:"brightness", on}` turns the screen
+     * to full while a ticket shows, and back to the system's level after.
+     */
+    override fun onWebViewCreated(web: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        WebViewCompat.addWebMessageListener(
+            web,
+            "TravelBridge",
+            setOf(TRAVEL_ORIGIN),
+        ) { _, message, origin, isMainFrame, _ ->
+            if (!isMainFrame || origin.toString().trimEnd('/') != TRAVEL_ORIGIN) {
+                return@addWebMessageListener
+            }
+            val body = message.data?.let { runCatching { JSONObject(it) }.getOrNull() }
+            if (body?.optString("op") == "brightness") brightness(body.optBoolean("on"))
+        }
+    }
+
+    private fun brightness(on: Boolean) {
+        window.attributes =
+            window.attributes.apply {
+                screenBrightness =
+                    if (on) {
+                        WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                    } else {
+                        WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    }
+            }
+    }
 
     inner class TravelWebChromeClient : ShellWebChromeClient() {
         override fun onGeolocationPermissionsShowPrompt(
@@ -76,6 +116,9 @@ class MainActivity : WebShellActivity() {
 
         // The itinerary (HTTPS, VPN-only DNS, behind a login).
         const val TRAVEL_URL = "https://$TRAVEL_HOST/"
+
+        // The same, as the origin a web-message rule takes: no trailing slash.
+        const val TRAVEL_ORIGIN = "https://$TRAVEL_HOST"
 
         // The Nextcloud identity provider the login bounces through.
         const val NC_HOST = "dash.xinutec.org"
