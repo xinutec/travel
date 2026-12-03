@@ -49,16 +49,27 @@ saved and shows on the itinerary like a booked one, marked as planned.
 
 ### 3. Book
 
-From a planned journey, the operator's own booking page opens with the route
-and date filled in. The ticket email comes back through Gmail and the trip
-turns from planned to booked by itself. Buying from the operator directly:
-no middleman fee, no aggregator account.
+Booking in the app, through each operator's own website with your own login,
+as life already does for Waitrose and Asda. Two ways, chosen per operator:
+
+- Server side: where the site's own API takes a session or token, the server
+  calls it directly.
+- On the phone: where the site must run in a browser (bot checks, signed
+  requests), the Android app drives it in a hidden WebView, as life's
+  ShopBridge does, and shows its login when it needs one.
+
+Payment stays the operator's: their own checkout and card confirmation. The
+ticket email comes back through Gmail and the trip turns from planned to
+booked by itself. Buying from the operator directly: no middleman fee, no
+aggregator account.
+
+An operator not supported yet gets the hand-off: its booking page opens with
+the route and date filled in.
 
 ## Out of scope
 
-- Buying inside the app. Operators offer no booking API to individuals, and
-  the aggregators' APIs are paid business contracts; the hand-off in phase 3
-  gets most of the benefit without either.
+- Aggregators' booking APIs: paid business contracts. Phase 3 books through
+  the operators' own sites instead.
 - Ride-hailing (Uber, Bolt, Lyft, Waymo, Freenow): there is no public booking
   API. A deep link with the destination filled in is as far as it goes.
 - NFC transit tickets (Navigo, IDF Mobilités): they live on the phone's secure

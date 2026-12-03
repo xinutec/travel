@@ -166,8 +166,9 @@ extracted fields, so conflicts reduce to user notes and overrides.
 
 ## 7. Non-goals
 
-Buying inside the app: booking is a hand-off to the operator's own site
-([`../roadmap.md`](../roadmap.md), phase 3). Booking rides: no public API.
+Booking through an aggregator: phase 3 books through each operator's own
+website with your login ([`../roadmap.md`](../roadmap.md)). Booking rides: no
+public API.
 NFC transit tickets (Navigo, IDF Mobilités): they live on the phone's secure
 element, and only the operator's app can load them. Loyalty balances.
 
