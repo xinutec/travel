@@ -3,14 +3,20 @@
 //!
 //! ⚠ **A run is the booked train only when its timetable says so.** The train
 //! number must agree and the scheduled departure at the boarding station must
-//! equal the booked one, to the minute. A feed that is wrong — Eurostar's,
-//! measured an hour early in winter — then yields nothing, not a wrong time.
+//! equal the booked one, to the minute. A feed that is wrong then yields
+//! nothing, not a wrong time.
+//!
+//! One kind of wrong is known and corrected, in [`MISREAD`]: a feed whose
+//! times are written in one zone and read in another. Its listed times are
+//! tried as given and then corrected; the booked time still has to match, so
+//! a correction that is no longer needed (the feed fixed) is never applied.
 //!
 //! [`pick`] and [`read`] work on the answers as JSON and are where the rules
 //! live; [`Transitous::find`] and [`Transitous::follow`] only fetch.
 
 use anyhow::{Context, Result, bail};
-use chrono::{DateTime, Duration, SecondsFormat, Utc};
+use chrono::{DateTime, Duration, Offset, SecondsFormat, TimeZone, Utc};
+use chrono_tz::Tz;
 use serde_json::Value;
 
 use super::{Call, Status};
@@ -27,6 +33,47 @@ const RADIUS: u32 = 500;
 /// Departures are listed by expected time: a late train is found only if the
 /// look-ahead covers its delay.
 const LOOK_AHEAD: Duration = Duration::hours(6);
+
+/// Feeds whose times Transitous reads in the wrong zone: the feed's id as it
+/// appears in a trip id, the zone its times are written in, the zone they are
+/// read as. Eurostar's lists London times as Paris times, so every train
+/// shows an hour early (9018, booked 11:31 London, listed 10:31Z).
+const MISREAD: [(&str, Tz, Tz); 1] = [(
+    "fr-eurostar-gtfs-plan-de-transport-et-temps-reel",
+    chrono_tz::Europe::London,
+    chrono_tz::Europe::Paris,
+)];
+
+/// The most any [`MISREAD`] correction moves a time, so a search reaches a
+/// misread listing.
+const MOST_MISREAD: Duration = Duration::hours(1);
+
+fn offset(tz: Tz, at: DateTime<Utc>) -> Duration {
+    Duration::seconds(i64::from(
+        tz.offset_from_utc_datetime(&at.naive_utc())
+            .fix()
+            .local_minus_utc(),
+    ))
+}
+
+/// What may have to be added to a run's listed times: nothing, then its
+/// feed's known misreading.
+fn corrections(trip_id: &str, at: DateTime<Utc>) -> Vec<Duration> {
+    let mut out = vec![Duration::zero()];
+    for (feed, written, read_as) in MISREAD {
+        if trip_id.contains(&format!("_{feed}_")) {
+            out.push(offset(read_as, at) - offset(written, at));
+        }
+    }
+    out
+}
+
+/// The correction that makes a listed time the booked one, if any does.
+fn matching(trip_id: &str, listed: DateTime<Utc>, booked: DateTime<Utc>) -> Option<Duration> {
+    corrections(trip_id, listed)
+        .into_iter()
+        .find(|c| listed + *c == booked)
+}
 
 /// The run a booked train is, as Transitous names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,7 +109,8 @@ pub fn pick(stoptimes: &Value, number: &str, booked: DateTime<Utc>) -> Option<Ru
         .filter(|s| {
             s.get("place")
                 .and_then(|p| time(p, "scheduledDeparture"))
-                .is_some_and(|t| t == booked)
+                .and_then(|t| matching(text(s, "tripId")?, t, booked))
+                .is_some()
         })
         .max_by_key(|s| {
             (
@@ -130,15 +178,16 @@ fn stop_for<'a>(stops: &[&'a Value], place: &Place) -> Option<&'a Value> {
     stops.iter().copied().find(|s| named(s, place))
 }
 
-fn call(stop: &Value, departing: bool) -> Option<Call> {
+/// A stop's times, `fix` added to each (see [`MISREAD`]).
+fn call(stop: &Value, departing: bool, fix: Duration) -> Option<Call> {
     let (sched, exp) = if departing {
         ("scheduledDeparture", "departure")
     } else {
         ("scheduledArrival", "arrival")
     };
     Some(Call {
-        scheduled: time(stop, sched)?,
-        expected: time(stop, exp),
+        scheduled: time(stop, sched)? + fix,
+        expected: time(stop, exp).map(|t| t + fix),
         track: text(stop, "track").map(str::to_string),
         scheduled_track: text(stop, "scheduledTrack").map(str::to_string),
         cancelled: flag(stop, "cancelled"),
@@ -146,7 +195,8 @@ fn call(stop: &Value, departing: bool) -> Option<Call> {
 }
 
 /// The status of `leg` from a `trip` answer: the boarding stop (the run's own
-/// stop id, else by place) and the stop for `leg.to`.
+/// stop id, else by place) and the stop for `leg.to`. `None` when the run's
+/// timetable no longer gives the booked departure, corrected or not.
 pub fn read(trip: &Value, run: &Run, leg: &Leg, checked_at: DateTime<Utc>) -> Option<Status> {
     let part = trip.get("legs")?.as_array()?.first()?;
     let mut stops: Vec<&Value> = vec![part.get("from")?];
@@ -168,9 +218,14 @@ pub fn read(trip: &Value, run: &Run, leg: &Leg, checked_at: DateTime<Utc>) -> Op
         .collect();
     let alight = leg.to.as_ref().and_then(|p| stop_for(&after, p));
 
+    let fix = matching(
+        &run.trip_id,
+        time(board, "scheduledDeparture")?,
+        leg.starts.instant()?,
+    )?;
     let real_time = flag(part, "realTime");
-    let mut departure = call(board, true);
-    let mut arrival = alight.and_then(|s| call(s, false));
+    let mut departure = call(board, true, fix);
+    let mut arrival = alight.and_then(|s| call(s, false, fix));
     if !real_time {
         // The timetable predicts nothing: its "expected" is the plan again.
         for c in [&mut departure, &mut arrival].into_iter().flatten() {
@@ -247,7 +302,7 @@ impl Transitous<'_> {
         let Some(at) = self.boarding(from).await? else {
             return Ok(None);
         };
-        let start = booked - Duration::minutes(10);
+        let start = booked - Duration::minutes(10) - MOST_MISREAD;
         let answer = self
             .get(
                 "/api/v5/stoptimes",

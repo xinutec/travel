@@ -24,9 +24,11 @@ names for phase 2; a MOTIS server at `api.transitous.org`):
   (`20261203_15:55_fr-horaires-sncf_…`), so once found it is followed by id.
 - One train can appear twice, from two feeds (the ICE 9590 from DB's and from
   SNCF's): prefer the copy with `realTime`, then the one with a platform.
-- **The Eurostar feed's times are an hour early** in winter (London times read
-  as Paris time): 9018, booked 11:31 London (11:31Z), is listed at 10:31Z, and
-  it had no real-time data.
+- **The Eurostar feed's times are an hour early** (London times read as Paris
+  time, so all year): 9018, booked 11:31 London (11:31Z), is listed at 10:31Z.
+  It has platforms and no real-time data. The client corrects this one known
+  fault (`MISREAD` in `transitous.rs`), and the booked time must still match,
+  so the correction lapses by itself if the feed is fixed.
 
 **The operators' emails** (all already in the mailbox):
 
@@ -46,8 +48,8 @@ and flights.
 
 - **Never a guess.** A status attaches to a leg only when Transitous's
   *scheduled* departure at the boarding station equals the booked one, to the
-  minute, and the train number agrees. A feed that is wrong (Eurostar's hour)
-  then gives no status, not a wrong one.
+  minute (after a known feed's correction), and the train number agrees. A
+  feed that is wrong in an unknown way then gives no status, not a wrong one.
 - **The booked time is kept.** A status is a separate layer: the leg says
   "15:55" and the status says "expected 16:40, platform 10, checked 14:52".
   Neither overwrites the other.
@@ -123,8 +125,3 @@ call is always newer than a mail about the same train.
 
 Push when a status changes is phase 1's "push when it is time to leave"; it
 reads from the same table.
-
-## Open
-
-- Tell Transitous about the Eurostar feed's hour (their issue tracker): it is
-  theirs to fix, and the matching rule keeps us correct meanwhile.
