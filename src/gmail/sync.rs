@@ -173,9 +173,11 @@ pub async fn run(
     // A mark made with another search says nothing about this one: a sender
     // added is read back over the whole window. Stored messages are skipped.
     let (marked, searched) = mark(pool, user).await?;
+    // No search recorded (a mark from before this was kept) is not known to
+    // be this one either.
     let through = match searched {
-        Some(q) if q != cfg.query => None,
-        _ => marked,
+        Some(q) if q == cfg.query => marked,
+        _ => None,
     };
     let ids = search(
         &app.http,
