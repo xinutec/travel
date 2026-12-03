@@ -25,6 +25,8 @@ pub struct Config {
     pub extractor: String,
     /// The Transitous server live status reads (`status/transitous.rs`).
     pub transitous_base_url: String,
+    /// Where alerts about the owner's trains go (`alerts.rs`); unset, none are sent.
+    pub ntfy: Option<NtfyConfig>,
 
     /// HMAC key for signing session cookies.
     pub session_secret: String,
@@ -138,6 +140,7 @@ impl Config {
             gmail_base_url: env_or("GMAIL_BASE_URL", GMAIL_BASE_URL),
             extractor: env_or("KITINERARY_EXTRACTOR", EXTRACTOR),
             transitous_base_url: env_or("TRANSITOUS_BASE_URL", TRANSITOUS_BASE_URL),
+            ntfy: ntfy_from(|k| std::env::var(k).ok()),
             session_secret,
             nc_base_url,
             nc_client_id: env("NC_CLIENT_ID")?,
@@ -146,6 +149,22 @@ impl Config {
             dev_login_user,
         })
     }
+}
+
+/// An ntfy server and the token travel posts with.
+#[derive(Clone, Debug)]
+pub struct NtfyConfig {
+    pub url: String,
+    pub token: String,
+}
+
+/// Both of `NTFY_URL` and `NTFY_TOKEN`, or no alerts.
+pub fn ntfy_from(get: impl Fn(&str) -> Option<String>) -> Option<NtfyConfig> {
+    let value = |k: &str| get(k).filter(|v| !v.trim().is_empty());
+    Some(NtfyConfig {
+        url: value("NTFY_URL")?,
+        token: value("NTFY_TOKEN")?,
+    })
 }
 
 /// All of the Gmail settings or none: half a link is a misconfiguration.

@@ -28,6 +28,13 @@ struct Stand {
     finds: AtomicU32,
     follows: AtomicU32,
     down: AtomicBool,
+    /// What was posted to the stand-in ntfy, as JSON.
+    posted: std::sync::Mutex<Vec<serde_json::Value>>,
+}
+
+async fn ntfy(State(s): State<Arc<Stand>>, body: axum::Json<serde_json::Value>) -> Response {
+    s.posted.lock().unwrap().push(body.0);
+    StatusCode::OK.into_response()
 }
 
 fn answer(s: &Stand, body: &'static str) -> Response {
@@ -52,6 +59,7 @@ async fn stand_in() -> (String, Arc<Stand>) {
     let app = Router::new()
         .route("/api/v5/stoptimes", get(stoptimes))
         .route("/api/v5/trip", get(trip))
+        .route("/", axum::routing::post(ntfy))
         .with_state(Arc::clone(&s));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -90,7 +98,11 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
     let (base, stand) = stand_in().await;
     let cfg = Config {
         gmail: Some(gmail_link::gmail(OWNER)),
-        transitous_base_url: base,
+        transitous_base_url: base.clone(),
+        ntfy: Some(travel::config::NtfyConfig {
+            url: base,
+            token: "tk_test".into(),
+        }),
         ..app_config::config()
     };
     let app = AppState::new(pool.clone(), cfg, reqwest::Client::new());
@@ -111,6 +123,12 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
         status.arrival.as_ref().unwrap().track.as_deref(),
         Some("10")
     );
+
+    // The 45 minutes late it is running: told once, in the station's time.
+    let posted = stand.posted.lock().unwrap().clone();
+    assert_eq!(posted.len(), 1, "{posted:?}");
+    assert_eq!(posted[0]["topic"], "travel");
+    assert_eq!(posted[0]["title"], "TGV INOUI 9999 is 45 min late");
 
     // A minute later nothing is due.
     assert_eq!(
@@ -140,4 +158,11 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
             .await
             .unwrap();
     assert!(error.unwrap().contains("502"));
+
+    // Up again and still 45 minutes late: nothing new to tell.
+    stand.down.store(false, Ordering::SeqCst);
+    poll::once(&app, OWNER, utc("2030-03-07T14:04:00Z"))
+        .await
+        .unwrap();
+    assert_eq!(stand.posted.lock().unwrap().len(), 1);
 }

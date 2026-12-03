@@ -4,12 +4,13 @@
 //! three hours before until it has arrived, every two minutes. Never after.
 //! A few calls per train: fair use of a community-run service.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use sqlx::MySqlPool;
 
 use super::Status;
 use super::transitous::{Run, Transitous};
+use crate::alerts::{Ntfy, Told, changes};
 use crate::itinerary::Leg;
 use crate::state::AppState;
 
@@ -143,9 +144,57 @@ pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usiz
             tracing::warn!(leg = %key, "status look-up failed: {e:#}");
         }
         record(&app.pool, user, &key, run.as_ref(), &found, now).await?;
+        if let (Ok(Some(status)), Some(cfg)) = (&found, &app.cfg.ntfy) {
+            let to = Ntfy {
+                http: &app.http,
+                base: &cfg.url,
+                token: &cfg.token,
+            };
+            // A failed message is not recorded as told: the next look-up says it.
+            if let Err(e) = tell(&app.pool, &to, user, &key, &leg, status, now).await {
+                tracing::warn!(leg = %key, "alert not sent: {e:#}");
+            }
+        }
         done += 1;
     }
     Ok(done)
+}
+
+/// Tells the owner what changed about a leg since they were last told, and
+/// records what they now know. Nothing is recorded unless every message went.
+async fn tell(
+    pool: &MySqlPool,
+    to: &Ntfy<'_>,
+    user: &str,
+    key: &str,
+    leg: &Leg,
+    status: &Status,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let stored: Option<Option<String>> =
+        sqlx::query_scalar("SELECT notified FROM leg_status WHERE user_id = ? AND leg_key = ?")
+            .bind(user)
+            .bind(key)
+            .fetch_optional(pool)
+            .await?;
+    // Never told is the default; a stored value that does not read is a fault.
+    let before: Told = match stored.flatten() {
+        Some(j) => serde_json::from_str(&j).context("what the owner was last told")?,
+        None => Told::default(),
+    };
+    let (alerts, told) = changes(leg, status, &before, now);
+    for alert in &alerts {
+        to.send(alert).await?;
+    }
+    if told != before {
+        sqlx::query("UPDATE leg_status SET notified = ? WHERE user_id = ? AND leg_key = ?")
+            .bind(serde_json::to_string(&told)?)
+            .bind(user)
+            .bind(key)
+            .execute(pool)
+            .await?;
+    }
+    Ok(())
 }
 
 /// Every minute, for the Gmail owner.
