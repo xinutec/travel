@@ -26,7 +26,7 @@ use chrono_tz::Tz;
 use serde_json::{Value, json};
 
 /// Changes when what this reads changes, so stored messages are read again.
-pub const VERSION: &str = "travel-eurostar 2";
+pub const VERSION: &str = "travel-eurostar 3";
 
 /// Marks a reservation as part of a complete statement of its booking.
 pub const STATEMENT: &str = "x-travel-statement";
