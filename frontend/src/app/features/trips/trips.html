@@ -12,9 +12,16 @@
 
   <app-next-up [legs]="loaded()" [now]="now()" />
 
+  @if (offline() && lastSeenAt) {
+    <p class="offline">
+      Offline · showing what was last loaded, {{ clock(lastSeenAt) }} {{ lastSeenAt.toLocaleDateString('en-GB') }}
+      <button mat-button (click)="legs.reload()">Retry</button>
+    </p>
+  }
+
   <app-load-state
     [loading]="legs.isLoading() && !loaded().length"
-    [failed]="!!legs.error()"
+    [failed]="!!legs.error() && !offline()"
     failedText="Could not load your trips."
     [empty]="!upcoming().length"
     emptyText="Nothing booked ahead."

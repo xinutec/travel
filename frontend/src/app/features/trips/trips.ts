@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -15,6 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Dialogs } from '@xinutec/ui-scaffold';
 
 import { Call, GmailStatus, Kind, Leg } from '../../models';
+import { keep, kept } from '../../kept';
 import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
 import { NextUp } from './next-up';
@@ -107,9 +109,22 @@ export class Trips {
 
   /** The reader's now, a minute at a time, so the countdown moves. */
   readonly now = signal(new Date());
-  /** The legs, or none while the request has failed: a failed resource's
-   *  `value()` throws, and one throwing binding stops the whole screen. */
-  readonly loaded = computed(() => (this.legs.hasValue() ? this.legs.value() : []));
+  /** The last itinerary this phone loaded, for when it cannot load one now. */
+  private readonly lastSeen = kept('itinerary', (v): v is Leg[] =>
+    Array.isArray(v) && v.every((l) => typeof l === 'object' && l !== null && 'starts' in l && 'tickets' in l),
+  );
+  /** The answer, when there is one. A failed resource's `value()` throws,
+   *  and one throwing binding stops the whole screen. */
+  private readonly answer = computed(() => {
+    const s = this.legs.status();
+    return s === 'resolved' || s === 'reloading' || s === 'local' ? this.legs.value() : null;
+  });
+  /** The legs: the answer, else what was last loaded (while loading, or
+   *  when loading failed, as offline). */
+  readonly loaded = computed(() => this.answer() ?? this.lastSeen?.value ?? []);
+  /** Shown from what was kept because loading failed. */
+  readonly offline = computed(() => !!this.legs.error() && !!this.lastSeen);
+  readonly lastSeenAt = this.lastSeen?.at ?? null;
   /**
    * Whole days: today's, and any with a leg still to come. A leg running late
    * is past by its timetable while you are still on it, so a day is not split.
@@ -147,6 +162,11 @@ export class Trips {
   }
 
   constructor() {
+    // Each answer is kept for the next time there is none.
+    effect(() => {
+      const legs = this.answer();
+      if (legs) keep('itinerary', legs);
+    });
     const tick = setInterval(() => this.now.set(new Date()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }

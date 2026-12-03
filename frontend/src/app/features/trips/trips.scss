@@ -117,3 +117,14 @@
 .past-toggle {
   margin-top: 1rem;
 }
+
+// What was last loaded, shown because loading failed.
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}

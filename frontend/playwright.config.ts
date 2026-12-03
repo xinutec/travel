@@ -3,8 +3,8 @@ import { phoneConfig } from '@xinutec/ui-harness/config';
 import harness from './e2e/harness.mjs';
 
 /**
- * Phone-width layout harness. Runs against the real production build, served by
- * the shared harness. `pnpm run ui-check`.
+ * Phone-width layout harness, and the offline guard. Runs against the real
+ * production build, served by the shared harness. `pnpm run ui-check`.
  *
  * Everything shared — the Pixel geometry, the port, the static server — comes
  * from @xinutec/ui-harness, including the rule this file used to have to state
@@ -13,4 +13,19 @@ import harness from './e2e/harness.mjs';
  * overrides global. That is the mistake that once ran life's "phone" tests at
  * 1280×720. What this app says about itself is in e2e/harness.mjs.
  */
-export default defineConfig(phoneConfig(harness, devices));
+const base = phoneConfig(harness, devices);
+const [phone] = base.projects ?? [];
+
+/** The specs that exist to test the service worker. */
+const OFFLINE = /offline.*\.spec\.ts$/;
+
+export default defineConfig({
+  ...base,
+  projects: [
+    // The harness blocks service workers, because one defeats `page.route` for
+    // the mocked layout suite. The offline specs test the worker itself, so
+    // they run in a project of their own that allows it (life's arrangement).
+    { ...phone, testIgnore: OFFLINE },
+    { ...phone, name: 'offline', testMatch: OFFLINE, use: { ...phone.use, serviceWorkers: 'allow' } },
+  ],
+});
