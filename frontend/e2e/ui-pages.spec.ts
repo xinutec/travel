@@ -186,6 +186,16 @@ test('a bundle a deploy removed reloads into the app, not a blank screen', async
   await expectRecoversFromMissingBundle(page, '/', 'text=TGV INOUI 9999');
 });
 
+test('trips — a stay says when to check in and out, by day when no time is given', async ({ page }, testInfo) => {
+  await mockApi(page);
+  await page.goto('/');
+  const stay = page.locator('.leg', { hasText: 'Check-in' }).first();
+  await expect(stay).toContainText('Check-out');
+  await expect(stay.locator('.stop .place').first()).not.toBeEmpty();
+  await stay.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await stay.screenshot({ path: testInfo.outputPath('stay.png') });
+});
+
 test('trips — long names, a zone city, a stay and a past trip fit @ phone width', async ({
   page,
 }, testInfo) => {

@@ -246,6 +246,13 @@ fn place(v: Option<&Value>) -> Option<Place> {
     {
         name = known.to_string();
     }
+    // SNCF's tickets write station names in capitals ("KARLSRUHE HBF"): read
+    // them in normal case, so one station reads one way. A code is not a name.
+    let is_code = name.len() <= 3
+        || text(v, "identifier").is_some_and(|id| id.ends_with(&format!(":{name}")));
+    if !is_code && name.chars().any(char::is_alphabetic) && !name.chars().any(char::is_lowercase) {
+        name = normal_case(&name);
+    }
     let country = v.get("address").and_then(|a| text(a, "addressCountry"));
     let given = v.get("geo").and_then(|g| {
         Some(Geo {
@@ -258,6 +265,44 @@ fn place(v: Option<&Value>) -> Option<Place> {
         Some(Geo { lat, lon })
     });
     Some(Place { name, country, geo })
+}
+
+/// Words a station's name keeps small, except at its start.
+const SMALL: [&str; 10] = ["de", "du", "des", "la", "le", "les", "l", "d", "sur", "en"];
+
+/// "GARE DE L'EST" → "Gare de l'Est": each word capitalised, small words kept
+/// small, and a capital again after a hyphen or an apostrophe.
+pub fn normal_case(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut word = String::new();
+    let mut first = true;
+    let flush = |word: &mut String, out: &mut String, first: &mut bool| {
+        if word.is_empty() {
+            return;
+        }
+        let lower = word.to_lowercase();
+        if !*first && SMALL.contains(&lower.as_str()) {
+            out.push_str(&lower);
+        } else {
+            let mut cs = lower.chars();
+            if let Some(c) = cs.next() {
+                out.extend(c.to_uppercase());
+                out.push_str(cs.as_str());
+            }
+        }
+        *first = false;
+        word.clear();
+    };
+    for c in name.chars() {
+        if c.is_alphanumeric() {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut out, &mut first);
+            out.push(c);
+        }
+    }
+    flush(&mut word, &mut out, &mut first);
+    out
 }
 
 fn seat(ticket: Option<&Value>) -> Option<String> {

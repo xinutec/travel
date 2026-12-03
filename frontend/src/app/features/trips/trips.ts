@@ -15,7 +15,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { Dialogs } from '@xinutec/ui-scaffold';
 
-import { Call, GmailStatus, Kind, Leg } from '../../models';
+import { Call, GmailStatus, Kind, Leg, When } from '../../models';
 import { keep, kept } from '../../kept';
 import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
@@ -175,4 +175,10 @@ export class Trips {
   readonly isStale = isStale;
   readonly running = running;
   readonly asDate = (iso: string) => new Date(iso);
+  /** One end of a stay: "Thu 7 Mar, 15:00", or the day alone. */
+  readonly stayEnd = (w: When): string => {
+    const day = dayOf(w);
+    const time = clockOf(w);
+    return day && time ? `${day}, ${time}` : day;
+  };
 }

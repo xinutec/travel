@@ -128,3 +128,10 @@
   font: var(--mat-sys-label-large);
   color: var(--mat-sys-on-surface-variant);
 }
+
+// A stay's address, above its check-in and check-out.
+.address {
+  margin: 0 0 0.25rem;
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}

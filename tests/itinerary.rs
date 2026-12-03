@@ -286,3 +286,33 @@ fn a_train_named_by_its_number_alone_is_the_same_train() {
     );
     assert_eq!(all.len(), 2, "{all:#?}");
 }
+
+#[test]
+fn a_station_written_in_capitals_reads_in_normal_case() {
+    use travel::itinerary::normal_case;
+    assert_eq!(normal_case("KARLSRUHE HBF"), "Karlsruhe Hbf");
+    assert_eq!(normal_case("PARIS EST"), "Paris Est");
+    assert_eq!(normal_case("GARE DE L'EST"), "Gare de l'Est");
+    assert_eq!(
+        normal_case("SAINT-GERMAIN-EN-LAYE"),
+        "Saint-Germain-en-Laye"
+    );
+    // Through the reader: a capitalised name, but never a code.
+    let t = one(serde_json::json!({
+        "@type": "TrainReservation",
+        "reservationNumber": "TESTCC",
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "departureStation": {"@type": "TrainStation", "name": "PARIS EST"},
+            "arrivalStation": {"@type": "TrainStation", "name": "XYZQW", "identifier": "benerail:XYZQW"},
+            "departureTime": "2030-03-07T15:55:00"
+        }
+    }));
+    let l = &legs(&t, 1).unwrap()[0];
+    assert_eq!(l.from.as_ref().unwrap().name, "Paris Est");
+    assert_eq!(
+        l.to.as_ref().unwrap().name,
+        "XYZQW",
+        "an unknown code stays a code"
+    );
+}

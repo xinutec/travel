@@ -73,7 +73,26 @@
               </button>
             }
           </div>
-          @if (leg.from || leg.to) {
+          @if (leg.kind === 'lodging') {
+            <!-- A stay: where, then in and out, each a day and its time if given. -->
+            <div class="route">
+              @if (leg.to && leg.to.name !== leg.name) {
+                <p class="address">{{ leg.to.name }}</p>
+              }
+              @if (stayEnd(leg.starts); as at) {
+                <div class="stop">
+                  <span class="time">Check-in</span>
+                  <span class="place tnum">{{ at }}</span>
+                </div>
+              }
+              @if (stayEnd(leg.ends); as at) {
+                <div class="stop">
+                  <span class="time">Check-out</span>
+                  <span class="place tnum">{{ at }}</span>
+                </div>
+              }
+            </div>
+          } @else if (leg.from || leg.to) {
             <div class="route">
               @if (leg.from) {
                 <ng-container
