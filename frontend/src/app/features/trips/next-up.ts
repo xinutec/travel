@@ -4,6 +4,7 @@ import { MatCardModule } from '@angular/material/card';
 import { Leg } from '../../models';
 import { Here } from '../../here';
 import { next, until } from '../../timeline';
+import { leavesAt } from '../../when';
 
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
@@ -54,7 +55,8 @@ export class NextUp {
     return n ? until(n.at, this.now()) : '';
   });
   readonly departs = computed(() => {
-    const u = this.up()?.leg.starts.utc;
+    const n = this.up();
+    const u = n && leavesAt(n.leg);
     return u ? CLOCK.format(new Date(u)) : '';
   });
 }

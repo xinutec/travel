@@ -74,6 +74,33 @@
   }
 }
 
+.stop {
+  .moved {
+    text-decoration: line-through;
+  }
+
+  .expected {
+    display: block;
+    color: var(--mat-sys-error);
+    font-weight: 500;
+  }
+
+  .track {
+    display: block;
+    color: var(--mat-sys-on-surface-variant);
+
+    &.changed {
+      color: var(--mat-sys-error);
+    }
+  }
+}
+
+.source {
+  margin: 0.5rem 0 0;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .details {
   display: flex;
   flex-wrap: wrap;

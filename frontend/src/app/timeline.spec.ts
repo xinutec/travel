@@ -21,6 +21,7 @@ function leg(p: Partial<Leg>): Leg {
     cancelled: false,
     arrive_by: w({}),
     messages: [],
+    status: null,
     ...p,
   };
 }
@@ -196,5 +197,61 @@ describe('at the station', () => {
     expect(there.here).toBe(true);
     expect(there.stage).toBe('gates');
     expect(there.at.toISOString()).toBe('2030-03-07T11:01:00.000Z');
+  });
+});
+
+describe('a train running late', () => {
+  // The TGV 45 minutes late out of Paris and an hour late into Karlsruhe, as
+  // a live status said it.
+  const late = leg({
+    ...tgv,
+    status: {
+      source: 'Transitous',
+      checked_at: '2030-03-07T14:30:00Z',
+      departure: {
+        scheduled: '2030-03-07T14:55:00Z',
+        expected: '2030-03-07T15:40:00Z',
+        track: null,
+        scheduled_track: null,
+        cancelled: false,
+      },
+      arrival: {
+        scheduled: '2030-03-07T17:34:00Z',
+        expected: '2030-03-07T18:34:00Z',
+        track: '10',
+        scheduled_track: '9',
+        cancelled: false,
+      },
+      cancelled: false,
+      real_time: true,
+    },
+  });
+
+  it('counts down to the expected departure, not the booked one', () => {
+    const n = next([eurostar, late], new Date('2030-03-07T15:00:00Z'))!;
+    expect(n.leg).toBe(late);
+    expect(n.at.toISOString()).toBe('2030-03-07T15:40:00.000Z');
+  });
+
+  it('keeps the advice to be there on the booked time: a delay can shrink', () => {
+    const advised = {
+      ...eurostar,
+      arrive_by: w({ local: '2030-03-07T10:16', zone: 'Europe/London' }),
+      status: { ...late.status!, departure: { ...late.status!.departure!, scheduled: '2030-03-07T11:31:00Z', expected: '2030-03-07T12:31:00Z' } },
+    };
+    const n = next([advised], new Date('2030-03-07T10:00:00Z'))!;
+    expect(n.stage).toBe('arrive');
+    expect(n.beThere.toISOString()).toBe('2030-03-07T10:16:00.000Z');
+  });
+
+  it('sits on the strip where it will run, and the change follows it', () => {
+    const s = strip([eurostar, late])!;
+    expect(s.changes[0].minutes).toBe(64 + 45);
+    expect(s.segments[1].to - s.segments[1].from).toBeCloseTo(2 + 54 / 60, 2);
+  });
+
+  it('is no next train once cancelled by the operator', () => {
+    const gone = { ...late, status: { ...late.status!, cancelled: true } };
+    expect(next([gone], new Date('2030-03-07T14:00:00Z'))).toBeNull();
   });
 });

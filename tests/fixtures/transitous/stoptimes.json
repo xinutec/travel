@@ -1,0 +1,22 @@
+{
+ "stopTimes": [
+  {
+   "place": {"name": "Paris Est", "stopId": "fr-sncf_PARIS_EST", "lat": 48.876742, "lon": 2.358424, "tz": "Europe/Paris",
+             "scheduledDeparture": "2030-03-07T14:40:00Z", "departure": "2030-03-07T14:40:00Z", "cancelled": false},
+   "mode": "HIGHSPEED_RAIL", "realTime": true, "tripShortName": "2001", "displayName": "TGV INOUI 2001",
+   "tripId": "20300307_15:40_fr-sncf_TEST2001", "cancelled": false, "tripCancelled": false
+  },
+  {
+   "place": {"name": "Paris Est", "stopId": "de-db_8700011", "lat": 48.876976, "lon": 2.35912, "tz": "Europe/Paris",
+             "scheduledDeparture": "2030-03-07T14:55:00Z", "departure": "2030-03-07T14:55:00Z", "cancelled": false},
+   "mode": "HIGHSPEED_RAIL", "realTime": false, "tripShortName": "9999", "displayName": "ICE 9999",
+   "tripId": "20300307_15:55_de-db_TEST9999", "cancelled": false, "tripCancelled": false
+  },
+  {
+   "place": {"name": "Paris Est", "stopId": "fr-sncf_PARIS_EST", "lat": 48.876742, "lon": 2.358424, "tz": "Europe/Paris",
+             "scheduledDeparture": "2030-03-07T14:55:00Z", "departure": "2030-03-07T15:40:00Z", "cancelled": false},
+   "mode": "HIGHSPEED_RAIL", "realTime": true, "tripShortName": "9999", "displayName": "ICE 9999",
+   "tripId": "20300307_15:55_fr-sncf_TEST9999", "cancelled": false, "tripCancelled": false
+  }
+ ]
+}

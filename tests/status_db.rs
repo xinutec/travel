@@ -1,0 +1,143 @@
+//! The status poller against a stand-in Transitous: a booked train found,
+//! followed, stored, and shown with the itinerary; a failed look-up keeps the
+//! last status. Needs the gate's MariaDB.
+
+mod app_config;
+mod common;
+mod gmail_link;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+
+use axum::Router;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use chrono::{DateTime, Utc};
+use travel::config::Config;
+use travel::state::AppState;
+use travel::status::poll;
+
+const OWNER: &str = "status-owner";
+const STOPTIMES: &str = include_str!("fixtures/transitous/stoptimes.json");
+const TRIP: &str = include_str!("fixtures/transitous/trip.json");
+
+#[derive(Default)]
+struct Stand {
+    finds: AtomicU32,
+    follows: AtomicU32,
+    down: AtomicBool,
+}
+
+fn answer(s: &Stand, body: &'static str) -> Response {
+    if s.down.load(Ordering::SeqCst) {
+        return (StatusCode::BAD_GATEWAY, "upstream down").into_response();
+    }
+    ([("content-type", "application/json")], body).into_response()
+}
+
+async fn stoptimes(State(s): State<Arc<Stand>>) -> Response {
+    s.finds.fetch_add(1, Ordering::SeqCst);
+    answer(&s, STOPTIMES)
+}
+
+async fn trip(State(s): State<Arc<Stand>>) -> Response {
+    s.follows.fetch_add(1, Ordering::SeqCst);
+    answer(&s, TRIP)
+}
+
+async fn stand_in() -> (String, Arc<Stand>) {
+    let s = Arc::new(Stand::default());
+    let app = Router::new()
+        .route("/api/v5/stoptimes", get(stoptimes))
+        .route("/api/v5/trip", get(trip))
+        .with_state(Arc::clone(&s));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}"), s)
+}
+
+/// The booked train, as stored mail extracted it: Paris Est at 15:55 Paris time.
+const BOOKED: &str = r#"[{"@type": "TrainReservation", "reservationNumber": "TESTAA",
+  "reservationFor": {"@type": "TrainTrip", "trainNumber": "TGV INOUI 9999",
+    "departureStation": {"@type": "TrainStation", "name": "Paris Est",
+      "geo": {"latitude": 48.8768, "longitude": 2.3591}},
+    "arrivalStation": {"@type": "TrainStation", "name": "Karlsruhe Hbf"},
+    "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T15:55:00+01:00", "timezone": "Europe/Paris"},
+    "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T18:34:00+01:00", "timezone": "Europe/Berlin"}}}]"#;
+
+fn utc(s: &str) -> DateTime<Utc> {
+    DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+}
+
+#[tokio::test]
+async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last_status() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    sqlx::query(
+        "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw, \
+         extracted, extractor_version, extracted_at) VALUES (?, 'g1', ?, 's', 's', 'raw', ?, 'v', ?)",
+    )
+    .bind(OWNER)
+    .bind(Utc::now().naive_utc())
+    .bind(BOOKED)
+    .bind(Utc::now().naive_utc())
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let (base, stand) = stand_in().await;
+    let cfg = Config {
+        gmail: Some(gmail_link::gmail(OWNER)),
+        transitous_base_url: base,
+        ..app_config::config()
+    };
+    let app = AppState::new(pool.clone(), cfg, reqwest::Client::new());
+
+    // An hour before departure: found once, then followed.
+    let now = utc("2030-03-07T14:00:00Z");
+    assert_eq!(poll::once(&app, OWNER, now).await.unwrap(), 1);
+    assert_eq!(stand.finds.load(Ordering::SeqCst), 1);
+    assert_eq!(stand.follows.load(Ordering::SeqCst), 1);
+
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    let status = legs[0].status.as_ref().expect("the status joins its leg");
+    assert_eq!(
+        status.departure.as_ref().unwrap().expected,
+        Some(utc("2030-03-07T15:40:00Z"))
+    );
+    assert_eq!(
+        status.arrival.as_ref().unwrap().track.as_deref(),
+        Some("10")
+    );
+
+    // A minute later nothing is due.
+    assert_eq!(
+        poll::once(&app, OWNER, utc("2030-03-07T14:01:00Z"))
+            .await
+            .unwrap(),
+        0
+    );
+
+    // Two minutes on, the run is known: followed without a new search, and a
+    // failure keeps what was read before and says why.
+    stand.down.store(true, Ordering::SeqCst);
+    assert_eq!(
+        poll::once(&app, OWNER, utc("2030-03-07T14:02:00Z"))
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(stand.finds.load(Ordering::SeqCst), 1);
+    assert_eq!(stand.follows.load(Ordering::SeqCst), 2);
+    let kept = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(kept[0].status.as_ref(), Some(status));
+    let error: Option<String> =
+        sqlx::query_scalar("SELECT error FROM leg_status WHERE user_id = ?")
+            .bind(OWNER)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(error.unwrap().contains("502"));
+}

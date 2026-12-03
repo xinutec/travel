@@ -155,10 +155,10 @@ extracted fields, so conflicts reduce to user notes and overrides.
 - **Calendar.** Each leg is written to Nextcloud over CalDAV with ref and seat.
   These events are ours, so they can be corrected; events Gmail makes cannot be
   edited through the API.
-- **Live status** (phase 2). Near departure the server polls operator data:
-  TfL, SNCF and NS have official APIs; DB, ÖBB and SBB have public
-  journey-planner interfaces. Flights need a flight-status API; that one is open
-  (§9).
+- **Live status.** Near departure the server follows each train in
+  Transitous, which gathers the operators' real-time feeds, and the operators'
+  delay emails fill in where it cannot: [`status.md`](status.md). Flights need a
+  flight-status API; that one is open (§9).
 - **Push** (phase 2). From the server, so it does not depend on 30 apps'
   notifications. The channel is open (§9).
 - **Actions.** Deep links into the provider: check-in pages, a ride app with the

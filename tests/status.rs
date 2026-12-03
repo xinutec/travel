@@ -1,0 +1,202 @@
+//! Live status from Transitous: which run is the booked train, and what its
+//! trip says about the stops you board and leave at. The answers have the
+//! live service's shape for a TGV 45 minutes late; the trains, ids and times
+//! are invented.
+
+use chrono::{DateTime, Duration, Utc};
+use serde_json::{Value, json};
+use travel::itinerary::{Geo, Kind, Leg, Place, When, legs};
+use travel::status::poll::due;
+use travel::status::transitous::{Run, pick, read};
+
+const STOPTIMES: &str = include_str!("fixtures/transitous/stoptimes.json");
+const TRIP: &str = include_str!("fixtures/transitous/trip.json");
+
+fn utc(s: &str) -> DateTime<Utc> {
+    DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+}
+
+fn place(name: &str, geo: Option<(f64, f64)>) -> Place {
+    Place {
+        name: name.into(),
+        country: None,
+        geo: geo.map(|(lat, lon)| Geo { lat, lon }),
+    }
+}
+
+/// A booked train as the mail gives it: a wall time in its zone.
+fn booked() -> Leg {
+    let one = json!([{
+        "@type": "TrainReservation",
+        "reservationNumber": "TESTAA",
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "trainNumber": "TGV INOUI 9999",
+            "departureStation": {"@type": "TrainStation", "name": "PARIS EST"},
+            "arrivalStation": {"@type": "TrainStation", "name": "KARLSRUHE HBF"},
+            "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T15:55:00+01:00", "timezone": "Europe/Paris"},
+            "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T18:34:00+01:00", "timezone": "Europe/Berlin"}
+        }
+    }]);
+    legs(&one.to_string(), 1).unwrap().remove(0)
+}
+
+fn json(s: &str) -> Value {
+    serde_json::from_str(s).unwrap()
+}
+
+#[test]
+fn a_booked_train_knows_its_number_instant_and_key() {
+    let leg = booked();
+    assert_eq!(leg.train_number(), Some("9999"));
+    assert_eq!(leg.starts.instant(), Some(utc("2030-03-07T14:55:00Z")));
+    assert_eq!(leg.key().as_deref(), Some("Train|TESTAA|2030-03-07|9999"));
+
+    let wall = When {
+        local: Some("2030-03-07T15:55".into()),
+        zone: None,
+        utc: None,
+    };
+    assert_eq!(
+        wall.instant(),
+        None,
+        "a wall time with no zone is no instant"
+    );
+
+    let mut stay = booked();
+    stay.kind = Kind::Lodging;
+    assert_eq!(stay.key(), None, "only a train is looked up");
+}
+
+#[test]
+fn the_run_is_the_one_whose_timetable_matches_the_booking() {
+    let run = pick(&json(STOPTIMES), "9999", utc("2030-03-07T14:55:00Z")).unwrap();
+    // Two feeds list the train; the one with real-time data leads.
+    assert_eq!(run.trip_id, "20300307_15:55_fr-sncf_TEST9999");
+    assert_eq!(run.stop_id, "fr-sncf_PARIS_EST");
+}
+
+#[test]
+fn a_timetable_an_hour_off_is_not_the_train() {
+    // Eurostar's feed, measured: every time an hour early. Same number, same
+    // station, wrong timetable: no status beats a wrong one.
+    assert_eq!(
+        pick(&json(STOPTIMES), "9999", utc("2030-03-07T15:55:00Z")),
+        None
+    );
+    assert_eq!(
+        pick(&json(STOPTIMES), "1234", utc("2030-03-07T14:55:00Z")),
+        None
+    );
+}
+
+fn run() -> Run {
+    Run {
+        trip_id: "20300307_15:55_fr-sncf_TEST9999".into(),
+        stop_id: "fr-sncf_PARIS_EST".into(),
+    }
+}
+
+#[test]
+fn the_trip_gives_the_boarding_and_the_alighting_stop() {
+    let mut leg = booked();
+    leg.to = Some(place("KARLSRUHE HBF", Some((48.9933, 8.4021))));
+    let now = utc("2030-03-07T15:00:00Z");
+    let s = read(&json(TRIP), &run(), &leg, now).unwrap();
+    assert_eq!(s.source, "Transitous");
+    assert_eq!(s.checked_at, now);
+    assert!(s.real_time);
+    assert!(!s.cancelled);
+
+    let dep = s.departure.unwrap();
+    assert_eq!(dep.scheduled, utc("2030-03-07T14:55:00Z"));
+    assert_eq!(dep.expected, Some(utc("2030-03-07T15:40:00Z")));
+
+    let arr = s.arrival.unwrap();
+    assert_eq!(
+        arr.scheduled,
+        utc("2030-03-07T17:34:00Z"),
+        "Karlsruhe, not the end of the run"
+    );
+    assert_eq!(arr.expected, Some(utc("2030-03-07T18:34:00Z")));
+    assert_eq!(arr.track.as_deref(), Some("10"));
+    assert_eq!(arr.scheduled_track.as_deref(), Some("9"));
+}
+
+#[test]
+fn without_coordinates_the_stop_is_found_by_name() {
+    let leg = booked(); // "KARLSRUHE HBF", no geo
+    let s = read(&json(TRIP), &run(), &leg, Utc::now()).unwrap();
+    assert_eq!(s.arrival.unwrap().scheduled, utc("2030-03-07T17:34:00Z"));
+}
+
+#[test]
+fn a_stop_before_boarding_is_never_the_arrival() {
+    let mut leg = booked();
+    // Boarding at Strasbourg, "arriving" at Paris: not on this run's way.
+    leg.to = Some(place("Paris Est", None));
+    let strasbourg = Run {
+        stop_id: "fr-sncf_STRASBOURG".into(),
+        ..run()
+    };
+    let s = read(&json(TRIP), &strasbourg, &leg, Utc::now()).unwrap();
+    assert_eq!(s.arrival, None);
+}
+
+#[test]
+fn a_timetable_without_real_time_predicts_nothing() {
+    let mut trip = json(TRIP);
+    trip["legs"][0]["realTime"] = json!(false);
+    let s = read(&trip, &run(), &booked(), Utc::now()).unwrap();
+    assert!(!s.real_time);
+    assert_eq!(s.departure.unwrap().expected, None);
+}
+
+#[test]
+fn a_cancelled_call_cancels_the_leg() {
+    let mut trip = json(TRIP);
+    trip["legs"][0]["from"]["cancelled"] = json!(true);
+    assert!(
+        read(&trip, &run(), &booked(), Utc::now())
+            .unwrap()
+            .cancelled
+    );
+}
+
+#[test]
+fn a_train_is_looked_up_hourly_the_day_before_then_often_until_it_arrives() {
+    let leg = booked();
+    let dep = utc("2030-03-07T14:55:00Z");
+    let at = |h: i64, m: i64| dep + Duration::hours(h) + Duration::minutes(m);
+
+    assert!(!due(&leg, None, at(-25, 0)), "more than a day ahead");
+    assert!(due(&leg, None, at(-20, 0)));
+    assert!(
+        !due(&leg, Some(at(-20, 0)), at(-20, 30)),
+        "hourly the day before"
+    );
+    assert!(due(&leg, Some(at(-20, 0)), at(-19, 0)));
+
+    assert!(
+        due(&leg, Some(at(-1, 0)), at(-1, 0) + Duration::minutes(2)),
+        "every 2 min near it"
+    );
+    assert!(!due(
+        &leg,
+        Some(at(-1, 0)),
+        at(-1, 0) + Duration::minutes(1)
+    ));
+
+    // Booked to arrive 17:34Z; half an hour after, it is over.
+    assert!(due(&leg, None, utc("2030-03-07T17:50:00Z")));
+    assert!(!due(&leg, None, utc("2030-03-07T18:10:00Z")));
+}
+
+#[test]
+fn a_late_train_is_followed_until_its_expected_arrival() {
+    let mut leg = booked();
+    leg.status = Some(read(&json(TRIP), &run(), &booked(), Utc::now()).unwrap());
+    // Expected at Karlsruhe 18:34Z, an hour after its booked arrival.
+    assert!(due(&leg, None, utc("2030-03-07T18:50:00Z")));
+    assert!(!due(&leg, None, utc("2030-03-07T19:10:00Z")));
+}

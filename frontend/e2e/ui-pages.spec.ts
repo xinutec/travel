@@ -37,6 +37,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   cancelled: false,
   arrive_by: w({}),
   messages: [1],
+  status: null,
   ...p,
 });
 
@@ -65,6 +66,27 @@ const LEGS: Leg[] = [
     seat: 'Coach 12, seat 248',
     ticket: 'Flex Première Échange et Remboursement Sans Frais Jusqu’au Départ',
     provider: 'SNCF Voyageurs',
+    // Running late, on a changed platform at the far end.
+    status: {
+      source: 'Transitous',
+      checked_at: '2099-03-07T14:30:00Z',
+      departure: {
+        scheduled: '2099-03-07T14:55:00Z',
+        expected: '2099-03-07T15:40:00Z',
+        track: null,
+        scheduled_track: null,
+        cancelled: false,
+      },
+      arrival: {
+        scheduled: '2099-03-07T17:34:00Z',
+        expected: '2099-03-07T18:34:00Z',
+        track: '10',
+        scheduled_track: '9',
+        cancelled: false,
+      },
+      cancelled: false,
+      real_time: true,
+    },
   }),
   leg({
     name: UNBROKEN,
@@ -231,7 +253,7 @@ test('trips — the next train says where to be by when, and a day shows its cha
   await page.goto('/');
   await page.getByText('Be at').waitFor();
   await expect(page.locator('app-next-up')).toContainText('London St Pancras Int’l');
-  await expect(page.locator('app-day-strip').first()).toContainText('1 h 04 to change');
+  await expect(page.locator('app-day-strip').first()).toContainText('1 h 49 to change');
   await expect(page.locator('app-day-strip').first()).toContainText(
     'Paris Gare du Nord → Paris Gare de l’Est',
   );
@@ -313,4 +335,17 @@ test('trips — a leg whose arrival time has gone stays with its day', async ({ 
   await page.getByText('today ·').waitFor();
   await expect(page.locator('.leg .name', { hasText: 'Eurostar' }).first()).toBeVisible();
   await expect(page.locator('app-next-up')).toContainText('TGV INOUI 9999');
+});
+
+// A late train says how late, at both ends, and where the platform moved to.
+test('trips — a late train shows its expected times and platform @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page);
+  await page.goto('/');
+  const card = page.locator('.leg', { hasText: 'TGV INOUI 9999' });
+  await expect(card).toContainText('45 min late');
+  await expect(card).toContainText('60 min late');
+  await expect(card).toContainText('platform 10');
+  await expect(card).toContainText('Live · Transitous');
+  await card.screenshot({ path: testInfo.outputPath('late.png') });
+  await expectCleanLayout(page, testInfo);
 });

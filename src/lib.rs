@@ -15,4 +15,6 @@ pub mod routes;
 pub mod session;
 pub mod state;
 pub mod stations;
+pub mod status;
 pub mod token;
+pub mod trips;

@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 use tracing_subscriber::EnvFilter;
-use travel::{config::Config, db, gmail, routes, session, state::AppState};
+use travel::{config::Config, db, gmail, routes, session, state::AppState, status};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -46,6 +46,7 @@ async fn main() -> Result<()> {
     let bind_addr = cfg.bind_addr.clone();
     let state = AppState::new(pool, cfg, http);
     tokio::spawn(gmail::sync::periodic(state.clone()));
+    tokio::spawn(status::poll::periodic(state.clone()));
     let app = routes::router(state);
 
     let listener = tokio::net::TcpListener::bind(&bind_addr).await?;

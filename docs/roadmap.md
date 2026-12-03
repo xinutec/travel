@@ -34,8 +34,9 @@ So the ticket and the status are here, and the operators' apps can go.
   gate with no signal.
 - Readers for the senders that give nothing yet: SNCF confirmations,
   Booking.com stays, Marriott, the airlines.
-- Live status for trains: delays and platforms, from the operators' open APIs
-  (SNCF, DB, NS, TfL).
+- Live status for trains: delays and platforms, from Transitous (which
+  gathers the operators' real-time feeds), then the operators' delay emails
+  ([`design/status.md`](design/status.md)).
 - Trips in the calendar, over Nextcloud's CalDAV.
 - A push when it is time to leave, through a self-hosted ntfy.
 - Small fixes: station names written in capitals by SNCF's PDFs; a stay

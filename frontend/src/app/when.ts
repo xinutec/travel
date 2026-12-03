@@ -1,4 +1,4 @@
-import { Leg, When } from './models';
+import { Call, Leg, When } from './models';
 
 const DAY = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
@@ -50,10 +50,49 @@ export function clockOf(w: When): string {
   return '';
 }
 
+/** When a call happens as things stand: expected when predicted, else timetabled. */
+function actual(call: Call | null | undefined): string | null {
+  return call ? (call.expected ?? call.scheduled) : null;
+}
+
+/**
+ * When the leg leaves, as an instant: the live status's expected departure
+ * when there is one, else the booked instant. Everything that counts down
+ * reads this, so a late train is neither past nor gone.
+ */
+export function leavesAt(leg: Leg): string | null {
+  return actual(leg.status?.departure) ?? leg.starts.utc;
+}
+
+/** When the leg arrives, as [`leavesAt`] does for leaving. */
+export function arrivesAt(leg: Leg): string | null {
+  return actual(leg.status?.arrival) ?? leg.ends.utc;
+}
+
+/** Cancelled by the booking or by the operator's live data. */
+export function isCancelled(leg: Leg): boolean {
+  return leg.cancelled || !!leg.status?.cancelled;
+}
+
+/** How late a call runs, in whole minutes; `null` without a prediction. */
+export function minutesLate(call: Call | null | undefined): number | null {
+  if (!call?.expected) return null;
+  return Math.round((Date.parse(call.expected) - Date.parse(call.scheduled)) / 60_000);
+}
+
+/** An instant's clock time in a zone (the reader's when none is named). */
+export function clockIn(utc: string, zone: string | null): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(zone ? { timeZone: zone } : {}),
+  }).format(new Date(utc));
+}
+
 /** The latest moment the leg is known to touch, for past/upcoming. */
 function lastMoment(leg: Leg): { utc: string | null; local: string | null } {
   const end = leg.ends.utc || leg.ends.local ? leg.ends : leg.starts;
-  return { utc: end.utc, local: end.local };
+  return { utc: arrivesAt(leg) ?? (end === leg.starts ? leavesAt(leg) : null), local: end.local };
 }
 
 /**

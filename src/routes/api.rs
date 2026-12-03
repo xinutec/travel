@@ -120,32 +120,16 @@ pub async fn itinerary(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Leg>>, AppError> {
-    let rows: Vec<(u64, String, NaiveDateTime)> = sqlx::query_as(
-        "SELECT id, extracted, received_at FROM source_message \
-         WHERE user_id = ? AND extracted IS NOT NULL AND extracted <> '[]'",
-    )
-    .bind(&user.user_id)
-    .fetch_all(&app.pool)
-    .await?;
-    let mut legs = Vec::new();
-    for (id, json, received) in &rows {
-        legs.extend(stored_legs(json, *id, Some(received.and_utc()))?);
-    }
-    Ok(Json(itinerary::merge(legs)))
+    Ok(Json(
+        crate::trips::itinerary(&app.pool, &user.user_id).await?,
+    ))
 }
 
 /// What a stored extraction yields. It was checked to be a JSON array when
 /// written, so one that no longer reads is a fault to report, not an empty trip.
-fn stored_legs(
-    json: &str,
-    id: u64,
-    issued: Option<chrono::DateTime<chrono::Utc>>,
-) -> Result<Vec<Leg>, AppError> {
-    match issued {
-        Some(t) => itinerary::legs_issued(json, id, t),
-        None => itinerary::legs(json, id),
-    }
-    .map_err(|e| AppError::Other(anyhow::anyhow!("stored extraction of message {id}: {e}")))
+fn stored_legs(json: &str, id: u64) -> Result<Vec<Leg>, AppError> {
+    itinerary::legs(json, id)
+        .map_err(|e| AppError::Other(anyhow::anyhow!("stored extraction of message {id}: {e}")))
 }
 
 /// A stored message nothing was found in, or whose reading failed.
@@ -189,7 +173,7 @@ pub async fn unread(
     let mut out = Vec::new();
     for (id, gmail_id, received, sender, subject, extracted, error) in rows {
         if let Some(json) = &extracted
-            && !stored_legs(json, id, None)?.is_empty()
+            && !stored_legs(json, id)?.is_empty()
         {
             continue;
         }

@@ -21,6 +21,25 @@
     (retry)="legs.reload()"
   />
 
+  <!-- One end of a leg: the booked time, and how it runs when a status says. -->
+  <ng-template #stop let-when="when" let-place="place" let-call="call">
+    @let run = running(call, when.zone);
+    <div class="stop">
+      <span class="time tnum">
+        <span [class.moved]="run?.moved">{{ clockOf(when) }}</span>
+        @if (run?.moved) {
+          <span class="expected">{{ run?.expected }} · {{ run?.late }}</span>
+        }
+      </span>
+      <span class="place">
+        {{ place.name }}
+        @if (run?.track) {
+          <span class="track" [class.changed]="run?.trackChanged">platform {{ run?.track }}</span>
+        }
+      </span>
+    </div>
+  </ng-template>
+
   <ng-template #day let-day>
     <h3 class="day">
       <span>{{ day.label }}</span>
@@ -30,12 +49,12 @@
     </h3>
     <app-day-strip class="day-strip" [legs]="day.legs" [now]="now()" />
     @for (leg of day.legs; track $index) {
-      <mat-card appearance="outlined" class="leg" [class.cancelled]="leg.cancelled">
+      <mat-card appearance="outlined" class="leg" [class.cancelled]="isCancelled(leg)">
         <mat-card-content>
           <div class="head">
             <mat-icon aria-hidden="true">{{ icon(leg.kind) }}</mat-icon>
             <span class="name">{{ leg.name ?? leg.provider ?? leg.kind }}</span>
-            @if (leg.cancelled) {
+            @if (isCancelled(leg)) {
               <span class="status">Cancelled</span>
             }
             @if (leg.reference) {
@@ -50,18 +69,21 @@
           @if (leg.from || leg.to) {
             <div class="route">
               @if (leg.from) {
-                <div class="stop">
-                  <span class="time tnum">{{ clockOf(leg.starts) }}</span>
-                  <span class="place">{{ leg.from.name }}</span>
-                </div>
+                <ng-container
+                  *ngTemplateOutlet="stop; context: { when: leg.starts, place: leg.from, call: leg.status?.departure }"
+                />
               }
               @if (leg.to) {
-                <div class="stop">
-                  <span class="time tnum">{{ clockOf(leg.ends) }}</span>
-                  <span class="place">{{ leg.to.name }}</span>
-                </div>
+                <ng-container
+                  *ngTemplateOutlet="stop; context: { when: leg.ends, place: leg.to, call: leg.status?.arrival }"
+                />
               }
             </div>
+          }
+          @if (leg.status; as s) {
+            <p class="source">
+              {{ s.real_time ? 'Live' : 'Timetable' }} · {{ s.source }} · checked {{ clock(asDate(s.checked_at)) }}
+            </p>
           }
           @if (leg.seat || leg.ticket || (leg.provider && leg.name)) {
             <p class="details">

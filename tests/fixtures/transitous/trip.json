@@ -1,0 +1,21 @@
+{
+ "legs": [
+  {
+   "mode": "HIGHSPEED_RAIL", "realTime": true, "tripShortName": "9999", "displayName": "ICE 9999",
+   "tripId": "20300307_15:55_fr-sncf_TEST9999", "cancelled": false, "tripCancelled": false,
+   "from": {"name": "Paris Est", "stopId": "fr-sncf_PARIS_EST", "lat": 48.876742, "lon": 2.358424, "tz": "Europe/Paris",
+            "scheduledDeparture": "2030-03-07T14:55:00Z", "departure": "2030-03-07T15:40:00Z", "cancelled": false},
+   "intermediateStops": [
+    {"name": "Strasbourg", "stopId": "fr-sncf_STRASBOURG", "lat": 48.585, "lon": 7.734, "tz": "Europe/Paris",
+     "scheduledArrival": "2030-03-07T16:41:00Z", "arrival": "2030-03-07T17:31:00Z",
+     "scheduledDeparture": "2030-03-07T16:46:00Z", "departure": "2030-03-07T17:36:00Z", "cancelled": false},
+    {"name": "Karlsruhe Hbf", "stopId": "fr-sncf_KARLSRUHE", "lat": 48.9935, "lon": 8.4019, "tz": "Europe/Berlin",
+     "scheduledArrival": "2030-03-07T17:34:00Z", "arrival": "2030-03-07T18:34:00Z",
+     "scheduledDeparture": "2030-03-07T17:36:00Z", "departure": "2030-03-07T18:36:00Z",
+     "track": "10", "scheduledTrack": "9", "cancelled": false}
+   ],
+   "to": {"name": "Stuttgart Hbf", "stopId": "fr-sncf_STUTTGART", "lat": 48.784, "lon": 9.182, "tz": "Europe/Berlin",
+          "scheduledArrival": "2030-03-07T18:13:00Z", "arrival": "2030-03-07T19:13:00Z", "track": "16", "cancelled": false}
+  }
+ ]
+}

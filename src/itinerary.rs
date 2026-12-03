@@ -92,6 +92,8 @@ pub struct Leg {
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
+    /// How it is running, when it has been looked up (`status.rs`).
+    pub status: Option<crate::status::Status>,
     /// When the message it was read from arrived.
     #[serde(skip)]
     #[ts(skip)]
@@ -170,6 +172,20 @@ pub fn when(v: Option<&Value>) -> When {
 }
 
 impl When {
+    /// The instant: given, or the wall time in its named zone. A wall time
+    /// with no zone is no instant.
+    pub fn instant(&self) -> Option<DateTime<Utc>> {
+        if let Some(u) = self.utc {
+            return Some(u);
+        }
+        let local = NaiveDateTime::parse_from_str(self.local.as_deref()?, "%Y-%m-%dT%H:%M").ok()?;
+        let zone: chrono_tz::Tz = self.zone.as_deref()?.parse().ok()?;
+        local
+            .and_local_timezone(zone)
+            .single()
+            .map(|t| t.with_timezone(&Utc))
+    }
+
     /// This, or the day alone when this has no time at all: a ticket that
     /// names its day but not its train still belongs on that day.
     fn or_day(self, day: Option<&Value>) -> When {
@@ -255,6 +271,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         cancelled: text(r, "reservationStatus")
             .is_some_and(|s| s.ends_with("ReservationCancelled")),
         messages: vec![message],
+        status: None,
         issued: None,
         statement: r
             .get(crate::eurostar::STATEMENT)
@@ -521,5 +538,31 @@ fn sort_key(l: &Leg) -> String {
         (Some(u), _) => u.format("%Y-%m-%dT%H:%M").to_string(),
         (None, Some(local)) => local.clone(),
         (None, None) => String::from("9999"),
+    }
+}
+
+impl Leg {
+    /// The train's number, the digits that end its name ("TGV INOUI 9577" →
+    /// "9577"); `None` for a leg that is not a train or names none.
+    pub fn train_number(&self) -> Option<&str> {
+        if self.kind != Kind::Train {
+            return None;
+        }
+        let name = self.name.as_deref()?.trim_end();
+        let digits = name.trim_end_matches(|c: char| c.is_ascii_digit());
+        let number = &name[digits.len()..];
+        (!number.is_empty()).then_some(number)
+    }
+
+    /// What names this leg across re-reads of the mail: kind, booking, day and
+    /// train. Message ids change when mail is re-read; this does not.
+    pub fn key(&self) -> Option<String> {
+        Some(format!(
+            "{:?}|{}|{}|{}",
+            self.kind,
+            self.reference.as_deref()?,
+            day(&self.starts)?,
+            self.train_number()?
+        ))
     }
 }

@@ -21,6 +21,7 @@ function leg(starts: When, ends: When = w({})): Leg {
     cancelled: false,
     arrive_by: w({}),
     messages: [],
+    status: null,
   };
 }
 
@@ -54,5 +55,29 @@ describe('when', () => {
     // A zoneless wall time counts by date: the same day is still upcoming.
     expect(isPast(leg(w({ local: '2030-03-10T09:00' })), now)).toBe(false);
     expect(isPast(leg(w({ local: '2030-03-09T23:00' })), now)).toBe(true);
+  });
+
+  it('keeps a late train upcoming until its expected arrival', () => {
+    const booked = leg(w({ utc: '2030-03-10T10:00:00Z' }), w({ utc: '2030-03-10T11:00:00Z' }));
+    const late = {
+      ...booked,
+      status: {
+        source: 'Transitous',
+        checked_at: '2030-03-10T11:30:00Z',
+        departure: null,
+        arrival: {
+          scheduled: '2030-03-10T11:00:00Z',
+          expected: '2030-03-10T12:30:00Z',
+          track: null,
+          scheduled_track: null,
+          cancelled: false,
+        },
+        cancelled: false,
+        real_time: true,
+      },
+    };
+    const now = new Date('2030-03-10T12:00:00Z');
+    expect(isPast(booked, now)).toBe(true);
+    expect(isPast(late, now)).toBe(false);
   });
 });

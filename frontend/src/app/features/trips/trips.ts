@@ -14,12 +14,37 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { Dialogs } from '@xinutec/ui-scaffold';
 
-import { GmailStatus, Kind, Leg } from '../../models';
+import { Call, GmailStatus, Kind, Leg } from '../../models';
 import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
 import { NextUp } from './next-up';
 import { TicketSheet } from './ticket-sheet';
-import { clockOf, dayKey, dayOf, isPast } from '../../when';
+import { clockIn, clockOf, dayKey, dayOf, isCancelled, isPast, minutesLate } from '../../when';
+
+/** How one end of a leg runs, as its card says it. */
+interface Running {
+  /** The expected time differs from the booked one. */
+  moved: boolean;
+  /** The expected clock time, in the booked time's zone. */
+  expected: string | null;
+  /** "45 min late", "3 min early". */
+  late: string;
+  track: string | null;
+  /** The platform is not the timetabled one. */
+  trackChanged: boolean;
+}
+
+function running(call: Call | null | undefined, zone: string | null): Running | null {
+  if (!call) return null;
+  const late = minutesLate(call);
+  return {
+    moved: !!late,
+    expected: call.expected ? clockIn(call.expected, zone) : null,
+    late: late === null ? '' : late > 0 ? `${late} min late` : `${-late} min early`,
+    track: call.track,
+    trackChanged: !!call.track && !!call.scheduled_track && call.track !== call.scheduled_track,
+  };
+}
 
 /** Legs that start on one day. */
 interface Day {
@@ -126,4 +151,7 @@ export class Trips {
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }
   readonly clockOf = clockOf;
+  readonly isCancelled = isCancelled;
+  readonly running = running;
+  readonly asDate = (iso: string) => new Date(iso);
 }

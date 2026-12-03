@@ -1,4 +1,5 @@
 import { Geo, Leg } from './models';
+import { arrivesAt, isCancelled, leavesAt } from './when';
 
 /** A leg placed on a day's strip, in the reader's own hours (0–24). */
 export interface Segment {
@@ -37,14 +38,18 @@ function hourOf(utc: string, day: Date): number {
  * to its card. `null` when nothing can be placed.
  */
 export function strip(legs: Leg[]): Strip | null {
-  const placed = legs.filter((l) => l.starts.utc && l.ends.utc);
+  const placed = legs.flatMap((leg) => {
+    const [leaves, arrives] = [leavesAt(leg), arrivesAt(leg)];
+    return leaves && arrives ? [{ leg, leaves, arrives }] : [];
+  });
   if (!placed.length) return null;
-  const first = new Date(placed[0].starts.utc!);
+  const first = new Date(placed[0].leaves);
   const day = new Date(first.getFullYear(), first.getMonth(), first.getDate());
-  const segments = placed.map((leg) => ({
+  // As they run: a late train sits where it will be, and its change shrinks.
+  const segments = placed.map(({ leg, leaves, arrives }) => ({
     leg,
-    from: hourOf(leg.starts.utc!, day),
-    to: hourOf(leg.ends.utc!, day),
+    from: hourOf(leaves, day),
+    to: hourOf(arrives, day),
     label: leg.name ?? leg.provider ?? leg.kind,
   }));
   const changes: Change[] = [];
@@ -209,18 +214,27 @@ function advised(leg: Leg): Date | null {
   return new Date(Date.parse(`${a.local}:00Z`) - offset);
 }
 
-/** The first leg that has not left yet, with when to be there and why. */
+/**
+ * The first leg that has not left yet, with when to be there and why. It
+ * leaves at its expected time; being there and the gates stay on the booked
+ * one, as a delay can shrink again.
+ */
 export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | null {
-  const leg = legs.find((l) => l.starts.utc && Date.parse(l.starts.utc) > now.getTime() && !l.cancelled);
-  if (!leg?.starts.utc) return null;
-  const departs = new Date(Date.parse(leg.starts.utc));
+  const leg = legs.find((l) => {
+    const t = leavesAt(l);
+    return t && Date.parse(t) > now.getTime() && !isCancelled(l);
+  });
+  const leaves = leg && leavesAt(leg);
+  if (!leg || !leaves) return null;
+  const departs = new Date(Date.parse(leaves));
+  const booked = leg.starts.utc ? new Date(Date.parse(leg.starts.utc)) : departs;
   const station = leg.from?.name ?? null;
   const own = advised(leg);
   const r = own ? null : rule(leg);
   const advice: Pick<Next, 'beThere' | 'source' | 'says'> = own
     ? { beThere: own, source: 'operator', says: null }
     : r
-      ? { beThere: new Date(departs.getTime() - r.minutes * 60_000), source: 'rule', says: r.says }
+      ? { beThere: new Date(booked.getTime() - r.minutes * 60_000), source: 'rule', says: r.says }
       : { beThere: departs, source: 'departure', says: null };
   const g = GATES.find(
     (x) =>
@@ -228,7 +242,7 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
       x.zone === leg.starts.zone &&
       (!x.fare || x.fare.test(leg.ticket ?? '')),
   );
-  const gates = g ? new Date(departs.getTime() - g.minutes * 60_000) : null;
+  const gates = g ? new Date(booked.getTime() - g.minutes * 60_000) : null;
   const here = at(leg.from?.geo, fix);
   // A passed deadline gives way to the next: never "be there 12 minutes ago";
   // and once you are there, being there is done.

@@ -23,6 +23,8 @@ pub struct Config {
     pub gmail_base_url: String,
     /// The kitinerary-extractor binary.
     pub extractor: String,
+    /// The Transitous server live status reads (`status/transitous.rs`).
+    pub transitous_base_url: String,
 
     /// HMAC key for signing session cookies.
     pub session_secret: String,
@@ -54,6 +56,7 @@ pub struct GmailConfig {
 
 pub const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 pub const GMAIL_BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me/";
+pub const TRANSITOUS_BASE_URL: &str = "https://api.transitous.org";
 
 /// Where Debian's `libkitinerary-bin` installs it on amd64.
 pub const EXTRACTOR: &str = "/usr/lib/x86_64-linux-gnu/libexec/kf6/kitinerary-extractor";
@@ -134,6 +137,7 @@ impl Config {
             google_token_url: env_or("GOOGLE_TOKEN_URL", GOOGLE_TOKEN_URL),
             gmail_base_url: env_or("GMAIL_BASE_URL", GMAIL_BASE_URL),
             extractor: env_or("KITINERARY_EXTRACTOR", EXTRACTOR),
+            transitous_base_url: env_or("TRANSITOUS_BASE_URL", TRANSITOUS_BASE_URL),
             session_secret,
             nc_base_url,
             nc_client_id: env("NC_CLIENT_ID")?,
