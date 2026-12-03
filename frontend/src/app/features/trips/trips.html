@@ -81,9 +81,13 @@
             </div>
           }
           @if (leg.status; as s) {
-            <p class="source">
-              {{ s.real_time ? 'Live' : 'Timetable' }} · {{ s.source }} · checked {{ clock(asDate(s.checked_at)) }}
-            </p>
+            @if (isStale(leg, now())) {
+              <p class="source stale">{{ s.source }} · not updated since {{ clock(asDate(s.checked_at)) }}</p>
+            } @else {
+              <p class="source">
+                {{ s.real_time ? 'Live' : 'Timetable' }} · {{ s.source }} · checked {{ clock(asDate(s.checked_at)) }}
+              </p>
+            }
           }
           @if (leg.seat || leg.ticket || (leg.provider && leg.name)) {
             <p class="details">

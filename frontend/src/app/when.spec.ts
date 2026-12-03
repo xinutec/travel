@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Leg, When } from './models';
-import { city, clockOf, dayOf, isPast } from './when';
+import { city, clockOf, dayOf, isPast, isStale } from './when';
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
@@ -79,5 +79,35 @@ describe('when', () => {
     const now = new Date('2030-03-10T12:00:00Z');
     expect(isPast(booked, now)).toBe(true);
     expect(isPast(late, now)).toBe(false);
+  });
+});
+
+describe('a stale status', () => {
+  const looked = (checked: string, source = 'Transitous') => ({
+    ...leg(w({ utc: '2030-03-10T15:00:00Z' }), w({ utc: '2030-03-10T18:00:00Z' })),
+    status: {
+      source,
+      checked_at: checked,
+      departure: null,
+      arrival: null,
+      cancelled: false,
+      real_time: true,
+    },
+  });
+
+  it('is one the poller stopped refreshing near departure: after 10 minutes', () => {
+    const now = new Date('2030-03-10T14:00:00Z');
+    expect(isStale(looked('2030-03-10T13:55:00Z'), now)).toBe(false);
+    expect(isStale(looked('2030-03-10T13:45:00Z'), now)).toBe(true);
+  });
+
+  it('the day before, after two hours', () => {
+    const now = new Date('2030-03-09T20:00:00Z');
+    expect(isStale(looked('2030-03-09T19:00:00Z'), now)).toBe(false);
+    expect(isStale(looked('2030-03-09T17:30:00Z'), now)).toBe(true);
+  });
+
+  it('is never an email, which dates itself', () => {
+    expect(isStale(looked('2030-03-10T08:00:00Z', 'Eurostar email'), new Date('2030-03-10T14:00:00Z'))).toBe(false);
   });
 });

@@ -74,6 +74,26 @@ export function isCancelled(leg: Leg): boolean {
   return leg.cancelled || !!leg.status?.cancelled;
 }
 
+/** The server looks a train up every 2 minutes from 3 hours before it
+ *  leaves, hourly before that (`status/poll.rs`); a look-up several rounds
+ *  old has stopped. */
+const NEAR_MS = 3 * 3_600_000;
+const STALE_NEAR_MS = 10 * 60_000;
+const STALE_FAR_MS = 2 * 3_600_000;
+
+/**
+ * Whether a looked-up status has stopped being refreshed: the poller down,
+ * the source failing, or the phone offline. An operator's email is dated by
+ * itself and is never stale this way.
+ */
+export function isStale(leg: Leg, now: Date): boolean {
+  const s = leg.status;
+  if (s?.source !== 'Transitous') return false;
+  const leaves = leg.starts.utc ?? s.departure?.scheduled;
+  const near = !!leaves && Date.parse(leaves) - now.getTime() <= NEAR_MS;
+  return now.getTime() - Date.parse(s.checked_at) > (near ? STALE_NEAR_MS : STALE_FAR_MS);
+}
+
 /** How late a call runs, in whole minutes; `null` without a prediction. */
 export function minutesLate(call: Call | null | undefined): number | null {
   if (!call?.expected) return null;

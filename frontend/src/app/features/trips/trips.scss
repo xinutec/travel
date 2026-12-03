@@ -99,6 +99,11 @@
   margin: 0.5rem 0 0;
   font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
+
+  // The times above may be out of date.
+  &.stale {
+    color: var(--mat-sys-error);
+  }
 }
 
 .details {

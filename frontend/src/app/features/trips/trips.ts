@@ -19,7 +19,7 @@ import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
 import { NextUp } from './next-up';
 import { TicketSheet } from './ticket-sheet';
-import { clockIn, clockOf, dayKey, dayOf, isCancelled, isPast, minutesLate } from '../../when';
+import { clockIn, clockOf, dayKey, dayOf, isCancelled, isPast, isStale, minutesLate } from '../../when';
 
 /** How one end of a leg runs, as its card says it. */
 interface Running {
@@ -152,6 +152,7 @@ export class Trips {
   }
   readonly clockOf = clockOf;
   readonly isCancelled = isCancelled;
+  readonly isStale = isStale;
   readonly running = running;
   readonly asDate = (iso: string) => new Date(iso);
 }
