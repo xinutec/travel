@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Regenerate src/data/benerail.tsv: Benerail station code -> English name.
+"""Regenerate src/data/benerail.tsv: Benerail station code -> English name and
+coordinates.
 
 kitinerary resolves a Benerail code (Eurostar's tickets use them) to a place
 but keeps the code as its name, so a leg reads "GBSPX -> FRPNO". The names come
@@ -14,9 +15,10 @@ import os
 import urllib.parse
 import urllib.request
 
-QUERY = """SELECT ?code ?label WHERE {
+QUERY = """SELECT ?code ?label ?coord WHERE {
   ?s wdt:P8448 ?code .
   ?s rdfs:label ?label FILTER(lang(?label) = "en")
+  OPTIONAL { ?s wdt:P625 ?coord }
 }"""
 OUT = os.path.join(os.path.dirname(__file__), "..", "src", "data", "benerail.tsv")
 
@@ -41,15 +43,26 @@ def main() -> None:
     with urllib.request.urlopen(req, timeout=120) as resp:
         rows = json.load(resp)["results"]["bindings"]
     names: dict[str, set[str]] = {}
+    coords: dict[str, tuple[float, float]] = {}
     for r in rows:
         code = r["code"]["value"].strip().upper()
         if len(code) == 5 and code.isalnum():
             names.setdefault(code, set()).add(short(r["label"]["value"].strip()))
+            point = r.get("coord", {}).get("value", "")
+            # "Point(<longitude> <latitude>)"
+            if point.startswith("Point(") and code not in coords:
+                lon, lat = point[6:-1].split()
+                coords[code] = (round(float(lat), 5), round(float(lon), 5))
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("# Benerail code<TAB>name, from Wikidata P8448. Regenerate: scripts/gen-stations.py\n")
+        f.write(
+            "# Benerail code<TAB>name<TAB>latitude<TAB>longitude, from Wikidata P8448 and"
+            " P625. Regenerate: scripts/gen-stations.py\n"
+        )
         for code in sorted(names):
             # Several items can share a code; the shortest name is the station.
-            f.write(f"{code}\t{min(names[code], key=lambda n: (len(n), n))}\n")
+            name = min(names[code], key=lambda n: (len(n), n))
+            lat, lon = coords.get(code, ("", ""))
+            f.write(f"{code}\t{name}\t{lat}\t{lon}\n")
     print(f"{len(names)} codes -> {OUT}")
 
 

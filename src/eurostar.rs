@@ -97,8 +97,8 @@ pub fn read_essential(subject: &str, html: &str) -> Option<Value> {
             "@type": "TrainTrip",
             "provider": {"@type": "Organization", "name": "Eurostar"},
             "departureDay": day.format("%Y-%m-%d").to_string(),
-            "departureStation": {"@type": "TrainStation", "name": from},
-            "arrivalStation": {"@type": "TrainStation", "name": to.trim()},
+            "departureStation": station(&from),
+            "arrivalStation": station(to.trim()),
         },
     }))
 }
@@ -154,25 +154,41 @@ fn lines(html: &str) -> Vec<String> {
         .collect()
 }
 
+/// The stations Eurostar serves, by a word of the name its emails use: their
+/// zone, and their Benerail code (as in `data/benerail.tsv`, which places them).
+const STATIONS: [(&str, Tz, &str); 9] = [
+    ("london", chrono_tz::Europe::London, "GBSPX"),
+    ("ebbsfleet", chrono_tz::Europe::London, "GBEBF"),
+    ("ashford", chrono_tz::Europe::London, "GBASI"),
+    ("paris", chrono_tz::Europe::Paris, "FRPNO"),
+    ("lille", chrono_tz::Europe::Paris, "FRLLE"),
+    ("marne-la-vall", chrono_tz::Europe::Paris, "FRMLV"),
+    ("brussels", chrono_tz::Europe::Brussels, "BEBMI"),
+    ("amsterdam", chrono_tz::Europe::Amsterdam, "NLASC"),
+    ("rotterdam", chrono_tz::Europe::Amsterdam, "NLRTC"),
+];
+
+fn known(station: &str) -> Option<&'static (&'static str, Tz, &'static str)> {
+    let s = station.to_ascii_lowercase();
+    STATIONS.iter().find(|(key, _, _)| s.contains(key))
+}
+
 /// The zone of a station Eurostar serves, by its name. A station not listed
 /// gets none, and its times are shown as wall times without one.
 fn zone(station: &str) -> Option<Tz> {
-    let s = station.to_ascii_lowercase();
-    let table: [(&str, Tz); 9] = [
-        ("london", chrono_tz::Europe::London),
-        ("ebbsfleet", chrono_tz::Europe::London),
-        ("ashford", chrono_tz::Europe::London),
-        ("paris", chrono_tz::Europe::Paris),
-        ("lille", chrono_tz::Europe::Paris),
-        ("marne-la-vall", chrono_tz::Europe::Paris),
-        ("brussels", chrono_tz::Europe::Brussels),
-        ("amsterdam", chrono_tz::Europe::Amsterdam),
-        ("rotterdam", chrono_tz::Europe::Amsterdam),
-    ];
-    table
-        .iter()
-        .find(|(key, _)| s.contains(key))
-        .map(|(_, tz)| *tz)
+    known(station).map(|(_, tz, _)| *tz)
+}
+
+/// A station as kitinerary writes one, with its code when we know it.
+fn station(name: &str) -> Value {
+    match known(name) {
+        Some((_, _, code)) => json!({
+            "@type": "TrainStation",
+            "name": name,
+            "identifier": format!("benerail:{code}"),
+        }),
+        None => json!({"@type": "TrainStation", "name": name}),
+    }
 }
 
 /// A wall time at a station as kitinerary writes one: with its offset and zone
@@ -225,8 +241,8 @@ fn leg(block: &[String], reference: &str) -> Option<Value> {
         "reservationFor": {
             "@type": "TrainTrip",
             "provider": {"@type": "Organization", "name": "Eurostar"},
-            "departureStation": {"@type": "TrainStation", "name": from},
-            "arrivalStation": {"@type": "TrainStation", "name": to},
+            "departureStation": station(from),
+            "arrivalStation": station(to),
             "departureTime": moment(departs, from)?,
             "arrivalTime": moment(arrives, to)?,
         },

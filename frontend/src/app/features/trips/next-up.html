@@ -1,7 +1,13 @@
 @if (up(); as n) {
   <mat-card appearance="outlined" class="next">
     <mat-card-content>
-      <div class="kicker">Next · {{ when() }}</div>
+      <div class="kicker">
+        @if (n.here) {
+          You’re at {{ n.station }}
+        } @else {
+          Next · {{ when() }}
+        }
+      </div>
       <div class="headline">
         @switch (n.stage) {
           @case ('arrive') {

@@ -43,8 +43,8 @@ const LEGS: Leg[] = [
   leg({
     provider: 'Eurostar',
     reference: 'TESTEU',
-    from: { name: 'London St Pancras Int’l', country: 'GB' },
-    to: { name: 'Paris Gare du Nord', country: 'FR' },
+    from: { name: 'London St Pancras Int’l', country: 'GB', geo: { lat: 51.53, lon: -0.12528 } },
+    to: { name: 'Paris Gare du Nord', country: 'FR', geo: null },
     starts: w({ local: '2099-03-07T11:31', zone: 'Europe/London', utc: '2099-03-07T11:31:00Z' }),
     ends: w({ local: '2099-03-07T14:51', zone: 'Europe/Paris', utc: '2099-03-07T13:51:00Z' }),
     seat: 'Coach 1, seat 58',
@@ -52,8 +52,8 @@ const LEGS: Leg[] = [
   }),
   leg({
     name: 'TGV INOUI 9999',
-    from: { name: 'Paris Gare de l’Est', country: 'FR' },
-    to: { name: LONG_STATION, country: 'FR' },
+    from: { name: 'Paris Gare de l’Est', country: 'FR', geo: null },
+    to: { name: LONG_STATION, country: 'FR', geo: null },
     starts: w({
       local: '2099-03-07T15:55',
       zone: 'America/Argentina/ComodRivadavia',
@@ -67,8 +67,8 @@ const LEGS: Leg[] = [
   leg({
     name: UNBROKEN,
     reference: '000000000001',
-    from: { name: 'Karlsruhe Hbf', country: 'DE' },
-    to: { name: 'Paris Est', country: 'FR' },
+    from: { name: 'Karlsruhe Hbf', country: 'DE', geo: null },
+    to: { name: 'Paris Est', country: 'FR', geo: null },
     starts: w({ local: '2099-03-10T12:08', utc: '2099-03-10T11:08:00Z' }),
     ends: w({ utc: '2099-03-10T13:51:00Z' }),
     seat: 'Coach 28, seat 21',
@@ -77,7 +77,7 @@ const LEGS: Leg[] = [
     kind: 'lodging',
     name: 'Hotel ' + LONG_STATION,
     reference: null,
-    to: { name: LONG_STATION, country: 'DE' },
+    to: { name: LONG_STATION, country: 'DE', geo: null },
     starts: w({ local: '2099-03-07' }),
     ends: w({ local: '2099-03-10' }),
   }),
@@ -86,15 +86,15 @@ const LEGS: Leg[] = [
     kind: 'flight',
     name: 'LX ' + UNBROKEN,
     cancelled: true,
-    from: { name: LONG_STATION, country: 'CH' },
-    to: { name: 'Zürich', country: 'CH' },
+    from: { name: LONG_STATION, country: 'CH', geo: null },
+    to: { name: 'Zürich', country: 'CH', geo: null },
     starts: w({ local: '2099-03-11T07:05', zone: 'Europe/Zurich' }),
   }),
   leg({ kind: 'ticket', name: 'City Single Ticket', reference: null }),
   leg({
     name: 'Eurostar 9000',
-    from: { name: 'London St Pancras', country: 'GB' },
-    to: { name: 'Paris Gare du Nord', country: 'FR' },
+    from: { name: 'London St Pancras', country: 'GB', geo: null },
+    to: { name: 'Paris Gare du Nord', country: 'FR', geo: null },
     starts: w({ local: '2000-01-01T08:01', zone: 'Europe/London' }),
     ends: w({ local: '2000-01-01T11:20', zone: 'Europe/Paris' }),
   }),
@@ -229,4 +229,25 @@ test('trips — the next train says where to be by when, and a day shows its cha
     'Paris Gare du Nord → Paris Gare de l’Est',
   );
   await expectCleanLayout(page, testInfo);
+});
+
+// Location stays on the phone; without it the card asks you to be there, with
+// it (at the station) the card knows you are.
+test('trips — at the station, the card says so and skips "be there by"', async ({ page }) => {
+  await page.clock.install({ time: new Date('2099-03-07T10:20:00Z') });
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 51.5312, longitude: -0.1262, accuracy: 20 });
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('You’re at London St Pancras Int’l').waitFor();
+  await expect(page.locator('app-next-up')).toContainText('Gates close at');
+  await expect(page.locator('app-next-up')).not.toContainText('Be at');
+});
+
+test('trips — without location, the card still asks you to be there by', async ({ page }) => {
+  await page.clock.install({ time: new Date('2099-03-07T10:00:00Z') });
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('Be at').waitFor();
+  await expect(page.locator('app-next-up')).not.toContainText('You’re at');
 });

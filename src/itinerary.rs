@@ -45,15 +45,24 @@ pub struct When {
     pub utc: Option<DateTime<Utc>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct Place {
     pub name: String,
     pub country: Option<String>,
+    /// Where it is, so the phone can tell you are there.
+    pub geo: Option<Geo>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct Geo {
+    pub lat: f64,
+    pub lon: f64,
 }
 
 /// One leg, stay or event.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct Leg {
     pub kind: Kind,
@@ -185,7 +194,17 @@ fn place(v: Option<&Value>) -> Option<Place> {
         name = known.to_string();
     }
     let country = v.get("address").and_then(|a| text(a, "addressCountry"));
-    Some(Place { name, country })
+    let given = v.get("geo").and_then(|g| {
+        Some(Geo {
+            lat: g.get("latitude")?.as_f64()?,
+            lon: g.get("longitude")?.as_f64()?,
+        })
+    });
+    let geo = given.or_else(|| {
+        let (lat, lon) = crate::stations::geo(&text(v, "identifier")?)?;
+        Some(Geo { lat, lon })
+    });
+    Some(Place { name, country, geo })
 }
 
 fn seat(ticket: Option<&Value>) -> Option<String> {

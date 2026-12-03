@@ -1,4 +1,4 @@
-import { Leg } from './models';
+import { Geo, Leg } from './models';
 
 /** A leg placed on a day's strip, in the reader's own hours (0–24). */
 export interface Segment {
@@ -152,6 +152,36 @@ export interface Next {
   /** The rule's own words, when a rule decided it. */
   says: string | null;
   station: string | null;
+  /** The phone is at the station it leaves from. */
+  here: boolean;
+}
+
+/** Where the phone is, and how sure it is, in metres. */
+export interface Fix {
+  lat: number;
+  lon: number;
+  accuracy: number;
+}
+
+/** Metres between two points on the Earth (haversine). */
+export function metres(a: Geo, b: Geo): number {
+  const r = 6_371_000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * r * Math.asin(Math.sqrt(h));
+}
+
+/** How near counts as at a station: a big station's far entrance is ~300 m out. */
+const AT_STATION_M = 400;
+/** A fix vaguer than this says nothing about which building you are in. */
+const USEFUL_FIX_M = 1_000;
+
+/** Whether a fix puts the phone at a place. Unknown counts as not there. */
+export function at(place: Geo | null | undefined, fix: Fix | null): boolean {
+  if (!place || !fix || fix.accuracy > USEFUL_FIX_M) return false;
+  return metres(place, fix) <= Math.max(AT_STATION_M, fix.accuracy);
 }
 
 /**
@@ -169,7 +199,7 @@ function advised(leg: Leg): Date | null {
 }
 
 /** The first leg that has not left yet, with when to be there and why. */
-export function next(legs: Leg[], now: Date): Next | null {
+export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | null {
   const leg = legs.find((l) => l.starts.utc && Date.parse(l.starts.utc) > now.getTime() && !l.cancelled);
   if (!leg?.starts.utc) return null;
   const departs = new Date(Date.parse(leg.starts.utc));
@@ -188,17 +218,19 @@ export function next(legs: Leg[], now: Date): Next | null {
       (!x.fare || x.fare.test(leg.ticket ?? '')),
   );
   const gates = g ? new Date(departs.getTime() - g.minutes * 60_000) : null;
-  // A passed deadline gives way to the next: never "be there 12 minutes ago".
+  const here = at(leg.from?.geo, fix);
+  // A passed deadline gives way to the next: never "be there 12 minutes ago";
+  // and once you are there, being there is done.
   const deadlines: [Stage, Date | null][] = [
-    ['arrive', advice.source === 'departure' ? null : advice.beThere],
+    ['arrive', advice.source === 'departure' || here ? null : advice.beThere],
     ['gates', gates],
     ['departs', departs],
   ];
-  for (const [stage, at] of deadlines) {
-    if (at && at.getTime() > now.getTime()) return { leg, stage, at, station, ...advice };
+  for (const [stage, when] of deadlines) {
+    if (when && when.getTime() > now.getTime()) return { leg, stage, at: when, station, here, ...advice };
   }
   // The leg was chosen for departing after now, so its departure is ahead.
-  return { leg, stage: 'departs', at: departs, station, ...advice };
+  return { leg, stage: 'departs', at: departs, station, here, ...advice };
 }
 
 /** "in 14 h 25", "in 25 min", "now"; past two days, "in 5 days". */

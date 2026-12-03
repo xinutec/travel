@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Leg, When } from './models';
-import { duration, next, strip, until } from './timeline';
+import { at, duration, metres, next, strip, until } from './timeline';
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
@@ -24,18 +24,20 @@ function leg(p: Partial<Leg>): Leg {
   };
 }
 
+const ST_PANCRAS = { lat: 51.53, lon: -0.12528 };
+
 // Thursday's two trains, as instants.
 const eurostar = leg({
   provider: 'Eurostar',
-  from: { name: 'London St Pancras Int’l', country: 'GB' },
-  to: { name: 'Paris Gare du Nord', country: 'FR' },
+  from: { name: 'London St Pancras Int’l', country: 'GB', geo: ST_PANCRAS },
+  to: { name: 'Paris Gare du Nord', country: 'FR', geo: null },
   starts: w({ local: '2030-03-07T11:31', zone: 'Europe/London', utc: '2030-03-07T11:31:00Z' }),
   ends: w({ utc: '2030-03-07T13:51:00Z' }),
 });
 const tgv = leg({
   name: 'TGV 9999',
-  from: { name: 'Paris Est', country: 'FR' },
-  to: { name: 'Karlsruhe Hbf', country: 'DE' },
+  from: { name: 'Paris Est', country: 'FR', geo: null },
+  to: { name: 'Karlsruhe Hbf', country: 'DE', geo: null },
   starts: w({ utc: '2030-03-07T14:55:00Z' }),
   ends: w({ utc: '2030-03-07T17:34:00Z' }),
 });
@@ -65,7 +67,7 @@ describe('strip', () => {
   });
 
   it('names no walk when the change is at one station', () => {
-    const same = { ...tgv, from: { name: 'Paris Gare du Nord', country: 'FR' } };
+    const same = { ...tgv, from: { name: 'Paris Gare du Nord', country: 'FR', geo: null } };
     expect(strip([eurostar, same])!.changes[0].walk).toBeNull();
   });
 });
@@ -144,5 +146,37 @@ describe('wording', () => {
     expect(until(now, now)).toBe('now');
     expect(until(new Date('2030-03-08T19:59:00Z'), now)).toBe('in 47 h 59');
     expect(until(new Date('2030-03-11T21:00:00Z'), now)).toBe('in 5 days');
+  });
+});
+
+describe('at the station', () => {
+  // Before the 10:16 "be there by", so only being there can skip it.
+  const evening = new Date('2030-03-07T10:00:00Z');
+  const fix = (lat: number, lon: number, accuracy = 20) => ({ lat, lon, accuracy });
+
+  it('measures distance on the Earth', () => {
+    // St Pancras to Paris Gare du Nord is about 343 km.
+    expect(metres(ST_PANCRAS, { lat: 48.88111, lon: 2.35528 }) / 1000).toBeCloseTo(343, -1);
+  });
+
+  it('counts a fix in the station, and not one across town', () => {
+    expect(at(ST_PANCRAS, fix(51.5312, -0.1262))).toBe(true);
+    expect(at(ST_PANCRAS, fix(51.5007, -0.1246))).toBe(false); // Westminster
+  });
+
+  it('treats a vague fix, or a station without a place, as not knowing', () => {
+    expect(at(ST_PANCRAS, fix(51.53, -0.12528, 5_000))).toBe(false);
+    expect(at(null, fix(51.53, -0.12528))).toBe(false);
+    expect(at(ST_PANCRAS, null)).toBe(false);
+  });
+
+  it('skips "be there by" once you are there, and says where you are', () => {
+    const away = next([eurostar, tgv], evening, null)!;
+    expect(away.stage).toBe('arrive');
+    expect(away.here).toBe(false);
+    const there = next([eurostar, tgv], evening, fix(51.5312, -0.1262))!;
+    expect(there.here).toBe(true);
+    expect(there.stage).toBe('gates');
+    expect(there.at.toISOString()).toBe('2030-03-07T11:01:00.000Z');
   });
 });

@@ -3,6 +3,7 @@
 // GENERATED from the Rust types by ts-rs (scripts/gen-types.sh → ./generated/)
 // so they can't drift — do not hand-edit ./generated. The gate regenerates and
 // fails if the committed output is stale.
+export type { Geo } from './generated/Geo';
 export type { GmailStatus } from './generated/GmailStatus';
 export type { Kind } from './generated/Kind';
 export type { Leg } from './generated/Leg';

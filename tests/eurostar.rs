@@ -198,3 +198,22 @@ fn advice_with_no_booking_to_attach_to_shows_nothing() {
     let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
     assert!(merge(legs(&a, 1).unwrap()).is_empty());
 }
+
+#[test]
+fn eurostar_stations_are_placed_so_the_phone_can_tell_you_are_there() {
+    let l = as_legs(RETURN);
+    let geo = l[0]
+        .from
+        .as_ref()
+        .unwrap()
+        .geo
+        .expect("St Pancras is placed");
+    assert!(
+        (geo.lat - 51.53).abs() < 0.01 && (geo.lon + 0.125).abs() < 0.01,
+        "{geo:?}"
+    );
+    assert!(
+        l[0].to.as_ref().unwrap().geo.is_some(),
+        "Brussels-Midi is placed"
+    );
+}

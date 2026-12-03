@@ -1,11 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 
 import { Leg } from '../../models';
+import { Here } from '../../here';
 import { next, until } from '../../timeline';
 
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
+
+/** How long before the next deadline the phone's location is watched. */
+const WATCH_BEFORE_MS = 6 * 3_600_000;
 
 /** The one thing to know now: where to be, by when, and how long until then. */
 @Component({
@@ -20,7 +24,20 @@ export class NextUp {
   /** The reader's now; ticks in the parent so the countdown moves. */
   readonly now = input.required<Date>();
 
-  readonly up = computed(() => next(this.legs(), this.now()));
+  private readonly here = inject(Here);
+
+  readonly up = computed(() => next(this.legs(), this.now(), this.here.fix()));
+
+  constructor() {
+    // Location only while a departure is near: nobody needs to be found at a
+    // station days ahead.
+    effect(() => {
+      const n = next(this.legs(), this.now());
+      const soon = n && n.at.getTime() - this.now().getTime() < WATCH_BEFORE_MS;
+      if (soon) this.here.start();
+      else this.here.stop();
+    });
+  }
   readonly when = computed(() => {
     const n = this.up();
     if (!n) return '';
