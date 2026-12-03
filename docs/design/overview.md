@@ -186,14 +186,9 @@ checks against real mail run against the live mailbox and commit nothing.
 
 ## 9. Open decisions
 
-What comes next is [`../roadmap.md`](../roadmap.md); these are the choices it
-leaves open.
-
-- **Push channel:** self-hosted ntfy, or UnifiedPush through it. No push
-  infrastructure exists on the fleet yet.
-- **Flight status:** which API, and whether a paid tier is worth it.
-- **CalDAV code:** life has it (`src/calendar/`). Copy, or extract to a shared
-  crate first.
+Open choices (the push channel, a flight-status API, how to share life's
+CalDAV code) are tasks, beside the work that needs them: `task list`,
+subjects starting `travel:`.
 
 Settled: the Google client is "Xinutec Travel" in the Cloud project health
 uses; kitinerary runs in the app image, from Debian's `libkitinerary-bin`.

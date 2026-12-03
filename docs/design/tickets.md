@@ -74,52 +74,27 @@ barcode-scanner app reads back as the payload, with the phone offline.
 
 ## Slice 2 — Eurostar's own tickets
 
-**Research first, recorded in this file before code** (it decides server side
-vs phone, roadmap phase 3's two mechanisms):
-
-1. The owner signs in to eurostar.com in the ChromeDebug profile once
-   (their credentials, typed by them).
-2. Record the dashboard's network traffic over CDP
-   (`~/Code/xinutec-infra/mac-mini/browser/cdp.py`; add a `net` capture if it
-   lacks one) while opening a booking and its tickets: the booking lookup
-   (the emails' links open it by `pnr` and surname), the ticket download, and
-   what each needs — cookie session, bearer token, or `pnr` + surname alone.
-3. Note whether a bot wall answers a plain server request (as Asda's
-   Cloudflare does), and what the ticket is: PDF, Wallet pass, or a barcode
-   string in JSON.
-
-**Then, by what step 3 found:**
-- *Server side* (preferred, if `pnr` + surname or a stored session works from
-  a plain request): `src/providers/eurostar.rs` fetches, for each Eurostar leg
-  ahead without a ticket, the ticket document.
-- *On the phone* (if it needs a browser): the Android app runs the dashboard
-  in a hidden WebView (life's `ShopBridge`, `~/Code/life/android/.../ShopBridge.kt`)
-  and posts the document to the server.
-
-**Either way, the document goes the same way as an email's:**
-- A new table `document` (owner, provider, reference, content type, bytes,
-  fetched at, extracted, extractor version), kept verbatim like
-  `source_message`.
-- kitinerary reads it (its Eurostar script reads Eurostar's PDF and Wallet
-  pass barcodes), and the token joins the leg through the same merge: same
-  reference and day. Slice 1 then shows it, with nothing new on the screen.
-- Refetch only what lacks a ticket, at most daily, and never more often than
-  a person would click: it is someone else's site.
-
-**Done when:** a Eurostar booked directly shows its QR in the app, read from a
-ticket the app fetched itself.
+A ticket fetched from the operator joins the same path as an email: a stored
+`document` read by kitinerary, its token merged onto the leg by reference and
+day, shown by slice 1. Fetching is server side where the site's API answers a
+plain request with a session or pnr and surname, else a hidden WebView on the
+phone (life's ShopBridge) that posts the document to the server. Which one
+Eurostar needs is decided by research recorded here first. Refetch only what
+lacks a ticket, at most daily: it is someone else's site.
 
 ## Slice 3 — the rest of the ticket path
 
-- The ticket offline for certain, not only by the service worker's cache:
-  check `frontend/e2e/offline-boot.spec.ts` in life and copy its guard.
-- The PDF itself, for an inspector who wants paper: stored documents (slice 2)
-  and email attachments served at `/api/documents/{id}`, opened from the sheet.
+The ticket offline for certain (life's offline-boot guard), and the PDF itself
+on demand for an inspector who wants paper.
 
-## How a new provider joins later (SNCF Connect, DB, airlines)
+## How a new provider joins
 
-The same two steps as Eurostar: find where its ticket lives and what fetching
-it needs; then a `providers/<name>.rs` (server) or a bridge op (phone) that
-produces a `document`. Everything after the document is shared. Booking
-(phase 3) reuses the provider's session and code: a provider that can fetch a
-ticket is most of the way to booking one.
+Find where its ticket lives and what fetching it needs; then a server-side
+provider or a phone bridge op that produces a `document`. Everything after the
+document is shared, and a provider that can fetch a ticket is most of the way
+to booking one (phase 3).
+
+## Open work
+
+In the task system: `task list`, subjects starting `travel:` (the Eurostar
+research, the `document` table, the fetch, offline, the PDF, more providers).

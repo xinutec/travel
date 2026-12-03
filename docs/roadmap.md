@@ -81,6 +81,12 @@ written from outside.
 Not started; noted so the data model leaves room for it (a list belongs to a
 trip, and a trip is the itinerary's legs grouped by time and place).
 
+## Where the work is
+
+Each phase's open work, with its detail, priority and what it waits for, is in
+the task system: `task list`, subjects starting `travel:`. This file says what
+and why; the tasks say what is next.
+
 ## Out of scope
 
 - Aggregators' booking APIs: paid business contracts. Phase 3 books through

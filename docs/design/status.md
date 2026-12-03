@@ -66,70 +66,37 @@ and flights.
 
 ## Design
 
-**Backend.**
+**Backend** (`src/status/`).
 
-- `src/status/mod.rs`: `Status { source, checked_at, departure: Option<Call>,
-  arrival: Option<Call>, cancelled }`, `Call { scheduled, expected, track,
-  real_time }`. Sent with each leg as `leg.status: Option<Status>`.
-- `src/status/transitous.rs`, the client:
-  - `find(leg)` → the trip id: `stoptimes` at the boarding place (`from.geo`,
-    radius 500 m; without geo, the station name through `geocode`, stop type
-    only) from 5 min before the booked departure, rail modes, then the
-    matching rule above.
-  - `follow(trip_id, leg)` → the `Status`: the boarding and alighting stops
-    in the trip, picked by place (nearest to `from.geo` / `to.geo`, else by
-    name).
-  - Its own User-Agent naming the software generically, a 10 s timeout,
-    errors kept as the status's error, never thrown into the itinerary.
-- A table `leg_status (owner, leg_key, trip_id, status JSON, checked_at,
-  error)`. `leg_key` is kind + reference + day + train number: stable across
-  re-reads of the mail, unlike a message id.
-- A poller beside the Gmail one, per train leg:
-  - from 24 h before departure: once an hour (platforms, cancellations);
-  - from 3 h before departure until the expected arrival: every 2 minutes;
-  - after arrival: not at all.
-  That is a few calls per leg per poll and a handful of legs: well inside
-  fair use of a community service.
-- `/api/itinerary` joins `leg_status` onto the legs. It never calls out.
+- `Status { source, checked_at, departure, arrival, cancelled, real_time }`,
+  each end a `Call { scheduled, expected, track, scheduled_track, cancelled }`,
+  sent with each leg as `leg.status`.
+- `transitous.rs`: `find` looks the train up once, at the boarding place
+  (coordinates, else the station by name), from just before the booked time
+  over six hours of expected departures, rail modes only; `pick` and `read`
+  hold the matching rules; `follow` reads the run by its trip id. A train
+  with no number in its booking is matched by operator, station and minute.
+- `leg_status` keeps the last status per leg key (kind, booking, day, train
+  number or departure time); a failed look-up keeps the last good status and
+  records its error.
+- `poll.rs`: hourly from a day before departure, every two minutes from three
+  hours before until the expected arrival, then never.
+- `/api/itinerary` joins the stored status onto the legs; it never calls out.
 
-**Email (the second source).** Readers in the style of `src/eurostar.rs` for
-delay mail: they produce *status* JSON, not legs, and travel's own markup
-key marks it (`travel:status`) so the merge applies it to the leg with the
-same reference and train (or, for Trainline, the same destination and day).
-Eurostar first, because Transitous cannot serve it; then DB (structured,
-with platforms), Trainline, SNCF. Their senders join the Gmail query
-(`comms.trainline.com`, `deutschebahn.com` and `info.aircanada.com` are not in
-it yet). Where both sources speak, the newer one wins; Transitous's real-time
-call is always newer than a mail about the same train.
+**Email.** Operators' delay mails are read like other mail into a status
+(`x-travel-status`, folded onto the leg with the same booking and day by the
+itinerary merge). Of an email and a look-up, the newer word wins
+(`status::newer`). Eurostar's are read now; the others are open work.
 
-**Frontend.**
+**Frontend.** One time per leg for everything that counts down (`leavesAt`,
+`arrivesAt` in `when.ts`): the Next card, the day strip and its changes, and
+past or upcoming. "Be there by" and the gates stay on the booked time, as a
+delay can shrink again. On a train, the card is about that ride (where and
+when it arrives, its platform) until it arrives. The leg card strikes the
+booked time and shows the expected one, how late, the platform (marked when
+changed), and the source with the time it was checked.
 
-- The leg card: the booked time struck through and the expected time beside
-  it in the error colour when it differs ("~~15:55~~ 16:40"), the platform,
-  "+45 min", and a line "Transitous · 2 min ago" or "Eurostar email · 15:30".
-  Cancelled by status is shown like a cancelled booking.
-- `timeline.ts` reads one time for each leg: expected if there is a status,
-  booked otherwise. The Next card, the day strip, the change time and
-  `isPast` all go through it, so a late train is neither past nor gone. A
-  change made short by a delay is called out against the operator's
-  minimum (the rules table already has Eurostar's gates).
-- Offline: the status comes with the cached itinerary and shows its age.
+## Open work
 
-## Slices
-
-1. **Transitous for trains** — client, matching, table, poller, the card and
-   `timeline.ts`. Tests: the matching rule against recorded `stoptimes` and
-   `trip` answers (invented trains, the shapes measured above), including
-   Eurostar's hour (no status), the duplicate feed, a cancelled call, and no
-   geo. Done when a late train on the phone shows its expected time and
-   platform, and the countdown follows it.
-2. **Eurostar delay mail** — the reader, the merge, a test on an invented
-   message of the measured shape. Done when a Eurostar delay shows from the
-   mail.
-3. **DB, Trainline, SNCF mail; flights** as they turn up.
-4. **Low priority: operator notices without a time** (SNCF's "border checks,
-   about 15 minutes longer") as a line of the operator's text on the leg.
-   Times and platforms come first.
-
-Push when a status changes is phase 1's "push when it is time to leave"; it
-reads from the same table.
+In the task system: `task list`, subjects starting `travel:` (more delay
+mails, flights, a short change warned of, a stale status marked, notices).
