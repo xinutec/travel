@@ -22,7 +22,9 @@ const UNBROKEN = 'ICExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
+// As the server sends it: with nothing advised, be there at the departure.
 const leg = (p: Partial<Leg>): Leg => ({
+  be_there: p.starts?.utc ? { utc: p.starts.utc, source: 'departure', says: null } : null,
   kind: 'train',
   reference: 'TESTAA',
   provider: null,
@@ -52,6 +54,7 @@ const LEGS: Leg[] = [
     ends: w({ local: '2099-03-07T14:51', zone: 'Europe/Paris', utc: '2099-03-07T13:51:00Z' }),
     seat: 'Coach 1, seat 58',
     ticket: 'Eurostar Plus',
+    be_there: { utc: '2099-03-07T10:16:00Z', source: 'rule', says: 'Eurostar’s usual from London' },
   }),
   leg({
     name: 'TGV INOUI 9999',

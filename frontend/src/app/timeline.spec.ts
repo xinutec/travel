@@ -5,7 +5,13 @@ import { at, connection, duration, elapsed, fits, metres, next, riding, strip, u
 
 const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...p });
 
+/** When to be at the station, as `be_there.rs` sends it. The rule itself is
+ *  tested there; here a leg carries its outcome. */
+const rule = (utc: string, says: string) => ({ utc, source: 'rule' as const, says });
+const advice = (utc: string) => ({ utc, source: 'operator' as const, says: null });
+
 function leg(p: Partial<Leg>): Leg {
+  const utc = p.starts?.utc;
   return {
     kind: 'train',
     reference: null,
@@ -20,6 +26,8 @@ function leg(p: Partial<Leg>): Leg {
     tickets: [],
     cancelled: false,
     arrive_by: w({}),
+    // Nothing advised: the server's answer is the departure.
+    be_there: utc ? { utc, source: 'departure', says: null } : null,
     messages: [],
     status: null,
     ...p,
@@ -35,6 +43,7 @@ const eurostar = leg({
   to: { name: 'Paris Gare du Nord', country: 'FR', geo: null },
   starts: w({ local: '2030-03-07T11:31', zone: 'Europe/London', utc: '2030-03-07T11:31:00Z' }),
   ends: w({ utc: '2030-03-07T13:51:00Z' }),
+  be_there: rule('2030-03-07T10:16:00Z', 'Eurostar’s usual from London'),
 });
 const tgv = leg({
   name: 'TGV 9999',
@@ -95,21 +104,11 @@ describe('next', () => {
   const evening = new Date('2030-03-06T20:00:00Z');
 
   it('takes the operator’s own advice for the trip first', () => {
-    const advised = { ...eurostar, arrive_by: w({ local: '2030-03-07T10:20', zone: 'Europe/London' }) };
+    const advised = { ...eurostar, be_there: advice('2030-03-07T10:20:00Z') };
     const n = next([advised, tgv], evening)!;
     expect(n.source).toBe('operator');
     expect(n.beThere.toISOString()).toBe('2030-03-07T10:20:00.000Z');
     expect(n.station).toBe('London St Pancras Int’l');
-  });
-
-  it('reads the advice in the departure’s offset when it has none of its own', () => {
-    // Summer: London is UTC+1, so 09:20 local is 08:20 UTC.
-    const summer = {
-      ...eurostar,
-      starts: w({ local: '2030-07-07T10:31', zone: 'Europe/London', utc: '2030-07-07T09:31:00Z' }),
-      arrive_by: w({ local: '2030-07-07T09:20', zone: 'Europe/London' }),
-    };
-    expect(next([summer], evening)!.beThere.toISOString()).toBe('2030-07-07T08:20:00.000Z');
   });
 
   it('falls back to the operator’s general rule, and says so', () => {
@@ -117,11 +116,6 @@ describe('next', () => {
     expect(n.source).toBe('rule');
     expect(n.beThere.toISOString()).toBe('2030-03-07T10:16:00.000Z');
     expect(n.says).toBe('Eurostar’s usual from London');
-  });
-
-  it('asks less of a Premier fare, as Eurostar does', () => {
-    const premier = { ...eurostar, ticket: 'Eurostar Premier' };
-    expect(next([premier], evening)!.beThere.toISOString()).toBe('2030-03-07T11:01:00.000Z');
   });
 
   it('is the departure itself where nothing is known', () => {
@@ -132,7 +126,7 @@ describe('next', () => {
   });
 
   it('moves on to the gates, then the departure, once a deadline has passed', () => {
-    const advised = { ...eurostar, arrive_by: w({ local: '2030-03-07T10:16', zone: 'Europe/London' }) };
+    const advised = { ...eurostar, be_there: advice('2030-03-07T10:16:00Z') };
     const at = (t: string) => next([advised], new Date(t))!;
     expect(at('2030-03-07T10:00:00Z').stage).toBe('arrive');
     const gates = at('2030-03-07T10:28:00Z');
@@ -236,7 +230,7 @@ describe('a train running late', () => {
   it('keeps the advice to be there on the booked time: a delay can shrink', () => {
     const advised = {
       ...eurostar,
-      arrive_by: w({ local: '2030-03-07T10:16', zone: 'Europe/London' }),
+      be_there: advice('2030-03-07T10:16:00Z'),
       status: { ...late.status!, departure: { ...late.status!.departure!, scheduled: '2030-03-07T11:31:00Z', expected: '2030-03-07T12:31:00Z' } },
     };
     const n = next([advised], new Date('2030-03-07T10:00:00Z'))!;
@@ -307,6 +301,7 @@ describe('a change between trains', () => {
     to: { name: 'London St Pancras Int’l', country: 'GB', geo: ST_PANCRAS },
     starts: w({ local: '2030-03-10T17:06', zone: 'Europe/Paris', utc: '2030-03-10T16:06:00Z' }),
     ends: w({ utc: '2030-03-10T17:39:00Z' }),
+    be_there: rule('2030-03-10T15:06:00Z', 'Eurostar’s usual from Paris'),
   });
   const late = (expected: string) => ({
     ...ice,
@@ -333,7 +328,7 @@ describe('a change between trains', () => {
   });
 
   it('takes the operator’s own advice for the trip over its rule', () => {
-    const advised = { ...home, arrive_by: w({ local: '2030-03-10T16:21', zone: 'Europe/Paris' }) };
+    const advised = { ...home, be_there: advice('2030-03-10T15:21:00Z') };
     const c = connection(ice, advised)!;
     expect(c.source).toBe('operator');
     expect(c.spare).toBe(90 - 9);

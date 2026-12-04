@@ -1,4 +1,4 @@
-import { Geo, Leg } from './models';
+import { Geo, Leg, Source } from './models';
 import { arrivesAt, clockIn, isCancelled, leavesAt } from './when';
 
 /** A leg placed on a day's strip, in the reader's own hours (0–24). */
@@ -110,53 +110,6 @@ export function duration(minutes: number): string {
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
-/** Where the "be there by" time comes from, said on the card. */
-export type Source =
-  /** The operator's own advice for this trip (Eurostar's "Essential info"). */
-  | 'operator'
-  /** An operator's general advice, from [`RULES`]. */
-  | 'rule'
-  /** No advice known: the departure itself. */
-  | 'departure';
-
-/**
- * How early an operator asks you to be at the station, where it says so in
- * general. The trip's own advice, when an email gave one, always wins.
- */
-interface Rule {
-  provider: string;
-  /** The zone of the station it leaves from. */
-  zone: string;
-  /** Applies only to a fare whose name matches. */
-  fare?: RegExp;
-  minutes: number;
-  /** How the card says where the number came from. */
-  says: string;
-}
-
-const RULES: Rule[] = [
-  // Eurostar's check-in page: London, Standard and Plus 75–90 min, Premier 30;
-  // Brussels, Standard and Plus 45–60. The lower bound, as Eurostar's own
-  // emails ask for it (10:16 for 11:31).
-  { provider: 'Eurostar', zone: 'Europe/London', fare: /premier/i, minutes: 30, says: 'Eurostar’s usual for Premier' },
-  { provider: 'Eurostar', zone: 'Europe/London', minutes: 75, says: 'Eurostar’s usual from London' },
-  { provider: 'Eurostar', zone: 'Europe/Brussels', minutes: 45, says: 'Eurostar’s usual from Brussels' },
-  // Paris: the page is unclear (one says "at least 30"); Eurostar's own emails
-  // asked for 60 and 65 minutes before 18:02 departures from Gare du Nord.
-  { provider: 'Eurostar', zone: 'Europe/Paris', minutes: 60, says: 'Eurostar’s usual from Paris' },
-];
-
-function rule(leg: Leg): Rule | null {
-  return (
-    RULES.find(
-      (r) =>
-        r.provider === leg.provider &&
-        r.zone === leg.starts.zone &&
-        (!r.fare || r.fare.test(leg.ticket ?? '')),
-    ) ?? null
-  );
-}
-
 /**
  * When the gates close, where an operator says so: Eurostar's check-in page,
  * 30 minutes before departure (15 for Premier) in London and Brussels.
@@ -223,31 +176,12 @@ export function at(place: Geo | null | undefined, fix: Fix | null): boolean {
 }
 
 /**
- * The operator's advice as an instant. The advice is a wall time at the
- * departure station, so it shares the departure's offset when it has none of
- * its own.
- */
-function advised(leg: Leg): Date | null {
-  const a = leg.arrive_by;
-  if (a.utc) return new Date(a.utc);
-  const { local, utc } = leg.starts;
-  if (!a.local || !local?.includes('T') || !utc) return null;
-  const offset = Date.parse(`${local}:00Z`) - Date.parse(utc);
-  return new Date(Date.parse(`${a.local}:00Z`) - offset);
-}
-
-/**
- * When to be at a leg's station, by the booked time: the operator's advice
- * for this trip, else its rule, else the departure itself.
+ * When to be at a leg's station, by the booked time, as the server worked it
+ * out (`be_there.rs`): the operator's advice, else its rule, else the departure.
  */
 function beThere(leg: Leg): Pick<Next, 'beThere' | 'source' | 'says'> | null {
-  if (!leg.starts.utc) return null;
-  const booked = new Date(Date.parse(leg.starts.utc));
-  const own = advised(leg);
-  if (own) return { beThere: own, source: 'operator', says: null };
-  const r = rule(leg);
-  if (r) return { beThere: new Date(booked.getTime() - r.minutes * 60_000), source: 'rule', says: r.says };
-  return { beThere: booked, source: 'departure', says: null };
+  const b = leg.be_there;
+  return b ? { beThere: new Date(b.utc), source: b.source, says: b.says } : null;
 }
 
 /** Walking between stations: the straight line, ×1.4 for the streets, at

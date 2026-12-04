@@ -32,6 +32,7 @@ export default {
         tickets: [{ format: 'aztec', payload: 'TESTOFFLINETICKET0001', binary: false }],
         cancelled: false,
         arrive_by: when(null, null, null),
+        be_there: null,
         messages: [1],
         status: null,
       },

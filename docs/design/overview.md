@@ -91,8 +91,9 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   exact time it asks you to arrive for that trip, at that station; it is read
   as advice and folded into its leg (matched by reference, day and departure
   station, so a day trip's two legs each get their own), the newer of two
-  winning. Without one, the app's rules apply (`frontend/src/app/timeline.ts`):
-  per operator, departure zone and fare, each with its source. The card says
+  winning. Without one, the server's rules apply (`src/be_there.rs`): per
+  operator, departure zone and fare, each with its source. Each leg carries
+  the result, so the card and the leave-time planner agree; the card says
   which it used.
 - **Station codes.** kitinerary places a Benerail code (Eurostar's tickets use
   them) but keeps the code as its name. `src/data/benerail.tsv` maps codes to

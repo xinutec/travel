@@ -69,6 +69,7 @@ pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
         // An operator's email and Transitous can both speak.
         let looked_up = leg.key().and_then(|k| known.remove(&k));
         leg.status = crate::status::newer(leg.status.take(), looked_up);
+        leg.be_there = crate::be_there::be_there(leg);
     }
     Ok(all)
 }

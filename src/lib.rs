@@ -3,6 +3,7 @@
 //! (`src/main.rs`) is a thin wrapper; tests live in `tests/`.
 
 pub mod alerts;
+pub mod be_there;
 pub mod booking;
 pub mod config;
 pub mod db;

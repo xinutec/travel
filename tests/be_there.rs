@@ -1,0 +1,100 @@
+//! When to be at the station: the operator's own advice first, then its
+//! general rule, else the departure.
+
+use chrono::{DateTime, Utc};
+use serde_json::json;
+use travel::be_there::{Source, be_there};
+use travel::itinerary::{Leg, When, legs};
+
+fn utc(s: &str) -> DateTime<Utc> {
+    DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+}
+
+/// A Eurostar from London at 11:31 (winter, so 11:31Z).
+fn eurostar() -> Leg {
+    let one = json!([{
+        "@type": "TrainReservation",
+        "reservationNumber": "TESTBT",
+        "reservationFor": {
+            "@type": "TrainTrip",
+            "trainNumber": "Eurostar 9999",
+            "provider": {"@type": "Organization", "name": "Eurostar"},
+            "departureStation": {"@type": "TrainStation", "name": "London St Pancras Int'l"},
+            "arrivalStation": {"@type": "TrainStation", "name": "Paris Gare du Nord"},
+            "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T11:31:00+00:00", "timezone": "Europe/London"},
+            "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T14:51:00+01:00", "timezone": "Europe/Paris"}
+        }
+    }]);
+    let leg = legs(&one.to_string(), 1).unwrap().remove(0);
+    assert_eq!(leg.provider.as_deref(), Some("Eurostar"));
+    assert_eq!(leg.starts.zone.as_deref(), Some("Europe/London"));
+    leg
+}
+
+fn advice(local: &str) -> When {
+    When {
+        local: Some(local.into()),
+        zone: Some("Europe/London".into()),
+        utc: None,
+    }
+}
+
+#[test]
+fn the_operators_own_advice_for_the_trip_comes_first() {
+    let leg = Leg {
+        arrive_by: advice("2030-03-07T10:20"),
+        ..eurostar()
+    };
+    let b = be_there(&leg).unwrap();
+    assert_eq!(b.source, Source::Operator);
+    assert_eq!(b.utc, utc("2030-03-07T10:20:00Z"));
+    assert_eq!(b.says, None);
+}
+
+#[test]
+fn advice_without_an_offset_is_read_in_the_departures() {
+    // Summer: London is UTC+1, so 09:20 there is 08:20 UTC.
+    let mut leg = eurostar();
+    leg.starts = When {
+        local: Some("2030-07-07T10:31".into()),
+        zone: Some("Europe/London".into()),
+        utc: Some(utc("2030-07-07T09:31:00Z")),
+    };
+    leg.arrive_by = advice("2030-07-07T09:20");
+    assert_eq!(be_there(&leg).unwrap().utc, utc("2030-07-07T08:20:00Z"));
+}
+
+#[test]
+fn the_operators_general_rule_is_next_and_says_so() {
+    let b = be_there(&eurostar()).unwrap();
+    assert_eq!(b.source, Source::Rule);
+    assert_eq!(b.utc, utc("2030-03-07T10:16:00Z"));
+    assert_eq!(b.says.as_deref(), Some("Eurostar’s usual from London"));
+}
+
+#[test]
+fn a_premier_fare_is_asked_less_as_eurostar_does() {
+    let leg = Leg {
+        ticket: Some("Eurostar Premier".into()),
+        ..eurostar()
+    };
+    assert_eq!(be_there(&leg).unwrap().utc, utc("2030-03-07T11:01:00Z"));
+}
+
+#[test]
+fn without_advice_or_a_rule_it_is_the_departure() {
+    let leg = Leg {
+        provider: Some("SNCF".into()),
+        ..eurostar()
+    };
+    let b = be_there(&leg).unwrap();
+    assert_eq!(b.source, Source::Departure);
+    assert_eq!(b.utc, utc("2030-03-07T11:31:00Z"));
+}
+
+#[test]
+fn without_a_booked_instant_there_is_nothing_to_say() {
+    let mut leg = eurostar();
+    leg.starts.utc = None;
+    assert_eq!(be_there(&leg), None);
+}
