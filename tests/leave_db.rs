@@ -1,0 +1,127 @@
+//! When to leave, planned against a stand-in Transitous from the owner's last
+//! position: planned near the time and shown with the leg, not asked again
+//! within ten minutes, nothing from a stale position, and no plan at the
+//! station. Needs the gate's MariaDB.
+
+mod app_config;
+mod common;
+mod gmail_link;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use axum::Router;
+use axum::extract::State;
+use axum::routing::get;
+use chrono::{DateTime, Duration, Utc};
+use travel::config::Config;
+use travel::leave;
+use travel::state::AppState;
+
+const OWNER: &str = "leave-owner";
+const PLAN: &str = include_str!("fixtures/transitous/plan.json");
+
+/// A local train from Karlsruhe Hbf at 10:30Z, its station placed.
+const BOOKED: &str = r#"[{"@type": "TrainReservation", "reservationNumber": "TESTLV",
+  "reservationFor": {"@type": "TrainTrip", "trainNumber": "RE 9999",
+    "departureStation": {"@type": "TrainStation", "name": "Karlsruhe Hbf",
+      "geo": {"latitude": 48.9935, "longitude": 8.4011}},
+    "arrivalStation": {"@type": "TrainStation", "name": "Offenburg"},
+    "departureTime": {"@type": "QDateTime", "@value": "2026-12-06T11:30:00+01:00", "timezone": "Europe/Berlin"},
+    "arrivalTime": {"@type": "QDateTime", "@value": "2026-12-06T12:30:00+01:00", "timezone": "Europe/Berlin"}}}]"#;
+
+#[derive(Default)]
+struct Stand {
+    plans: AtomicU32,
+}
+
+async fn plan(State(s): State<Arc<Stand>>) -> ([(&'static str, &'static str); 1], &'static str) {
+    s.plans.fetch_add(1, Ordering::SeqCst);
+    ([("content-type", "application/json")], PLAN)
+}
+
+async fn stand_in() -> (String, Arc<Stand>) {
+    let s = Arc::new(Stand::default());
+    let app = Router::new()
+        .route("/api/v5/plan", get(plan))
+        .with_state(Arc::clone(&s));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}"), s)
+}
+
+fn utc(s: &str) -> DateTime<Utc> {
+    DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+}
+
+async fn at(pool: &sqlx::MySqlPool, lat: f64, lon: f64, taken: DateTime<Utc>) {
+    sqlx::query(
+        "REPLACE INTO last_position (user_id, lat, lon, taken_at, accuracy) VALUES (?, ?, ?, ?, 10)",
+    )
+    .bind(OWNER)
+    .bind(lat)
+    .bind(lon)
+    .bind(taken.naive_utc())
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn the_way_to_the_station_is_planned_near_the_time_and_shown() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    sqlx::query(
+        "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw, \
+         extracted, extractor_version, extracted_at) VALUES (?, 'g1', ?, 's', 's', 'raw', ?, 'v', ?)",
+    )
+    .bind(OWNER)
+    .bind(Utc::now().naive_utc())
+    .bind(BOOKED)
+    .bind(Utc::now().naive_utc())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (base, stand) = stand_in().await;
+    let app = AppState::new(
+        pool.clone(),
+        Config {
+            gmail: Some(gmail_link::gmail(OWNER)),
+            transitous_base_url: base,
+            ..app_config::config()
+        },
+        reqwest::Client::new(),
+    );
+
+    // The market square, five minutes ago; four hours ahead is too early.
+    let now = utc("2026-12-06T06:00:00Z");
+    at(&pool, 49.0094, 8.4037, now - Duration::minutes(5)).await;
+    assert_eq!(leave::plan_due(&app, OWNER, now).await.unwrap(), 0);
+
+    // Two hours ahead: planned, and the leg carries it.
+    let now = utc("2026-12-06T08:30:00Z");
+    at(&pool, 49.0094, 8.4037, now - Duration::minutes(5)).await;
+    assert_eq!(leave::plan_due(&app, OWNER, now).await.unwrap(), 1);
+    assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    let l = legs[0].leave.as_ref().expect("the plan joins its leg");
+    assert_eq!(l.at, utc("2026-12-06T10:18:00Z"));
+    assert_eq!(l.ride.as_ref().unwrap().line, "Tram 2");
+    assert_eq!(l.position_at, now - Duration::minutes(5));
+
+    // Five minutes on, not asked again.
+    let soon = now + Duration::minutes(5);
+    assert_eq!(leave::plan_due(&app, OWNER, soon).await.unwrap(), 0);
+    assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
+
+    // An hour on with no new fix: the position is stale, nothing is planned.
+    let later = now + Duration::hours(1);
+    assert_eq!(leave::plan_due(&app, OWNER, later).await.unwrap(), 0);
+
+    // At the station: no plan, and none shown; Transitous is not asked.
+    at(&pool, 48.9936, 8.4012, later).await;
+    assert_eq!(leave::plan_due(&app, OWNER, later).await.unwrap(), 1);
+    assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(legs[0].leave, None);
+}

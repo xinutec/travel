@@ -208,5 +208,8 @@ pub async fn periodic(app: AppState) {
         if let Err(e) = once(&app, &owner, Utc::now()).await {
             tracing::warn!("status pass failed: {e:#}");
         }
+        if let Err(e) = crate::leave::plan_due(&app, &owner, Utc::now()).await {
+            tracing::warn!("leave planning failed: {e:#}");
+        }
     }
 }

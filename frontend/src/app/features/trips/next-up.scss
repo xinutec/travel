@@ -21,6 +21,14 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.leave {
+  margin-top: 0.25rem;
+  font: var(--mat-sys-body-medium);
+  font-weight: 500;
+  color: var(--mat-sys-primary);
+  overflow-wrap: anywhere;
+}
+
 .why {
   margin-top: 0.25rem;
   font: var(--mat-sys-label-small);

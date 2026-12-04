@@ -28,6 +28,7 @@ function leg(p: Partial<Leg>): Leg {
     arrive_by: w({}),
     // Nothing advised: the server's answer is the departure.
     be_there: utc ? { utc, source: 'departure', says: null } : null,
+    leave: null,
     messages: [],
     status: null,
     ...p,

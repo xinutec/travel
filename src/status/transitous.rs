@@ -322,7 +322,7 @@ impl Transitous<'_> {
     }
 
     /// Where the leg boards: its coordinates, or the station found by name.
-    async fn boarding(&self, place: &Place) -> Result<Option<Geo>> {
+    pub async fn boarding(&self, place: &Place) -> Result<Option<Geo>> {
         if place.geo.is_some() {
             return Ok(place.geo);
         }
@@ -333,6 +333,25 @@ impl Transitous<'_> {
             )
             .await?;
         Ok(found.as_array().and_then(|a| a.first()).and_then(geo))
+    }
+
+    /// Ways from `from` to `to` arriving by `by` (`leave::pick` reads them).
+    pub async fn plan(&self, from: Geo, to: Geo, by: DateTime<Utc>) -> Result<Value> {
+        let place = |g: Geo| format!("{},{}", g.lat, g.lon);
+        self.get(
+            "/api/v5/plan",
+            &[
+                ("fromPlace", place(from)),
+                ("toPlace", place(to)),
+                (
+                    "time",
+                    by.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                ),
+                ("arriveBy", "true".into()),
+                ("numItineraries", "4".into()),
+            ],
+        )
+        .await
     }
 
     /// The run that is `leg`, if Transitous has one whose timetable agrees.

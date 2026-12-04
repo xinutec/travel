@@ -14,6 +14,7 @@ pub mod extract;
 pub mod gmail;
 pub mod html;
 pub mod itinerary;
+pub mod leave;
 pub mod nextcloud;
 pub mod pending_login;
 pub mod routes;

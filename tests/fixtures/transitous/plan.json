@@ -1,0 +1,226 @@
+{
+  "itineraries": [
+    {
+      "startTime": "2026-12-06T10:01:00Z",
+      "endTime": "2026-12-06T10:14:00Z",
+      "duration": 780,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:01:00Z",
+          "endTime": "2026-12-06T10:04:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        },
+        {
+          "mode": "REGIONAL_RAIL",
+          "startTime": "2026-12-06T10:04:00Z",
+          "endTime": "2026-12-06T10:10:00Z",
+          "from": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "to": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "routeShortName": "S8",
+          "displayName": "S8",
+          "headsign": "Bondorf (b. Herrenberg)",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:10:00Z",
+          "endTime": "2026-12-06T10:14:00Z",
+          "from": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        }
+      ]
+    },
+    {
+      "startTime": "2026-12-06T10:04:00Z",
+      "endTime": "2026-12-06T10:16:00Z",
+      "duration": 720,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:04:00Z",
+          "endTime": "2026-12-06T10:06:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        },
+        {
+          "mode": "REGIONAL_RAIL",
+          "startTime": "2026-12-06T10:06:00Z",
+          "endTime": "2026-12-06T10:12:00Z",
+          "from": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "to": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "routeShortName": "S1",
+          "displayName": "S1",
+          "headsign": "S1 Bad Herrenalb",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:12:00Z",
+          "endTime": "2026-12-06T10:16:00Z",
+          "from": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        }
+      ]
+    },
+    {
+      "startTime": "2026-12-06T10:11:00Z",
+      "endTime": "2026-12-06T10:24:00Z",
+      "duration": 780,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:11:00Z",
+          "endTime": "2026-12-06T10:14:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        },
+        {
+          "mode": "REGIONAL_RAIL",
+          "startTime": "2026-12-06T10:14:00Z",
+          "endTime": "2026-12-06T10:20:00Z",
+          "from": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "to": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "routeShortName": "S4",
+          "displayName": "S4",
+          "headsign": "Karlsruhe Albtalbahnhof",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:20:00Z",
+          "endTime": "2026-12-06T10:24:00Z",
+          "from": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        }
+      ]
+    },
+    {
+      "startTime": "2026-12-06T10:18:00Z",
+      "endTime": "2026-12-06T10:30:00Z",
+      "duration": 720,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:18:00Z",
+          "endTime": "2026-12-06T10:20:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        },
+        {
+          "mode": "TRAM",
+          "startTime": "2026-12-06T10:20:00Z",
+          "endTime": "2026-12-06T10:26:00Z",
+          "from": {
+            "name": "KA Marktplatz (Pyramide U)"
+          },
+          "to": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "routeShortName": "2",
+          "displayName": "2",
+          "headsign": "2 Knielingen Nord (Umleitung)",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:26:00Z",
+          "endTime": "2026-12-06T10:30:00Z",
+          "from": {
+            "name": "KA Hauptbahnhof (Vorplatz)"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "headsign": null,
+          "cancelled": null
+        }
+      ]
+    }
+  ],
+  "direct": [
+    {
+      "startTime": "2026-12-06T10:01:00Z",
+      "endTime": "2026-12-06T10:30:00Z",
+      "duration": 1696,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-06T10:01:00Z",
+          "endTime": "2026-12-06T10:30:00Z"
+        }
+      ]
+    }
+  ]
+}

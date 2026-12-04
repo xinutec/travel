@@ -61,6 +61,17 @@ export class NextUp {
     const n = this.up();
     return n ? until(n.at, this.now()) : '';
   });
+  /** When to set off from where you are, as the server planned it near the
+   *  time; only while being at the station is still ahead. */
+  readonly leaving = computed(() => {
+    const n = this.up();
+    const l = n && !n.here && n.stage === 'arrive' ? n.leg.leave : null;
+    if (!l) return null;
+    const at = new Date(l.at);
+    const when = at.getTime() <= this.now().getTime() ? 'Leave now' : `Leave at ${CLOCK.format(at)}`;
+    const way = l.ride ? `${l.ride.line} at ${CLOCK.format(new Date(l.ride.at))} from ${l.ride.from}` : 'on foot';
+    return `${when} · ${way}`;
+  });
   readonly departs = computed(() => {
     const n = this.up();
     const u = n && leavesAt(n.leg);

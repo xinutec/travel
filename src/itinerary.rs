@@ -92,6 +92,9 @@ pub struct Leg {
     /// When to be at the station, by the booked time (`be_there.rs`); filled
     /// once the copies are merged, as the advice may come from another message.
     pub be_there: Option<crate::be_there::BeThere>,
+    /// When to set off for it from where the owner is, for a journey's first
+    /// train, near the time (`leave.rs`).
+    pub leave: Option<crate::leave::Leave>,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
@@ -360,6 +363,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
             .unwrap_or(false),
         arrive_by: when(r.get(crate::eurostar::ARRIVE_BY)),
         be_there: None,
+        leave: None,
         advice: r
             .get(crate::eurostar::ADVICE)
             .and_then(Value::as_bool)

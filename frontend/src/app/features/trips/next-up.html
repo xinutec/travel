@@ -49,6 +49,9 @@
         }
         {{ countdown() }}
       </div>
+      @if (leaving(); as t) {
+        <div class="leave tnum">{{ t }}</div>
+      }
       @if (n.stage === 'arrive') {
         <div class="why">{{ n.source === 'operator' ? 'As ' + n.leg.provider + ' asked for this trip' : n.says }}</div>
       }

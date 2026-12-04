@@ -33,6 +33,7 @@ export default {
         cancelled: false,
         arrive_by: when(null, null, null),
         be_there: null,
+        leave: null,
         messages: [1],
         status: null,
       },

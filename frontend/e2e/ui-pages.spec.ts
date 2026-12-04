@@ -38,6 +38,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   tickets: [],
   cancelled: false,
   arrive_by: w({}),
+  leave: null,
   messages: [1],
   status: null,
   ...p,
@@ -317,6 +318,32 @@ test('trips — without location, the card still asks you to be there by', async
   await page.goto('/');
   await page.getByText('Be at').waitFor();
   await expect(page.locator('app-next-up')).not.toContainText('You’re at');
+});
+
+// Near the time, the server plans the way to the station from where you are.
+test('trips — near the time, the card says when to leave and how', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-07T09:00:00Z') });
+  await mockApi(page);
+  const planned: Leg[] = LEGS.map((l, i) =>
+    i === 0
+      ? {
+          ...l,
+          leave: {
+            at: '2099-03-07T09:41:00Z',
+            ride: { line: 'Bus 390', from: 'Somewhere Very Long Road (Stop C)', at: '2099-03-07T09:44:00Z' },
+            planned_at: '2099-03-07T08:58:00Z',
+            position_at: '2099-03-07T08:57:00Z',
+          },
+        }
+      : l,
+  );
+  await page.route('**/api/itinerary', (r) => r.fulfill({ json: planned }));
+  await page.goto('/');
+  const card = page.locator('app-next-up');
+  await expect(card.locator('.leave')).toContainText('Bus 390 at');
+  await expect(card.locator('.leave')).toContainText('from Somewhere Very Long Road (Stop C)');
+  await card.screenshot({ path: testInfo.outputPath('leave.png') });
+  await expectCleanLayout(page, testInfo);
 });
 
 test('trips — today’s strip shades the day so far and its heading says the time', async ({
