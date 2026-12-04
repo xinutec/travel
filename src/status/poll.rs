@@ -211,5 +211,15 @@ pub async fn periodic(app: AppState) {
         if let Err(e) = crate::leave::plan_due(&app, &owner, Utc::now()).await {
             tracing::warn!("leave planning failed: {e:#}");
         }
+        if let Some(cfg) = &app.cfg.ntfy {
+            let to = Ntfy {
+                http: &app.http,
+                base: &cfg.url,
+                token: &cfg.token,
+            };
+            if let Err(e) = crate::leave::tell_due(&app, &to, &owner, Utc::now()).await {
+                tracing::warn!("leave alert not sent: {e:#}");
+            }
+        }
     }
 }

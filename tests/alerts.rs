@@ -160,3 +160,79 @@ fn once_it_has_left_the_arrival_is_watched_and_the_known_delay_is_not_told_again
         "Arrives at Paris Est at 15:21 instead of 14:51."
     );
 }
+
+mod leave {
+    use chrono::Duration;
+    use travel::alerts::leave_now;
+    use travel::be_there::be_there;
+    use travel::leave::{FirstRide, Leave};
+
+    use super::{leg, utc};
+
+    /// Leave at 10:41Z for the 10:44Z tram, to be at the station by 11:08Z.
+    fn plan(at: &str) -> Leave {
+        Leave {
+            at: utc(at),
+            ride: Some(FirstRide {
+                line: "Tram 2".into(),
+                from: "Marktplatz".into(),
+                at: utc(at) + Duration::minutes(3),
+            }),
+            planned_at: utc("2030-03-10T09:00:00Z"),
+            position_at: utc("2030-03-10T08:58:00Z"),
+        }
+    }
+
+    #[test]
+    fn said_from_two_minutes_before_in_the_stations_time() {
+        let leg = leg();
+        let by = be_there(&leg).unwrap();
+        let p = plan("2030-03-10T10:41:00Z");
+        assert_eq!(
+            leave_now(&leg, &p, &by, None, utc("2030-03-10T10:38:00Z")),
+            None
+        );
+        let a = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:39:00Z")).unwrap();
+        assert_eq!(a.title, "Time to leave for ICE 9999");
+        assert_eq!(
+            a.body,
+            "Tram 2 at 11:44 from Marktplatz, to be at Karlsruhe Hbf by 12:08."
+        );
+        // Once being there is due, it is too late to say.
+        assert_eq!(
+            leave_now(&leg, &p, &by, None, utc("2030-03-10T11:08:00Z")),
+            None
+        );
+    }
+
+    #[test]
+    fn told_once_and_again_only_when_it_says_to_go_earlier() {
+        let leg = leg();
+        let by = be_there(&leg).unwrap();
+        let told = Some(utc("2030-03-10T10:41:00Z"));
+        let now = utc("2030-03-10T10:40:00Z");
+        // The same plan, or a later leave time: nothing new.
+        assert_eq!(
+            leave_now(&leg, &plan("2030-03-10T10:41:00Z"), &by, told, now),
+            None
+        );
+        assert_eq!(
+            leave_now(&leg, &plan("2030-03-10T10:44:00Z"), &by, told, now),
+            None
+        );
+        // Five minutes earlier than told: said again.
+        assert!(leave_now(&leg, &plan("2030-03-10T10:36:00Z"), &by, told, now).is_some());
+    }
+
+    #[test]
+    fn on_foot_says_so() {
+        let leg = leg();
+        let by = be_there(&leg).unwrap();
+        let p = Leave {
+            ride: None,
+            ..plan("2030-03-10T10:41:00Z")
+        };
+        let a = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:40:00Z")).unwrap();
+        assert_eq!(a.body, "On foot, to be at Karlsruhe Hbf by 12:08.");
+    }
+}

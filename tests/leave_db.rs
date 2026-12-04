@@ -33,6 +33,13 @@ const BOOKED: &str = r#"[{"@type": "TrainReservation", "reservationNumber": "TES
 #[derive(Default)]
 struct Stand {
     plans: AtomicU32,
+    /// Titles posted to the stand-in ntfy.
+    told: std::sync::Mutex<Vec<String>>,
+}
+
+async fn ntfy(State(s): State<Arc<Stand>>, body: axum::Json<serde_json::Value>) {
+    let title = body.0["title"].as_str().unwrap_or_default().to_string();
+    s.told.lock().unwrap().push(title);
 }
 
 async fn plan(State(s): State<Arc<Stand>>) -> ([(&'static str, &'static str); 1], &'static str) {
@@ -44,6 +51,7 @@ async fn stand_in() -> (String, Arc<Stand>) {
     let s = Arc::new(Stand::default());
     let app = Router::new()
         .route("/api/v5/plan", get(plan))
+        .route("/", axum::routing::post(ntfy))
         .with_state(Arc::clone(&s));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -124,4 +132,49 @@ async fn the_way_to_the_station_is_planned_near_the_time_and_shown() {
     assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     assert_eq!(legs[0].leave, None);
+}
+
+#[tokio::test]
+async fn the_owner_is_told_to_leave_once_at_the_planned_time() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    sqlx::query(
+        "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw, \
+         extracted, extractor_version, extracted_at) VALUES (?, 'g1', ?, 's', 's', 'raw', ?, 'v', ?)",
+    )
+    .bind(OWNER)
+    .bind(Utc::now().naive_utc())
+    .bind(BOOKED)
+    .bind(Utc::now().naive_utc())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (base, stand) = stand_in().await;
+    let app = AppState::new(
+        pool.clone(),
+        Config {
+            gmail: Some(gmail_link::gmail(OWNER)),
+            transitous_base_url: base.clone(),
+            ..app_config::config()
+        },
+        reqwest::Client::new(),
+    );
+    let to = travel::alerts::Ntfy {
+        http: &app.http,
+        base: &base,
+        token: "tk_test",
+    };
+    let now = utc("2026-12-06T08:30:00Z");
+    at(&pool, 49.0094, 8.4037, now).await;
+    leave::plan_due(&app, OWNER, now).await.unwrap();
+
+    // Leave at 10:18: nothing at 10:15, told at 10:16, not again at 10:17.
+    for (t, n) in [("10:15", 0), ("10:16", 1), ("10:17", 0)] {
+        let when = utc(&format!("2026-12-06T{t}:00Z"));
+        assert_eq!(
+            leave::tell_due(&app, &to, OWNER, when).await.unwrap(),
+            n,
+            "{t}"
+        );
+    }
+    assert_eq!(*stand.told.lock().unwrap(), ["Time to leave for RE 9999"]);
 }

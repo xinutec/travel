@@ -176,6 +176,44 @@ pub fn changes(
     (out, told)
 }
 
+/// How long before the planned leave time the owner is told to go.
+pub const LEAVE_EARLY: chrono::Duration = chrono::Duration::minutes(2);
+
+/// The "time to leave" message for `leg`, if it is due now: from
+/// [`LEAVE_EARLY`] before the planned time until being at the station is due.
+/// Told once (`told_for` is the leave time told); again only when a later
+/// plan says to go [`STEP`] or more minutes earlier.
+pub fn leave_now(
+    leg: &Leg,
+    plan: &crate::leave::Leave,
+    by: &crate::be_there::BeThere,
+    told_for: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
+) -> Option<Alert> {
+    if now < plan.at - LEAVE_EARLY || now >= by.utc {
+        return None;
+    }
+    if told_for.is_some_and(|t| plan.at > t - chrono::Duration::minutes(STEP)) {
+        return None;
+    }
+    let name = leg
+        .name
+        .as_deref()
+        .or(leg.provider.as_deref())
+        .unwrap_or("your train");
+    let zone = leg.starts.zone.as_deref();
+    let station = leg.from.as_ref().map_or("the station", |p| p.name.as_str());
+    let way = match &plan.ride {
+        Some(r) => format!("{} at {} from {}", r.line, clock(r.at, zone), r.from),
+        None => "On foot".to_string(),
+    };
+    Some(Alert {
+        title: format!("Time to leave for {name}"),
+        body: format!("{way}, to be at {station} by {}.", clock(by.utc, zone)),
+        priority: 4,
+    })
+}
+
 /// Where alerts go: an ntfy server and the topic's publishing token.
 pub struct Ntfy<'a> {
     pub http: &'a reqwest::Client,

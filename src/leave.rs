@@ -255,3 +255,40 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
     }
     Ok(done)
 }
+
+/// Tells the owner it is time to leave, for each planned journey where it is
+/// (`alerts::leave_now`), and records the leave time told. A failed message is
+/// not recorded: the next minute tries again.
+pub async fn tell_due(
+    app: &AppState,
+    to: &crate::alerts::Ntfy<'_>,
+    user: &str,
+    now: DateTime<Utc>,
+) -> Result<usize> {
+    let told: HashMap<String, Option<NaiveDateTime>> =
+        sqlx::query_as("SELECT leg_key, told_for FROM leg_leave WHERE user_id = ?")
+            .bind(user)
+            .fetch_all(&app.pool)
+            .await?
+            .into_iter()
+            .collect();
+    let mut sent = 0;
+    for leg in crate::trips::itinerary(&app.pool, user).await? {
+        let (Some(key), Some(plan), Some(by)) = (leg.key(), &leg.leave, &leg.be_there) else {
+            continue;
+        };
+        let before = told.get(&key).copied().flatten().map(|t| t.and_utc());
+        let Some(alert) = crate::alerts::leave_now(&leg, plan, by, before, now) else {
+            continue;
+        };
+        to.send(&alert).await?;
+        sqlx::query("UPDATE leg_leave SET told_for = ? WHERE user_id = ? AND leg_key = ?")
+            .bind(plan.at.naive_utc())
+            .bind(user)
+            .bind(&key)
+            .execute(&app.pool)
+            .await?;
+        sent += 1;
+    }
+    Ok(sent)
+}
