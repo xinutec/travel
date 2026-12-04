@@ -68,9 +68,12 @@
         } @else {
           <p>You get an alert when a train you are taking runs late, is cancelled or changes platform.</p>
           @if (a.subscribe; as url) {
-            <p class="hint">
-              Alerts come through ntfy: subscribe in its app, or open the link in a browser and allow notifications.
-            </p>
+            <p class="hint">Alerts come through ntfy. In its phone app, subscribe to this topic. In a browser:</p>
+            <ol class="hint steps">
+              <li>sign in to ntfy first: signing in drops you on its start page, not the topic;</li>
+              <li>open the link below and allow notifications;</li>
+              <li>in ntfy's settings, turn on Background notifications, so alerts come with the tab closed.</li>
+            </ol>
             <a mat-stroked-button [href]="url" target="_blank" rel="noopener">Open in ntfy</a>
           }
         }
