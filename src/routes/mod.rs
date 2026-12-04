@@ -5,6 +5,7 @@ pub mod api;
 pub mod auth;
 pub mod health;
 pub mod pdfs;
+pub mod position;
 pub mod telemetry;
 
 use axum::Router;
@@ -116,6 +117,7 @@ pub fn router(state: AppState) -> Router {
         .route("/login", get(auth::login))
         .route("/auth/callback", get(auth::callback))
         .route("/logout", post(auth::logout))
+        .route("/internal/position", post(position::record))
         .nest("/api", api);
 
     // DEV ONLY: mount /dev-login only when DEV_LOGIN_USER is set.

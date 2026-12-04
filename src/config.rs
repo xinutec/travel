@@ -27,6 +27,9 @@ pub struct Config {
     pub transitous_base_url: String,
     /// Where alerts about the owner's trains go (`alerts.rs`); unset, none are sent.
     pub ntfy: Option<NtfyConfig>,
+    /// `POSITION_TOKEN`: what health's OwnTracks proxy presents when it hands
+    /// over a fix (`routes/position.rs`); unset, no position is taken.
+    pub position_token: Option<String>,
 
     /// HMAC key for signing session cookies.
     pub session_secret: String,
@@ -141,6 +144,9 @@ impl Config {
             extractor: env_or("KITINERARY_EXTRACTOR", EXTRACTOR),
             transitous_base_url: env_or("TRANSITOUS_BASE_URL", TRANSITOUS_BASE_URL),
             ntfy: ntfy_from(|k| std::env::var(k).ok()),
+            position_token: std::env::var("POSITION_TOKEN")
+                .ok()
+                .filter(|v| !v.trim().is_empty()),
             session_secret,
             nc_base_url,
             nc_client_id: env("NC_CLIENT_ID")?,
