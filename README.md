@@ -16,6 +16,17 @@ client is "Xinutec Travel" in the same Google Cloud project as health's, which
 is published to Production so the token does not expire after 7 days. Neither
 the client secret nor the token goes in this repository.
 
+## Alerts
+
+Delays, cancellations and platform changes go to the owner through ntfy
+(`NTFY_URL`, `NTFY_TOKEN`; `NTFY_PUBLIC_URL` gives Settings its link). Known
+times, like when to leave, are alarms on the phone instead: they need no network.
+
+In a browser, ntfy's web app needs three things once: sign in before opening the
+topic (after signing in it shows its start page, not the topic), allow
+notifications, and turn on Background notifications in its settings, or alerts
+stop when the tab closes.
+
 ## Develop
 
 Built like music and life: Rust (axum) + Angular 22 + MariaDB, one image
