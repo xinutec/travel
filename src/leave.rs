@@ -17,12 +17,18 @@ use crate::itinerary::{Geo, Leg};
 use crate::state::AppState;
 use crate::status::transitous::{Transitous, metres};
 
-/// How long before "be there by" planning starts.
-const AHEAD: Duration = Duration::hours(3);
-/// How often a plan is made again while it is near.
-const AGAIN: Duration = Duration::minutes(10);
-/// A position older than this says too little about where the owner is now.
-const FRESH: Duration = Duration::minutes(30);
+/// Planning starts the day before, hourly; from [`NEAR`], every ten minutes.
+const DAY_BEFORE: Duration = Duration::hours(24);
+const NEAR: Duration = Duration::hours(3);
+const AGAIN_FAR: Duration = Duration::hours(1);
+const AGAIN_NEAR: Duration = Duration::minutes(10);
+/// How old a position may be and still say where the owner sets off from:
+/// near the time, recent; the day before, where they are this evening will
+/// do (OwnTracks reports only hourly at night).
+const FRESH_NEAR: Duration = Duration::minutes(30);
+const FRESH_FAR: Duration = Duration::hours(2);
+/// From the station's door to the train, where the operator advises nothing.
+const PLATFORM: Duration = Duration::minutes(10);
 /// Within this of the station, the owner is there: nothing to plan.
 const THERE_M: f64 = 300.0;
 /// A leg is a journey's first unless an earlier leg ends this soon before it.
@@ -48,6 +54,10 @@ pub struct Leave {
     pub at: DateTime<Utc>,
     /// The first ride, or none when the way is on foot.
     pub ride: Option<FirstRide>,
+    /// When to set off by car instead: the drive alone, no parking.
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub by_car: Option<DateTime<Utc>>,
     /// When it was planned, and how old the position was then: a plan is as
     /// good as where it started.
     #[ts(type = "string")]
@@ -97,6 +107,12 @@ impl Mode {
     }
 }
 
+fn is_car(leg: &Value) -> bool {
+    leg.get("mode")
+        .and_then(|m| Mode::deserialize(m).ok())
+        .is_some_and(|m| m == Mode::Car)
+}
+
 fn ride(leg: &Value) -> Option<FirstRide> {
     let word = Mode::deserialize(leg.get("mode")?).ok()?.word()?;
     let name = leg
@@ -119,36 +135,51 @@ fn ride(leg: &Value) -> Option<FirstRide> {
     })
 }
 
+/// When to be at the station for the plan: "be there by", or where nothing
+/// is advised and that is the departure itself, [`PLATFORM`] before it.
+pub fn target(by: &crate::be_there::BeThere) -> DateTime<Utc> {
+    match by.source {
+        crate::be_there::Source::Departure => by.utc - PLATFORM,
+        _ => by.utc,
+    }
+}
+
 /// The latest way to set off that still arrives by `by`: of Transitous's
-/// itineraries and its walk-only answer, the one that starts last. A cancelled
-/// ride is no way.
+/// itineraries and its walk-only answer, the one that starts last; and apart
+/// from it, the latest drive. A cancelled ride is no way.
 pub fn pick(
     plan: &Value,
     by: DateTime<Utc>,
     planned_at: DateTime<Utc>,
     position_at: DateTime<Utc>,
 ) -> Option<Leave> {
-    let ways = ["itineraries", "direct"]
+    let ways: Vec<(DateTime<Utc>, bool, Option<FirstRide>)> = ["itineraries", "direct"]
         .iter()
         .filter_map(|k| plan.get(*k)?.as_array())
-        .flatten();
-    ways.filter_map(|it| {
-        let start = instant(it.get("startTime")?)?;
-        let end = instant(it.get("endTime")?)?;
-        let legs = it.get("legs")?.as_array()?;
-        let cancelled = legs
-            .iter()
-            .any(|l| l.get("cancelled").and_then(Value::as_bool) == Some(true));
-        (end <= by && !cancelled).then(|| (start, legs.iter().find_map(ride)))
-    })
-    // Latest start; on a tie, the one with a ride (walking is the fallback).
-    .max_by_key(|(start, ride)| (*start, ride.is_some()))
-    .map(|(at, ride)| Leave {
-        at,
-        ride,
-        planned_at,
-        position_at,
-    })
+        .flatten()
+        .filter_map(|it| {
+            let start = instant(it.get("startTime")?)?;
+            let end = instant(it.get("endTime")?)?;
+            let legs = it.get("legs")?.as_array()?;
+            let cancelled = legs
+                .iter()
+                .any(|l| l.get("cancelled").and_then(Value::as_bool) == Some(true));
+            let car = legs.iter().any(is_car);
+            (end <= by && !cancelled).then(|| (start, car, legs.iter().find_map(ride)))
+        })
+        .collect();
+    let by_car = ways.iter().filter(|w| w.1).map(|w| w.0).max();
+    ways.into_iter()
+        .filter(|w| !w.1)
+        // Latest start; on a tie, the one with a ride (walking is the fallback).
+        .max_by_key(|(start, _, ride)| (*start, ride.is_some()))
+        .map(|(at, _, ride)| Leave {
+            at,
+            ride,
+            by_car,
+            planned_at,
+            position_at,
+        })
 }
 
 /// The stored plans, by leg key.
@@ -188,7 +219,23 @@ pub fn firsts(legs: &[Leg]) -> Vec<&Leg> {
 /// Whether a plan for a leg due at `by` should be made now, `last` being when
 /// the previous one was.
 pub fn due(by: DateTime<Utc>, last: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
-    now < by && now >= by - AHEAD && last.is_none_or(|l| now - l >= AGAIN)
+    let again = if now >= by - NEAR {
+        AGAIN_NEAR
+    } else {
+        AGAIN_FAR
+    };
+    now < by && now >= by - DAY_BEFORE && last.is_none_or(|l| now - l >= again)
+}
+
+/// Whether a position taken at `taken` still says where the owner sets off
+/// from, for a plan due at `by`.
+pub fn fresh(by: DateTime<Utc>, taken: DateTime<Utc>, now: DateTime<Utc>) -> bool {
+    now - taken
+        <= if now >= by - NEAR {
+            FRESH_NEAR
+        } else {
+            FRESH_FAR
+        }
 }
 
 /// Plans the way to each journey's first station that is near, from the
@@ -203,9 +250,6 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         return Ok(0);
     };
     let (here, taken) = (Geo { lat, lon }, taken.and_utc());
-    if now - taken > FRESH {
-        return Ok(0);
-    }
     let client = Transitous {
         http: &app.http,
         base: &app.cfg.transitous_base_url,
@@ -226,7 +270,8 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
             continue;
         };
         let last = planned.get(&key).map(|t| t.and_utc());
-        if leg.cancelled || !due(by.utc, last, now) {
+        let by = target(by);
+        if leg.cancelled || !due(by, last, now) || !fresh(by, taken, now) {
             continue;
         }
         let Some(station) = client.boarding(from).await? else {
@@ -235,8 +280,8 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         let plan = if metres(here, station) <= THERE_M {
             None
         } else {
-            let ways = client.plan(here, station, by.utc).await?;
-            pick(&ways, by.utc, now, taken)
+            let ways = client.plan(here, station, by).await?;
+            pick(&ways, by, now, taken)
         };
         // There already, or no way arrives in time, is stored as no plan: an
         // old plan would mislead, and asking again every minute is not fair use.

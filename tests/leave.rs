@@ -18,8 +18,10 @@ fn plan() -> serde_json::Value {
 fn the_latest_way_that_still_arrives_in_time_is_taken() {
     let now = utc("2026-12-06T08:00:00Z");
     let l = pick(&plan(), utc("2026-12-06T10:30:00Z"), now, now).unwrap();
-    // The tram at 10:20 (arriving 10:30) beats the 10:01 walk and the S-Bahns.
+    // The tram at 10:20 (arriving 10:30) beats the 10:01 walk and the S-Bahns;
+    // driving is apart, the latest drive arriving in time.
     assert_eq!(l.at, utc("2026-12-06T10:18:00Z"));
+    assert_eq!(l.by_car, Some(utc("2026-12-06T10:25:00Z")));
     assert_eq!(
         l.ride,
         Some(FirstRide {
@@ -37,6 +39,7 @@ fn a_way_arriving_too_late_is_no_way() {
     let l = pick(&plan(), utc("2026-12-06T10:20:00Z"), now, now).unwrap();
     assert_eq!(l.at, utc("2026-12-06T10:04:00Z"));
     assert_eq!(l.ride.unwrap().line, "S1");
+    assert_eq!(l.by_car, Some(utc("2026-12-06T10:10:00Z")));
 }
 
 #[test]
@@ -67,8 +70,9 @@ fn nothing_arrives_in_time_says_nothing() {
 mod journeys {
     use chrono::Duration;
     use serde_json::json;
+    use travel::be_there::{BeThere, Source};
     use travel::itinerary::legs;
-    use travel::leave::{due, firsts};
+    use travel::leave::{due, firsts, fresh, target};
 
     use super::utc;
 
@@ -98,13 +102,44 @@ mod journeys {
     }
 
     #[test]
-    fn planned_from_three_hours_before_and_again_every_ten_minutes() {
+    fn planned_hourly_from_the_day_before_and_every_ten_minutes_near_it() {
         let by = utc("2030-03-07T10:00:00Z");
-        assert!(!due(by, None, by - Duration::hours(4)));
-        assert!(due(by, None, by - Duration::hours(2)));
-        let last = by - Duration::hours(2);
-        assert!(!due(by, Some(last), last + Duration::minutes(9)));
-        assert!(due(by, Some(last), last + Duration::minutes(10)));
+        assert!(!due(by, None, by - Duration::hours(25)));
+        assert!(due(by, None, by - Duration::hours(20)));
+        let far = by - Duration::hours(20);
+        assert!(!due(by, Some(far), far + Duration::minutes(59)));
+        assert!(due(by, Some(far), far + Duration::hours(1)));
+        let near = by - Duration::hours(2);
+        assert!(!due(by, Some(near), near + Duration::minutes(9)));
+        assert!(due(by, Some(near), near + Duration::minutes(10)));
         assert!(!due(by, None, by));
+    }
+
+    #[test]
+    fn the_evening_before_an_older_position_will_do() {
+        let by = utc("2030-03-07T10:00:00Z");
+        let evening = by - Duration::hours(14);
+        assert!(fresh(by, evening - Duration::minutes(90), evening));
+        assert!(!fresh(by, evening - Duration::hours(3), evening));
+        let near = by - Duration::hours(1);
+        assert!(fresh(by, near - Duration::minutes(20), near));
+        assert!(!fresh(by, near - Duration::minutes(40), near));
+    }
+
+    #[test]
+    fn with_nothing_advised_the_plan_aims_ten_minutes_before_the_train() {
+        let dep = utc("2030-03-07T10:00:00Z");
+        let at_dep = BeThere {
+            utc: dep,
+            source: Source::Departure,
+            says: None,
+        };
+        assert_eq!(target(&at_dep), dep - Duration::minutes(10));
+        let advised = BeThere {
+            utc: dep,
+            source: Source::Operator,
+            says: None,
+        };
+        assert_eq!(target(&advised), dep);
     }
 }

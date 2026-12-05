@@ -29,6 +29,11 @@
   overflow-wrap: anywhere;
 }
 
+.car {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .why {
   margin-top: 0.25rem;
   font: var(--mat-sys-label-small);

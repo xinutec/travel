@@ -190,7 +190,8 @@ pub fn leave_now(
     told_for: Option<DateTime<Utc>>,
     now: DateTime<Utc>,
 ) -> Option<Alert> {
-    if now < plan.at - LEAVE_EARLY || now >= by.utc {
+    let target = crate::leave::target(by);
+    if now < plan.at - LEAVE_EARLY || now >= target {
         return None;
     }
     if told_for.is_some_and(|t| plan.at > t - chrono::Duration::minutes(STEP)) {
@@ -209,7 +210,7 @@ pub fn leave_now(
     };
     Some(Alert {
         title: format!("Time to leave for {name}"),
-        body: format!("{way}, to be at {station} by {}.", clock(by.utc, zone)),
+        body: format!("{way}, to be at {station} by {}.", clock(target, zone)),
         priority: 4,
     })
 }

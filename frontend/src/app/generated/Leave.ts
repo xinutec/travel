@@ -11,6 +11,10 @@ at: string,
  */
 ride: FirstRide | null, 
 /**
+ * When to set off by car instead: the drive alone, no parking.
+ */
+by_car: string | null, 
+/**
  * When it was planned, and how old the position was then: a plan is as
  * good as where it started.
  */

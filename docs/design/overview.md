@@ -97,9 +97,11 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   which it used.
 - **When to leave.** The owner's newest OwnTracks position reaches travel
   through health's OwnTracks proxy (`src/routes/position.rs`; only the newest
-  is kept). From three hours before "be there by", a journey's first train is
-  planned from there with Transitous (`src/leave.rs`): the card says when to
-  set off and how, and ntfy says "time to leave" once, two minutes before.
+  is kept). From the day before, hourly, and every ten minutes in the last
+  three hours, a journey's first train is planned from there with Transitous
+  (`src/leave.rs`), aiming ten minutes before a train nobody advised on: the
+  card says when to set off by public transport and by car, and ntfy says
+  "time to leave" once, two minutes before.
   Connections are not planned: they start from the train.
 - **Station codes.** kitinerary places a Benerail code (Eurostar's tickets use
   them) but keeps the code as its name. `src/data/benerail.tsv` maps codes to

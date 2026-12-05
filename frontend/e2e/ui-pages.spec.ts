@@ -331,6 +331,7 @@ test('trips — near the time, the card says when to leave and how', async ({ pa
           leave: {
             at: '2099-03-07T09:41:00Z',
             ride: { line: 'Bus 390', from: 'Somewhere Very Long Road (Stop C)', at: '2099-03-07T09:44:00Z' },
+            by_car: '2099-03-07T09:52:00Z',
             planned_at: '2099-03-07T08:58:00Z',
             position_at: '2099-03-07T08:57:00Z',
           },
@@ -342,7 +343,38 @@ test('trips — near the time, the card says when to leave and how', async ({ pa
   const card = page.locator('app-next-up');
   await expect(card.locator('.leave')).toContainText('Bus 390 at');
   await expect(card.locator('.leave')).toContainText('from Somewhere Very Long Road (Stop C)');
+  await expect(card.locator('.car')).toContainText('By car: leave at');
   await card.screenshot({ path: testInfo.outputPath('leave.png') });
+  await expectCleanLayout(page, testInfo);
+});
+
+// The evening before, a train nobody advised on: the card still says when to
+// leave, roughly, as planned from where you are tonight.
+test('trips — the evening before, the card says roughly when to leave', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-06T19:00:00Z') });
+  await mockApi(page);
+  const planned: Leg[] = LEGS.map((l, i) =>
+    i === 0
+      ? {
+          ...l,
+          provider: 'DB AG',
+          be_there: { utc: l.starts.utc!, source: 'departure', says: null },
+          leave: {
+            at: '2099-03-07T10:51:00Z',
+            ride: { line: 'Tram 2', from: 'Marktplatz', at: '2099-03-07T10:54:00Z' },
+            by_car: '2099-03-07T11:12:00Z',
+            planned_at: '2099-03-06T18:58:00Z',
+            position_at: '2099-03-06T18:57:00Z',
+          },
+        }
+      : l,
+  );
+  await page.route('**/api/itinerary', (r) => r.fulfill({ json: planned }));
+  await page.goto('/');
+  const card = page.locator('app-next-up');
+  await expect(card.locator('.leave')).toContainText('Leave about');
+  await expect(card.locator('.car')).toContainText('By car: leave about');
+  await card.screenshot({ path: testInfo.outputPath('evening.png') });
   await expectCleanLayout(page, testInfo);
 });
 

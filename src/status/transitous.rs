@@ -349,6 +349,8 @@ impl Transitous<'_> {
                 ),
                 ("arriveBy", "true".into()),
                 ("numItineraries", "4".into()),
+                // On foot, and by car for the second line on the card.
+                ("directModes", "WALK,CAR".into()),
             ],
         )
         .await

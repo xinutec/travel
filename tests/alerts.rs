@@ -178,6 +178,7 @@ mod leave {
                 from: "Marktplatz".into(),
                 at: utc(at) + Duration::minutes(3),
             }),
+            by_car: None,
             planned_at: utc("2030-03-10T09:00:00Z"),
             position_at: utc("2030-03-10T08:58:00Z"),
         }
@@ -196,7 +197,7 @@ mod leave {
         assert_eq!(a.title, "Time to leave for ICE 9999");
         assert_eq!(
             a.body,
-            "Tram 2 at 11:44 from Marktplatz, to be at Karlsruhe Hbf by 12:08."
+            "Tram 2 at 11:44 from Marktplatz, to be at Karlsruhe Hbf by 11:58."
         );
         // Once being there is due, it is too late to say.
         assert_eq!(
@@ -233,6 +234,6 @@ mod leave {
             ..plan("2030-03-10T10:41:00Z")
         };
         let a = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:40:00Z")).unwrap();
-        assert_eq!(a.body, "On foot, to be at Karlsruhe Hbf by 12:08.");
+        assert_eq!(a.body, "On foot, to be at Karlsruhe Hbf by 11:58.");
     }
 }

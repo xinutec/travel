@@ -61,16 +61,23 @@ export class NextUp {
     const n = this.up();
     return n ? until(n.at, this.now()) : '';
   });
-  /** When to set off from where you are, as the server planned it near the
-   *  time; only while being at the station is still ahead. */
+  /** When to set off from where you are, as the server planned it (hourly the
+   *  day before, closely near the time): by public transport, and by car. A
+   *  plan made well ahead is said as "about". */
   readonly leaving = computed(() => {
     const n = this.up();
-    const l = n && !n.here && n.stage === 'arrive' ? n.leg.leave : null;
+    const l = n && !n.here ? n.leg.leave : null;
     if (!l) return null;
+    const now = this.now().getTime();
     const at = new Date(l.at);
-    const when = at.getTime() <= this.now().getTime() ? 'Leave now' : `Leave at ${CLOCK.format(at)}`;
+    const roughly = at.getTime() - now > 3 * 3_600_000 ? 'about ' : 'at ';
+    const when = at.getTime() <= now ? 'Leave now' : `Leave ${roughly}${CLOCK.format(at)}`;
     const way = l.ride ? `${l.ride.line} at ${CLOCK.format(new Date(l.ride.at))} from ${l.ride.from}` : 'on foot';
-    return `${when} · ${way}`;
+    const car = l.by_car ? new Date(l.by_car) : null;
+    return {
+      transit: `${when} · ${way}`,
+      car: car && car.getTime() > now ? `By car: leave ${roughly}${CLOCK.format(car)}` : null,
+    };
   });
   readonly departs = computed(() => {
     const n = this.up();

@@ -101,20 +101,22 @@ async fn the_way_to_the_station_is_planned_near_the_time_and_shown() {
         reqwest::Client::new(),
     );
 
-    // The market square, five minutes ago; four hours ahead is too early.
-    let now = utc("2026-12-06T06:00:00Z");
+    // The market square, five minutes ago; more than a day ahead is too early.
+    let now = utc("2026-12-05T09:00:00Z");
     at(&pool, 49.0094, 8.4037, now - Duration::minutes(5)).await;
     assert_eq!(leave::plan_due(&app, OWNER, now).await.unwrap(), 0);
 
-    // Two hours ahead: planned, and the leg carries it.
+    // Two hours ahead: planned, and the leg carries it. Nothing was advised,
+    // so the way aims at 10:20, ten minutes before the train: the S1.
     let now = utc("2026-12-06T08:30:00Z");
     at(&pool, 49.0094, 8.4037, now - Duration::minutes(5)).await;
     assert_eq!(leave::plan_due(&app, OWNER, now).await.unwrap(), 1);
     assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     let l = legs[0].leave.as_ref().expect("the plan joins its leg");
-    assert_eq!(l.at, utc("2026-12-06T10:18:00Z"));
-    assert_eq!(l.ride.as_ref().unwrap().line, "Tram 2");
+    assert_eq!(l.at, utc("2026-12-06T10:04:00Z"));
+    assert_eq!(l.ride.as_ref().unwrap().line, "S1");
+    assert_eq!(l.by_car, Some(utc("2026-12-06T10:10:00Z")));
     assert_eq!(l.position_at, now - Duration::minutes(5));
 
     // Five minutes on, not asked again.
@@ -167,8 +169,8 @@ async fn the_owner_is_told_to_leave_once_at_the_planned_time() {
     at(&pool, 49.0094, 8.4037, now).await;
     leave::plan_due(&app, OWNER, now).await.unwrap();
 
-    // Leave at 10:18: nothing at 10:15, told at 10:16, not again at 10:17.
-    for (t, n) in [("10:15", 0), ("10:16", 1), ("10:17", 0)] {
+    // Leave at 10:04: nothing at 10:01, told at 10:02, not again at 10:03.
+    for (t, n) in [("10:01", 0), ("10:02", 1), ("10:03", 0)] {
         let when = utc(&format!("2026-12-06T{t}:00Z"));
         assert_eq!(
             leave::tell_due(&app, &to, OWNER, when).await.unwrap(),
