@@ -21,7 +21,7 @@ import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
 import { NextUp } from './next-up';
 import { TicketSheet } from './ticket-sheet';
-import { clockIn, clockOf, dayKey, dayOf, isCancelled, isPast, isStale, minutesLate } from '../../when';
+import { arrivesAt, clockIn, clockOf, dayKey, dayOf, isCancelled, isPast, isStale, minutesLate } from '../../when';
 
 /** How one end of a leg runs, as its card says it. */
 interface Running {
@@ -191,6 +191,32 @@ export class Trips {
   }
   readonly clockOf = clockOf;
   readonly isCancelled = isCancelled;
+  readonly isPast = isPast;
+  /** Past legs shown in full: by default a past leg is one line. */
+  private readonly opened = signal(new Set<string>());
+  private legId = (leg: Leg) => `${leg.kind}|${leg.reference ?? ''}|${leg.starts.utc ?? leg.starts.local ?? ''}`;
+  readonly isOpen = (leg: Leg) => this.opened().has(this.legId(leg));
+  toggle(leg: Leg): void {
+    const id = this.legId(leg);
+    this.opened.update((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  /** A past leg in a line, what matters first, so a narrow screen cuts the
+   *  route, not the time: "ICE 9590 · arrived 15:11 · Karlsruhe Hbf → Paris Est". */
+  readonly doneLine = (leg: Leg): string => {
+    const name = leg.name ?? leg.provider ?? leg.kind;
+    if (leg.kind === 'lodging') return `${name} · stayed`;
+    const way = leg.from && leg.to ? ` · ${leg.from.name} → ${leg.to.name}` : '';
+    if (isCancelled(leg)) return `${name} · cancelled${way}`;
+    const end = arrivesAt(leg);
+    const at = end ? clockIn(end, leg.ends.zone) : '';
+    return `${name}${at ? ` · arrived ${at}` : ''}${way}`;
+  };
+
   readonly isStale = isStale;
   readonly running = running;
   readonly asDate = (iso: string) => new Date(iso);

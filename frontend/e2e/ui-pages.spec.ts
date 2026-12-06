@@ -612,13 +612,24 @@ test('trips — back closes the ticket, not the screen', async ({ page }) => {
 
 // A train running late is past by its timetable while you are still on it:
 // its day stays on the list whole, not filed under past trips.
-test('trips — a leg whose arrival time has gone stays with its day', async ({ page }) => {
+// A leg that is over stays with its day, folded to one line; tapped, it is
+// whole again (its tickets with it), and it folds back.
+test('trips — a leg whose arrival time has gone stays with its day, in one line', async ({ page }, testInfo) => {
   await page.clock.install({ time: new Date('2099-03-07T14:20:00Z') });
   await mockApi(page);
   await page.goto('/');
   await page.getByText('today ·').waitFor();
-  await expect(page.locator('.leg .name', { hasText: 'Eurostar' }).first()).toBeVisible();
+  const done = page.locator('button.done', { hasText: 'Eurostar' });
+  await expect(done).toContainText('Eurostar · arrived 14:51 · London St Pancras Int’l → Paris Gare du Nord');
+  await expect(page.locator('.leg .name', { hasText: 'Eurostar' })).toHaveCount(0);
   await expect(page.locator('app-next-up')).toContainText('TGV INOUI 9999');
+  await page.screenshot({ path: testInfo.outputPath('folded.png') });
+  await expectCleanLayout(page, testInfo);
+
+  await done.click();
+  await expect(page.locator('.leg .name', { hasText: 'Eurostar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fold to one line' }).click();
+  await expect(page.locator('button.done', { hasText: 'Eurostar' })).toBeVisible();
 });
 
 // A late train says how late, at both ends, and where the platform moved to.
