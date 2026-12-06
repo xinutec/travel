@@ -18,29 +18,29 @@ start, of which about 10 must stay (see "Out of scope").
 
 ## Phases
 
-### Done — see what is booked
+### Done — see what is booked, and when to go
 
-Bookings from Gmail (kitinerary, and travel's own reader for Eurostar); the
-itinerary; the Next card (where to be by when, from the operator's own advice
-or a rule, then gates, then departure); a strip per travel day with its
-changes, today's shaded up to now; knowing you are at the station by the
-phone's location; the mail nothing was found in, by sender.
+Bookings from Gmail (kitinerary, and travel's own readers for Eurostar,
+Trainline, SNCF and Booking.com); tickets offline, from PDF tickets and Wallet
+passes; the itinerary, with past legs folded to a line; the Next card (where to
+be by when, from the operator's own advice or a rule, then gates, then
+departure); a strip per travel day with its changes; live status for trains
+from Transitous, the boarding country's feed for the departure
+([`design/status.md`](design/status.md)); alerts through ntfy for delays,
+platforms, cancellations and the time to leave; when to leave and how, from
+where the owner is (OwnTracks, through health's proxy), and the walk between
+two stations; the way home after a journey's last train, to a home set in
+Settings; the mail nothing was found in, by sender.
 
 ### 1. Complete the view
 
-So the ticket and the status are here, and the operators' apps can go.
+So the operators' apps can go.
 
-- Tickets offline: the barcodes in PDF tickets and Wallet passes, shown at the
-  gate with no signal.
-- Readers for the senders that give nothing yet: SNCF confirmations,
-  Booking.com stays, Marriott, the airlines.
-- Live status for trains: delays and platforms, from Transitous (which
-  gathers the operators' real-time feeds), then the operators' delay emails
-  ([`design/status.md`](design/status.md)).
-- Trips in the calendar, over Nextcloud's CalDAV.
-- A push when it is time to leave, through a self-hosted ntfy.
-- Small fixes: station names written in capitals by SNCF's PDFs; a stay
-  without times showing an empty time column.
+- Readers for the senders that give nothing yet: Marriott, the airlines; and
+  the operators' own delay emails (DB, SNCF) as a status.
+- Live status for flights.
+- A change across town planned by metro or bus, not only on foot.
+- Trips in the calendar, over Nextcloud's CalDAV (parked: the view first).
 
 ### 2. Plan
 
