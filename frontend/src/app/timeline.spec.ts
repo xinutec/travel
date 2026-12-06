@@ -31,6 +31,7 @@ function leg(p: Partial<Leg>): Leg {
     leave: null,
     here: null,
     walk: null,
+    home_way: null,
     messages: [],
     status: null,
     ...p,

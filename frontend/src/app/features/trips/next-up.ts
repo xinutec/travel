@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { Walk } from '../../models';
+import { Leave, Walk } from '../../models';
 import { WalkSketch } from './walk-sketch';
 
 import { Leg } from '../../models';
 import { Here } from '../../here';
 import { fits, next, riding, until } from '../../timeline';
-import { leavesAt } from '../../when';
+import { arrivesAt, leavesAt } from '../../when';
 
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
@@ -99,6 +99,29 @@ export class NextUp {
           : null,
     };
   });
+  /** "Metropolitan at 18:35 from King's Cross St. Pancras, then Bus 182". */
+  readonly wayOf = (w: Leave): string => {
+    const then = w.then.length ? `, then ${w.then.join(', then ')}` : '';
+    return w.ride ? `${w.ride.line} at ${CLOCK.format(new Date(w.ride.at))} from ${w.ride.from}${then}` : 'On foot';
+  };
+  readonly homeBy = (w: Leave): string => (w.arrives ? CLOCK.format(new Date(w.arrives)) : '');
+  readonly carHome = (w: Leave): string | null =>
+    w.car_arrives ? `By car: home by ${CLOCK.format(new Date(w.car_arrives))}` : null;
+
+  /** After a journey's last train, the way home: up to three hours after it
+   *  arrived, before whatever comes next (that may be days away). */
+  readonly homeward = computed(() => {
+    const now = this.now().getTime();
+    const done = this.legs()
+      .filter((l) => l.home_way)
+      .filter((l) => {
+        const end = arrivesAt(l);
+        return end && Date.parse(end) <= now && now - Date.parse(end) < 3 * 3_600_000;
+      })
+      .at(-1);
+    return done?.home_way ?? null;
+  });
+
   readonly departs = computed(() => {
     const n = this.up();
     const u = n && leavesAt(n.leg);

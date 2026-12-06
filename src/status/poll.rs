@@ -306,6 +306,9 @@ pub async fn periodic(app: AppState) {
         if let Err(e) = crate::walks::ensure(&app, &owner).await {
             tracing::warn!("walk planning failed: {e:#}");
         }
+        if let Err(e) = crate::homeward::plan_due(&app, &owner, Utc::now()).await {
+            tracing::warn!("planning the way home failed: {e:#}");
+        }
         if let Some(cfg) = &app.cfg.ntfy {
             let to = Ntfy {
                 http: &app.http,

@@ -1,0 +1,354 @@
+{
+  "itineraries": [
+    {
+      "startTime": "2026-12-07T18:31:00Z",
+      "endTime": "2026-12-07T19:16:00Z",
+      "duration": 2700,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T18:31:00Z",
+          "endTime": "2026-12-07T18:35:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        },
+        {
+          "mode": "SUBWAY",
+          "startTime": "2026-12-07T18:35:00Z",
+          "endTime": "2026-12-07T18:55:00Z",
+          "from": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Underground Station"
+          },
+          "routeShortName": "Metropolitan",
+          "displayName": "Metropolitan",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T18:55:00Z",
+          "endTime": "2026-12-07T18:57:00Z",
+          "from": {
+            "name": "Wembley Park Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": true
+        },
+        {
+          "mode": "BUS",
+          "startTime": "2026-12-07T18:58:00Z",
+          "endTime": "2026-12-07T19:01:00Z",
+          "from": {
+            "name": "Wembley Park Station"
+          },
+          "to": {
+            "name": "Lakeside Way"
+          },
+          "routeShortName": "182",
+          "displayName": "182",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:01:00Z",
+          "endTime": "2026-12-07T19:16:00Z",
+          "from": {
+            "name": "Lakeside Way"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        }
+      ]
+    },
+    {
+      "startTime": "2026-12-07T18:31:00Z",
+      "endTime": "2026-12-07T19:15:00Z",
+      "duration": 2640,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T18:31:00Z",
+          "endTime": "2026-12-07T18:35:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        },
+        {
+          "mode": "SUBWAY",
+          "startTime": "2026-12-07T18:35:00Z",
+          "endTime": "2026-12-07T18:55:00Z",
+          "from": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Underground Station"
+          },
+          "routeShortName": "Metropolitan",
+          "displayName": "Metropolitan",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T18:55:00Z",
+          "endTime": "2026-12-07T18:57:00Z",
+          "from": {
+            "name": "Wembley Park Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": true
+        },
+        {
+          "mode": "BUS",
+          "startTime": "2026-12-07T18:58:00Z",
+          "endTime": "2026-12-07T19:01:00Z",
+          "from": {
+            "name": "Wembley Park Station"
+          },
+          "to": {
+            "name": "Lakeside Way"
+          },
+          "routeShortName": "182",
+          "displayName": "182",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:01:00Z",
+          "endTime": "2026-12-07T19:03:00Z",
+          "from": {
+            "name": "Lakeside Way"
+          },
+          "to": {
+            "name": "Lakeside Way"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        },
+        {
+          "mode": "BUS",
+          "startTime": "2026-12-07T19:03:00Z",
+          "endTime": "2026-12-07T19:05:00Z",
+          "from": {
+            "name": "Lakeside Way"
+          },
+          "to": {
+            "name": "Olympic Way"
+          },
+          "routeShortName": "440",
+          "displayName": "440",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:05:00Z",
+          "endTime": "2026-12-07T19:15:00Z",
+          "from": {
+            "name": "Olympic Way"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        }
+      ]
+    },
+    {
+      "startTime": "2026-12-07T18:40:00Z",
+      "endTime": "2026-12-07T19:26:00Z",
+      "duration": 2760,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T18:40:00Z",
+          "endTime": "2026-12-07T18:44:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        },
+        {
+          "mode": "SUBWAY",
+          "startTime": "2026-12-07T18:44:00Z",
+          "endTime": "2026-12-07T19:03:00Z",
+          "from": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Underground Station"
+          },
+          "routeShortName": "Metropolitan",
+          "displayName": "Metropolitan",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:03:00Z",
+          "endTime": "2026-12-07T19:05:00Z",
+          "from": {
+            "name": "Wembley Park Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": true
+        },
+        {
+          "mode": "BUS",
+          "startTime": "2026-12-07T19:08:00Z",
+          "endTime": "2026-12-07T19:11:00Z",
+          "from": {
+            "name": "Wembley Park Station"
+          },
+          "to": {
+            "name": "Lakeside Way"
+          },
+          "routeShortName": "182",
+          "displayName": "182",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:11:00Z",
+          "endTime": "2026-12-07T19:26:00Z",
+          "from": {
+            "name": "Lakeside Way"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        }
+      ]
+    },
+    {
+      "startTime": "2026-12-07T18:48:00Z",
+      "endTime": "2026-12-07T19:35:00Z",
+      "duration": 2820,
+      "legs": [
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T18:48:00Z",
+          "endTime": "2026-12-07T18:52:00Z",
+          "from": {
+            "name": "START"
+          },
+          "to": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        },
+        {
+          "mode": "SUBWAY",
+          "startTime": "2026-12-07T18:52:00Z",
+          "endTime": "2026-12-07T19:12:00Z",
+          "from": {
+            "name": "King's Cross St. Pancras Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Underground Station"
+          },
+          "routeShortName": "Metropolitan",
+          "displayName": "Metropolitan",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:12:00Z",
+          "endTime": "2026-12-07T19:14:00Z",
+          "from": {
+            "name": "Wembley Park Underground Station"
+          },
+          "to": {
+            "name": "Wembley Park Station"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": true
+        },
+        {
+          "mode": "BUS",
+          "startTime": "2026-12-07T19:16:00Z",
+          "endTime": "2026-12-07T19:20:00Z",
+          "from": {
+            "name": "Wembley Park Station"
+          },
+          "to": {
+            "name": "Lakeside Way"
+          },
+          "routeShortName": "83",
+          "displayName": "83",
+          "cancelled": false
+        },
+        {
+          "mode": "WALK",
+          "startTime": "2026-12-07T19:20:00Z",
+          "endTime": "2026-12-07T19:35:00Z",
+          "from": {
+            "name": "Lakeside Way"
+          },
+          "to": {
+            "name": "END"
+          },
+          "routeShortName": null,
+          "displayName": null,
+          "cancelled": null
+        }
+      ]
+    }
+  ],
+  "direct": [
+    {
+      "startTime": "2026-12-07T18:30:00Z",
+      "endTime": "2026-12-07T18:56:00Z",
+      "duration": 1591,
+      "legs": [
+        {
+          "mode": "CAR",
+          "startTime": "2026-12-07T18:30:00Z",
+          "endTime": "2026-12-07T18:56:00Z"
+        }
+      ]
+    }
+  ]
+}

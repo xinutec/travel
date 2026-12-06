@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { AlertsStatus, GmailStatus, Home, Leg, Pdf, Unread, When } from '../src/app/models';
+import type { AlertsStatus, GmailStatus, Home, Leave, Leg, Pdf, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -41,6 +41,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   leave: null,
   here: null,
   walk: null,
+  home_way: null,
   messages: [1],
   status: null,
   ...p,
@@ -521,6 +522,36 @@ test('trips — between trains, the card shows the walk to the next station', as
   await expect(card.locator('.walk')).toContainText('Walk 11 min (734 m) from Paris Gare du Nord · via Rue d’Alsace, with stairs');
   await expect(card.locator('app-walk-sketch polyline')).toHaveCount(1);
   await card.screenshot({ path: testInfo.outputPath('walk.png') });
+  await expectCleanLayout(page, testInfo);
+});
+
+// After a journey's last train, the way home, planned from where you are.
+test('trips — after the last train, the card says when you will be home', async ({ page }, testInfo) => {
+  // After the TGV (the day's last leg) arrives: an hour late, as expected.
+  const last = LEGS[1];
+  const arrived = last.status?.arrival?.expected ?? last.ends.utc!;
+  await page.clock.install({ time: new Date(Date.parse(arrived) + 20 * 60_000) });
+  await mockApi(page);
+  const at = (min: number) => new Date(Date.parse(arrived) + min * 60_000).toISOString();
+  const way = {
+    at: at(20),
+    arrives: at(65),
+    ride: { line: 'Metropolitan', from: 'King’s Cross St. Pancras', at: at(24) },
+    then: ['Bus 182'],
+    by_car: at(20),
+    car_arrives: at(46),
+    planned_at: at(20),
+    position_at: at(19),
+  } satisfies Leave;
+  const planned: Leg[] = LEGS.map((l, i) => (i === 1 ? { ...l, home_way: way } : l));
+  await page.route('**/api/itinerary', (r) => r.fulfill({ json: planned }));
+  await page.goto('/');
+  const card = page.locator('app-next-up');
+  await expect(card).toContainText('On the way home');
+  await expect(card).toContainText('Metropolitan at');
+  await expect(card).toContainText(', then Bus 182');
+  await expect(card.locator('.car')).toContainText('By car: home by');
+  await card.screenshot({ path: testInfo.outputPath('home.png') });
   await expectCleanLayout(page, testInfo);
 });
 

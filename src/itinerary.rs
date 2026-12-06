@@ -104,6 +104,9 @@ pub struct Leg {
     /// The walk to it from the station the train before arrives at, when
     /// that is another station on the same journey (`walks.rs`).
     pub walk: Option<crate::walks::Walk>,
+    /// The way home after it, when it ends a journey and home is set
+    /// (`homeward.rs`).
+    pub home_way: Option<crate::leave::Leave>,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
@@ -375,6 +378,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         leave: None,
         here: None,
         walk: None,
+        home_way: None,
         advice: r
             .get(crate::eurostar::ADVICE)
             .and_then(Value::as_bool)

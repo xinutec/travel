@@ -37,6 +37,7 @@ export default {
         leave: null,
         here: null,
         walk: null,
+        home_way: null,
         messages: [1],
         status: null,
       },

@@ -25,14 +25,14 @@ const AGAIN_NEAR: Duration = Duration::minutes(10);
 /// How old a position may be and still say where the owner sets off from:
 /// near the time, recent; the day before, where they are this evening will
 /// do (OwnTracks reports only hourly at night).
-const FRESH_NEAR: Duration = Duration::minutes(30);
+pub(crate) const FRESH_NEAR: Duration = Duration::minutes(30);
 const FRESH_FAR: Duration = Duration::hours(2);
 /// From the station's door to the train, where the operator advises nothing.
 const PLATFORM: Duration = Duration::minutes(10);
 /// Within this of the station, the owner is there: nothing to plan.
-const THERE_M: f64 = 300.0;
+pub(crate) const THERE_M: f64 = 300.0;
 /// A leg is a journey's first unless an earlier leg ends this soon before it.
-const JOURNEY_GAP: Duration = Duration::hours(6);
+pub(crate) const JOURNEY_GAP: Duration = Duration::hours(6);
 
 /// The first ride of the way to the station.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -175,59 +175,128 @@ pub fn delay_moves(leg: &Leg) -> Duration {
     }
 }
 
+/// One way in a Transitous plan answer.
+struct Way {
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    car: bool,
+    rides: Vec<FirstRide>,
+}
+
+/// The ways in a plan answer, its itineraries and its direct ones; a way with
+/// a cancelled ride is none.
+fn ways(plan: &Value) -> Vec<Way> {
+    ["itineraries", "direct"]
+        .iter()
+        .filter_map(|k| plan.get(*k)?.as_array())
+        .flatten()
+        .filter_map(|it| {
+            let legs = it.get("legs")?.as_array()?;
+            // Only a ride can be cancelled: Transitous marks walks between
+            // two rides `cancelled` too, which says nothing about the way.
+            let cancelled = legs.iter().any(|l| {
+                ride(l).is_some() && l.get("cancelled").and_then(Value::as_bool) == Some(true)
+            });
+            (!cancelled).then_some(())?;
+            Some(Way {
+                start: instant(it.get("startTime")?)?,
+                end: instant(it.get("endTime")?)?,
+                car: legs.iter().any(is_car),
+                rides: legs.iter().filter_map(ride).collect(),
+            })
+        })
+        .collect()
+}
+
+/// A plan from the chosen way and drive.
+fn leave_by(
+    way: Way,
+    drive: Option<&Way>,
+    planned_at: DateTime<Utc>,
+    position_at: DateTime<Utc>,
+) -> Leave {
+    let mut rides = way.rides.into_iter();
+    Leave {
+        at: way.start,
+        arrives: Some(way.end),
+        ride: rides.next(),
+        then: rides.map(|r| r.line).collect(),
+        by_car: drive.map(|d| d.start),
+        car_arrives: drive.map(|d| d.end),
+        planned_at,
+        position_at,
+    }
+}
+
 /// The latest way to set off that still arrives by `by`: of Transitous's
 /// itineraries and its walk-only answer, the one that starts last; and apart
-/// from it, the latest drive. A cancelled ride is no way.
+/// from it, the latest drive.
 pub fn pick(
     plan: &Value,
     by: DateTime<Utc>,
     planned_at: DateTime<Utc>,
     position_at: DateTime<Utc>,
 ) -> Option<Leave> {
-    struct Way {
-        start: DateTime<Utc>,
-        end: DateTime<Utc>,
-        car: bool,
-        rides: Vec<FirstRide>,
-    }
-    let ways: Vec<Way> = ["itineraries", "direct"]
-        .iter()
-        .filter_map(|k| plan.get(*k)?.as_array())
-        .flatten()
-        .filter_map(|it| {
-            let start = instant(it.get("startTime")?)?;
-            let end = instant(it.get("endTime")?)?;
-            let legs = it.get("legs")?.as_array()?;
-            let cancelled = legs
-                .iter()
-                .any(|l| l.get("cancelled").and_then(Value::as_bool) == Some(true));
-            (end <= by && !cancelled).then(|| Way {
-                start,
-                end,
-                car: legs.iter().any(is_car),
-                rides: legs.iter().filter_map(ride).collect(),
-            })
-        })
-        .collect();
+    let ways: Vec<Way> = ways(plan).into_iter().filter(|w| w.end <= by).collect();
     let drive = ways.iter().filter(|w| w.car).max_by_key(|w| w.start);
-    let (by_car, car_arrives) = (drive.map(|w| w.start), drive.map(|w| w.end));
-    ways.into_iter()
-        .filter(|w| !w.car)
+    let way = ways
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| !w.car)
         // Latest start; on a tie, the one with a ride (walking is the fallback).
-        .max_by_key(|w| (w.start, !w.rides.is_empty()))
-        .map(|w| {
-            let mut rides = w.rides.into_iter();
-            Leave {
-                at: w.start,
-                arrives: Some(w.end),
-                ride: rides.next(),
-                then: rides.map(|r| r.line).collect(),
-                by_car,
-                car_arrives,
-                planned_at,
-                position_at,
-            }
-        })
+        .max_by_key(|(_, w)| (w.start, !w.rides.is_empty()))
+        .map(|(i, _)| i)?;
+    let drive = drive.map(|d| Way {
+        rides: Vec::new(),
+        ..*d
+    });
+    let mut ways = ways;
+    Some(leave_by(
+        ways.swap_remove(way),
+        drive.as_ref(),
+        planned_at,
+        position_at,
+    ))
+}
+
+/// How much sooner a way with more changes must arrive to be preferred.
+const CHANGES_WORTH: Duration = Duration::minutes(5);
+
+/// The way that arrives first, of those setting off from `after`: a way with
+/// fewer rides wins unless another arrives [`CHANGES_WORTH`] sooner. Apart
+/// from it, the first drive. For the way home after the last train.
+pub fn pick_soonest(
+    plan: &Value,
+    after: DateTime<Utc>,
+    planned_at: DateTime<Utc>,
+    position_at: DateTime<Utc>,
+) -> Option<Leave> {
+    let ways: Vec<Way> = ways(plan)
+        .into_iter()
+        .filter(|w| w.start >= after)
+        .collect();
+    let drive = ways
+        .iter()
+        .filter(|w| w.car)
+        .min_by_key(|w| w.end)
+        .map(|d| Way {
+            rides: Vec::new(),
+            ..*d
+        });
+    let first = ways.iter().filter(|w| !w.car).map(|w| w.end).min()?;
+    let way = ways
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| !w.car && w.end <= first + CHANGES_WORTH)
+        .min_by_key(|(_, w)| (w.rides.len(), w.end))
+        .map(|(i, _)| i)?;
+    let mut ways = ways;
+    Some(leave_by(
+        ways.swap_remove(way),
+        drive.as_ref(),
+        planned_at,
+        position_at,
+    ))
 }
 
 /// The stored plans, by leg key.
@@ -288,7 +357,7 @@ pub fn plannable(legs: &[Leg], now: DateTime<Utc>) -> Vec<&Leg> {
 }
 
 /// When a leg arrives: as expected, else as booked.
-fn arrives(leg: &Leg) -> Option<DateTime<Utc>> {
+pub fn arrives(leg: &Leg) -> Option<DateTime<Utc>> {
     leg.status
         .as_ref()
         .and_then(|s| s.arrival.as_ref())

@@ -24,6 +24,7 @@ function leg(starts: When, ends: When = w({})): Leg {
     leave: null,
     here: null,
     walk: null,
+    home_way: null,
     messages: [],
     status: null,
   };

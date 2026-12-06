@@ -80,6 +80,16 @@ fn a_cancelled_ride_is_no_way() {
 }
 
 #[test]
+fn a_walk_marked_cancelled_does_not_cancel_the_way() {
+    let now = utc("2026-12-06T08:00:00Z");
+    let mut p = plan();
+    // Transitous marks walks between rides `cancelled`; the tram still runs.
+    p["itineraries"][3]["legs"][0]["cancelled"] = serde_json::Value::Bool(true);
+    let l = pick(&p, utc("2026-12-06T10:30:00Z"), now, now).unwrap();
+    assert_eq!(l.at, utc("2026-12-06T10:18:00Z"));
+}
+
+#[test]
 fn on_foot_when_walking_is_the_latest_way() {
     let now = utc("2026-12-06T08:00:00Z");
     let mut p = plan();

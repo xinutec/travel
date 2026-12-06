@@ -68,6 +68,11 @@ here: string | null,
  */
 walk: Walk | null, 
 /**
+ * The way home after it, when it ends a journey and home is set
+ * (`homeward.rs`).
+ */
+home_way: Leave | null, 
+/**
  * The stored messages it was read from.
  */
 messages: Array<number>, 

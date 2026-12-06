@@ -68,12 +68,14 @@ pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
     let pos = crate::leave::position(pool, user_id).await?;
     let mut known = statuses(pool, user_id).await?;
     let mut leaves = crate::leave::stored(pool, user_id).await?;
+    let mut homes = crate::homeward::stored(pool, user_id).await?;
     for leg in &mut all {
         // An operator's email and Transitous can both speak.
         let looked_up = leg.key().and_then(|k| known.remove(&k));
         leg.status = crate::status::newer(leg.status.take(), looked_up);
         leg.be_there = crate::be_there::be_there(leg);
         leg.leave = leg.key().and_then(|k| leaves.remove(&k));
+        leg.home_way = leg.key().and_then(|k| homes.remove(&k));
         leg.here = crate::leave::here(leg, pos, Utc::now());
     }
     crate::walks::attach(&mut all, &crate::walks::known(pool).await?);

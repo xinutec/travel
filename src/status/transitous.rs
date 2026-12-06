@@ -395,6 +395,26 @@ impl Transitous<'_> {
         Ok(found.as_array().and_then(|a| a.first()).and_then(geo))
     }
 
+    /// Ways from `from` to `to` setting off from `at` (`leave::pick_soonest`).
+    pub async fn plan_from(&self, from: Geo, to: Geo, at: DateTime<Utc>) -> Result<Value> {
+        let place = |g: Geo| format!("{},{}", g.lat, g.lon);
+        self.get(
+            "/api/v5/plan",
+            &[
+                ("fromPlace", place(from)),
+                ("toPlace", place(to)),
+                (
+                    "time",
+                    at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                ),
+                ("arriveBy", "false".into()),
+                ("numItineraries", "4".into()),
+                ("directModes", "WALK,CAR".into()),
+            ],
+        )
+        .await
+    }
+
     /// Ways from `from` to `to` arriving by `by` (`leave::pick` reads them).
     pub async fn plan(&self, from: Geo, to: Geo, by: DateTime<Utc>) -> Result<Value> {
         let place = |g: Geo| format!("{},{}", g.lat, g.lon);

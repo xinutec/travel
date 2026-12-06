@@ -16,6 +16,27 @@
         <div class="then" [class.short]="k.spare < 0">
           Then {{ k.onward.name ?? k.onward.provider }}: {{ fits(k) }}
         </div>
+      } @else if (r.leg.home_way; as w) {
+        <div class="then tnum">Then home by {{ homeBy(w) }} · {{ wayOf(w) }}</div>
+      }
+    </mat-card-content>
+  </mat-card>
+} @else if (homeward(); as w) {
+  <mat-card appearance="outlined" class="next">
+    <mat-card-content>
+      <div class="kicker">On the way home</div>
+      <div class="headline">
+        Home by <b class="tnum">{{ homeBy(w) }}</b>
+      </div>
+      <div class="leave tnum">
+        @if (w.ride) {
+          {{ wayOf(w) }}
+        } @else {
+          On foot
+        }
+      </div>
+      @if (carHome(w); as c) {
+        <div class="car tnum">{{ c }}</div>
       }
     </mat-card-content>
   </mat-card>
