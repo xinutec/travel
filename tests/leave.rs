@@ -100,7 +100,7 @@ mod journeys {
     use serde_json::json;
     use travel::be_there::{BeThere, Source};
     use travel::itinerary::legs;
-    use travel::leave::{due, firsts, fresh, target};
+    use travel::leave::{due, firsts, fresh, plannable, target};
 
     use super::utc;
 
@@ -127,6 +127,23 @@ mod journeys {
             .map(|l| l.name.clone().unwrap())
             .collect();
         assert_eq!(names, ["ICE 1", "RE 3"]);
+    }
+
+    #[test]
+    fn a_connection_is_planned_once_the_train_before_it_has_arrived() {
+        let ice = train("ICE 1", "2030-03-07T09:00:00Z", "2030-03-07T12:00:00Z");
+        let onward = train("ES 2", "2030-03-07T15:00:00Z", "2030-03-07T16:30:00Z");
+        let all = [ice, onward];
+        let names = |now: &str| -> Vec<String> {
+            plannable(&all, utc(now))
+                .iter()
+                .map(|l| l.name.clone().unwrap())
+                .collect()
+        };
+        // On the first train: only the journey's first is plannable.
+        assert_eq!(names("2030-03-07T11:00:00Z"), ["ICE 1"]);
+        // Off it, in a café: the connection is planned too.
+        assert_eq!(names("2030-03-07T12:30:00Z"), ["ICE 1", "ES 2"]);
     }
 
     #[test]

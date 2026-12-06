@@ -264,6 +264,38 @@ pub fn firsts(legs: &[Leg]) -> Vec<&Leg> {
         .collect()
 }
 
+/// The legs to plan the way to, now: a journey's first ([`firsts`]), and a
+/// connection once the train before it has arrived, as the owner may have
+/// left the station meanwhile (a café in Paris between two trains).
+pub fn plannable(legs: &[Leg], now: DateTime<Utc>) -> Vec<&Leg> {
+    let firsts = firsts(legs);
+    legs.iter()
+        .filter(|l| {
+            if firsts.iter().any(|f| std::ptr::eq(*f, *l)) {
+                return true;
+            }
+            let Some(start) = l.starts.instant() else {
+                return false;
+            };
+            // Every earlier leg ending within the journey gap has arrived.
+            legs.iter()
+                .filter(|o| !o.cancelled && o.starts.instant().is_some_and(|s| s < start))
+                .filter_map(arrives)
+                .filter(|e| *e <= start && start - *e < JOURNEY_GAP)
+                .all(|e| e <= now)
+        })
+        .collect()
+}
+
+/// When a leg arrives: as expected, else as booked.
+fn arrives(leg: &Leg) -> Option<DateTime<Utc>> {
+    leg.status
+        .as_ref()
+        .and_then(|s| s.arrival.as_ref())
+        .map(|c| c.expected.unwrap_or(c.scheduled))
+        .or_else(|| leg.ends.instant())
+}
+
 /// Whether a plan for a leg due at `by` should be made now, `last` being when
 /// the previous one was.
 pub fn due(by: DateTime<Utc>, last: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
@@ -325,7 +357,7 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
             .into_iter()
             .collect();
     let mut done = 0;
-    for leg in firsts(&legs) {
+    for leg in plannable(&legs, now) {
         let (Some(key), Some(by), Some(from)) =
             (leg.key(), leg.be_there.as_ref(), leg.from.as_ref())
         else {
