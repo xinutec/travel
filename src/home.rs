@@ -68,8 +68,10 @@ pub fn places(answer: &Value) -> Vec<Home> {
                 .filter_map(|a| a.get("name")?.as_str())
                 .filter(|a| *a != name)
                 .collect();
+            // The two most specific areas: "Brent, Greater London", not on
+            // to the country.
             let label = std::iter::once(name)
-                .chain(areas.into_iter().rev())
+                .chain(areas.into_iter().rev().take(2))
                 .collect::<Vec<_>>()
                 .join(", ");
             Some(Home {
@@ -91,13 +93,27 @@ pub async fn search(client: &Transitous<'_>, text: &str, near: Option<Geo>) -> R
     Ok(places(&client.geocode(text, near).await?))
 }
 
-/// Home exactly at `at`, named after what is there ("Example Road, Brent"),
-/// or plainly where nothing is named.
-pub async fn pinned(client: &Transitous<'_>, at: Geo) -> Result<Home> {
-    let label = places(&client.reverse(at).await?)
-        .into_iter()
-        .next()
-        .map_or_else(|| "Where you were".to_string(), |h| h.label);
+/// Home exactly at `at`. It keeps the name already given (the street searched
+/// before pinning, or one the owner typed); a first home is named after the
+/// nearest address, as reverse look-ups name the nearest thing, not the house.
+pub async fn pinned(client: &Transitous<'_>, at: Geo, kept: Option<String>) -> Result<Home> {
+    let label = match kept {
+        Some(l) => l,
+        None => {
+            let answer = client.reverse(at).await?;
+            let addresses: Vec<Value> = answer
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|p| p.get("type").and_then(Value::as_str) == Some("ADDRESS"))
+                .cloned()
+                .collect();
+            places(&Value::Array(addresses))
+                .into_iter()
+                .next()
+                .map_or_else(|| "Home".to_string(), |h| h.label)
+        }
+    };
     Ok(Home {
         label,
         lat: at.lat,

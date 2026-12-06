@@ -16,6 +16,8 @@ fn a_place_is_named_with_its_area_once_each() {
         first.label
     );
     assert!(first.label.contains("Westminster"), "{}", first.label);
+    // Two areas at most: never on to the country.
+    assert!(first.label.matches(", ").count() <= 2, "{}", first.label);
     assert!((first.lat - 51.5035).abs() < 0.001 && (first.lon + 0.1278).abs() < 0.001);
     // The geocoder lists the same place as a place and as an address: once.
     let labels: Vec<&str> = found.iter().map(|h| h.label.as_str()).collect();

@@ -89,11 +89,21 @@
 
       @if (home.hasValue()) {
         @let h = home.value();
-        @if (h && !picking()) {
+        @if (h && renaming()) {
+          <form class="search" (submit)="$event.preventDefault(); rename(h, name.value)">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Name</mat-label>
+              <input matInput #name [value]="h.label" />
+            </mat-form-field>
+            <button mat-stroked-button type="submit" [disabled]="homeBusy()">Save</button>
+            <button mat-button type="button" (click)="renaming.set(false)">Cancel</button>
+          </form>
+        } @else if (h && !picking()) {
           <p>{{ h.label }}</p>
           <p class="hint">After a journey's last train, the way home is planned to here.</p>
           <div class="actions">
             <button mat-stroked-button (click)="picking.set(true)" [disabled]="homeBusy()">Change</button>
+            <button mat-button (click)="renaming.set(true)" [disabled]="homeBusy()">Rename</button>
             <button mat-button (click)="clearHome()" [disabled]="homeBusy()">Clear</button>
           </div>
         } @else {

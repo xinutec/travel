@@ -299,6 +299,24 @@ test('settings — home can be set to where the phone is now', async ({ page }) 
   await expect(page.getByText('Example Road, Brent')).toBeVisible();
 });
 
+test('settings — home can be renamed, its place kept', async ({ page }) => {
+  await mockApi(page);
+  let home: Home | null = { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 };
+  await page.route('**/api/home', async (r) => {
+    if (r.request().method() === 'PUT') {
+      home = r.request().postDataJSON() as Home;
+      return r.fulfill({ status: 204 });
+    }
+    return r.fulfill({ json: home satisfies Home | null });
+  });
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByLabel('Name').fill('59 Example Road');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('59 Example Road')).toBeVisible();
+  expect(home).toEqual({ label: '59 Example Road', lat: 51.55, lon: -0.29 });
+});
+
 test('settings — no alerts says so @ phone width', async ({ page }, testInfo) => {
   await mockApi(page, STATUS, { sends: false, subscribe: null });
   await page.goto('/settings');

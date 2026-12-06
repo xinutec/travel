@@ -68,6 +68,8 @@ export class Settings {
   readonly home = httpResource<Home | null>(() => '/api/home');
   /** Picking a home: shown when none is set, or on "Change". */
   readonly picking = signal(false);
+  /** Editing home's name, its place kept. */
+  readonly renaming = signal(false);
   readonly found = signal<Home[] | null>(null);
   readonly homeBusy = signal(false);
   readonly homeProblem = signal<string | null>(null);
@@ -125,6 +127,24 @@ export class Settings {
       },
       error: (e: unknown) => {
         this.homeProblem.set(said(e, 'Could not set home.'));
+        this.homeBusy.set(false);
+      },
+    });
+  }
+
+  /** Gives home another name, its place kept ("59 Example Road"). */
+  rename(home: Home, label: string): void {
+    if (!label.trim()) return;
+    this.homeBusy.set(true);
+    this.homeProblem.set(null);
+    this.api.setHome({ ...home, label: label.trim() }).subscribe({
+      next: () => {
+        this.renaming.set(false);
+        this.homeBusy.set(false);
+        this.home.reload();
+      },
+      error: (e: unknown) => {
+        this.homeProblem.set(said(e, 'Could not rename home.'));
         this.homeBusy.set(false);
       },
     });

@@ -104,7 +104,8 @@ pub async fn here(
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
-    let h = home::pinned(&client, p.at).await?;
+    let kept = home::get(&app.pool, &user.user_id).await?.map(|h| h.label);
+    let h = home::pinned(&client, p.at, kept).await?;
     home::set(&app.pool, &user.user_id, &h).await?;
     Ok(Json(h))
 }

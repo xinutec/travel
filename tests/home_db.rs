@@ -177,7 +177,26 @@ async fn home_is_pinned_where_the_phone_is_and_named_after_its_street() {
         StatusCode::OK
     );
     let h = travel::home::get(&pool, OWNER).await.unwrap().unwrap();
+    // A first home is named after the nearest address.
     assert!(h.label.starts_with("10 Downing Street"), "{}", h.label);
     // The phone's position itself, not the named place's.
     assert_eq!((h.lat, h.lon), (51.50351, -0.12781));
+
+    // Pinned again with a name already given: the name stays.
+    travel::home::set(
+        &pool,
+        OWNER,
+        &travel::home::Home {
+            label: "1 Example Road".into(),
+            ..h
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        app.clone().oneshot(pin()).await.unwrap().status(),
+        StatusCode::OK
+    );
+    let h = travel::home::get(&pool, OWNER).await.unwrap().unwrap();
+    assert_eq!(h.label, "1 Example Road");
 }
