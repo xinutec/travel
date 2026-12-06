@@ -180,3 +180,50 @@ async fn the_owner_is_told_to_leave_once_at_the_planned_time() {
     }
     assert_eq!(*stand.told.lock().unwrap(), ["Time to leave for RE 9999"]);
 }
+
+#[tokio::test]
+async fn a_station_placed_once_places_every_ticket_that_names_it() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    // DB's ticket gives no coordinates.
+    let unplaced = BOOKED.replace(
+        ",\n      \"geo\": {\"latitude\": 48.9935, \"longitude\": 8.4011}",
+        "",
+    );
+    assert_ne!(unplaced, BOOKED);
+    sqlx::query(
+        "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw, \
+         extracted, extractor_version, extracted_at) VALUES (?, 'g1', ?, 's', 's', 'raw', ?, 'v', ?)",
+    )
+    .bind(OWNER)
+    .bind(Utc::now().naive_utc())
+    .bind(&unplaced)
+    .bind(Utc::now().naive_utc())
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM station_geo WHERE name = 'Karlsruhe Hbf'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(legs[0].from.as_ref().unwrap().geo, None);
+
+    travel::station_geo::remember(
+        &pool,
+        "Karlsruhe Hbf",
+        travel::itinerary::Geo {
+            lat: 48.9935,
+            lon: 8.4022,
+        },
+    )
+    .await
+    .unwrap();
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(
+        legs[0].from.as_ref().unwrap().geo,
+        Some(travel::itinerary::Geo {
+            lat: 48.9935,
+            lon: 8.4022
+        })
+    );
+}

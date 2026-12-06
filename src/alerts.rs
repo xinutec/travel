@@ -179,24 +179,26 @@ pub fn changes(
 /// How long before the planned leave time the owner is told to go.
 pub const LEAVE_EARLY: chrono::Duration = chrono::Duration::minutes(2);
 
-/// The "time to leave" message for `leg`, if it is due now: from
-/// [`LEAVE_EARLY`] before the planned time until being at the station is due.
-/// Told once (`told_for` is the leave time told); again only when a later
-/// plan says to go [`STEP`] or more minutes earlier.
+/// What to tell about leaving for `leg` now, and what will then have been
+/// told (`told_for`: the leave time told, `None` for nothing standing).
+///
+/// "Time to leave" from [`LEAVE_EARLY`] before the planned time until being at
+/// the station is due; again when a later plan says to go [`STEP`] or more
+/// minutes earlier. When a later plan says the owner may go [`STEP`] or more
+/// minutes LATER than told, and that time is still ahead, a correction: the
+/// earlier message no longer stands, and "time to leave" comes again then.
 pub fn leave_now(
     leg: &Leg,
     plan: &crate::leave::Leave,
     by: &crate::be_there::BeThere,
     told_for: Option<DateTime<Utc>>,
     now: DateTime<Utc>,
-) -> Option<Alert> {
+) -> Option<(Alert, Option<DateTime<Utc>>)> {
     let target = crate::leave::target(by) + crate::leave::delay_moves(leg);
-    if now < plan.at - LEAVE_EARLY || now >= target {
+    if now >= target {
         return None;
     }
-    if told_for.is_some_and(|t| plan.at > t - chrono::Duration::minutes(STEP)) {
-        return None;
-    }
+    let step = chrono::Duration::minutes(STEP);
     let name = leg
         .name
         .as_deref()
@@ -208,11 +210,27 @@ pub fn leave_now(
         Some(r) => format!("{} at {} from {}", r.line, clock(r.at, zone), r.from),
         None => "On foot".to_string(),
     };
-    Some(Alert {
-        title: format!("Time to leave for {name}"),
-        body: format!("{way}, to be at {station} by {}.", clock(target, zone)),
-        priority: 4,
-    })
+    let by_when = format!("to be at {station} by {}", clock(target, zone));
+    match told_for {
+        Some(t) if plan.at >= t + step && now < plan.at - LEAVE_EARLY => Some((
+            Alert {
+                title: format!("No rush: leave for {name} at {}", clock(plan.at, zone)),
+                body: format!("{way}, {by_when}."),
+                priority: 3,
+            },
+            None,
+        )),
+        Some(t) if plan.at > t - step => None,
+        _ if now < plan.at - LEAVE_EARLY => None,
+        _ => Some((
+            Alert {
+                title: format!("Time to leave for {name}"),
+                body: format!("{way}, {by_when}."),
+                priority: 4,
+            },
+            Some(plan.at),
+        )),
+    }
 }
 
 /// Where alerts go: an ntfy server and the topic's publishing token.

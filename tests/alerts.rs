@@ -196,7 +196,8 @@ mod leave {
             leave_now(&leg, &p, &by, None, utc("2030-03-10T10:38:00Z")),
             None
         );
-        let a = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:39:00Z")).unwrap();
+        let (a, told) = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:39:00Z")).unwrap();
+        assert_eq!(told, Some(utc("2030-03-10T10:41:00Z")));
         assert_eq!(a.title, "Time to leave for ICE 9999");
         assert_eq!(
             a.body,
@@ -229,6 +230,29 @@ mod leave {
     }
 
     #[test]
+    fn a_leave_time_that_moves_later_is_corrected_and_told_again_then() {
+        let leg = leg();
+        let by = be_there(&leg).unwrap();
+        let told = Some(utc("2030-03-10T10:21:00Z"));
+        let later = plan("2030-03-10T10:41:00Z");
+        let (a, now_told) =
+            leave_now(&leg, &later, &by, told, utc("2030-03-10T10:22:00Z")).unwrap();
+        assert_eq!(a.title, "No rush: leave for ICE 9999 at 11:41");
+        assert_eq!(
+            a.body,
+            "Tram 2 at 11:44 from Marktplatz, to be at Karlsruhe Hbf by 11:58."
+        );
+        assert_eq!(now_told, None);
+        // Nothing standing: at the new time, "time to leave" again.
+        assert_eq!(
+            leave_now(&leg, &later, &by, None, utc("2030-03-10T10:30:00Z")),
+            None
+        );
+        let (again, _) = leave_now(&leg, &later, &by, None, utc("2030-03-10T10:39:00Z")).unwrap();
+        assert_eq!(again.title, "Time to leave for ICE 9999");
+    }
+
+    #[test]
     fn on_foot_says_so() {
         let leg = leg();
         let by = be_there(&leg).unwrap();
@@ -236,7 +260,7 @@ mod leave {
             ride: None,
             ..plan("2030-03-10T10:41:00Z")
         };
-        let a = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:40:00Z")).unwrap();
+        let (a, _) = leave_now(&leg, &p, &by, None, utc("2030-03-10T10:40:00Z")).unwrap();
         assert_eq!(a.body, "On foot, to be at Karlsruhe Hbf by 11:58.");
     }
 }

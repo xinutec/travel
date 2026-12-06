@@ -209,6 +209,14 @@ pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usiz
         if !due(&leg, prev.as_ref().map(|r| r.checked_at), now) {
             continue;
         }
+        // A station the ticket did not place is placed once, for the card.
+        if let Some(from) = leg.from.as_ref().filter(|p| p.geo.is_none()) {
+            match client.boarding(from).await {
+                Ok(Some(at)) => crate::station_geo::remember(&app.pool, &from.name, at).await?,
+                Ok(None) => {}
+                Err(e) => tracing::warn!(leg = %key, "station not placed: {e:#}"),
+            }
+        }
         let (known, board) = prev.map_or((None, None), |r| (r.run, r.board));
         let Found {
             run,

@@ -286,6 +286,20 @@ pub fn fresh(by: DateTime<Utc>, taken: DateTime<Utc>, now: DateTime<Utc>) -> boo
         }
 }
 
+/// Stores "planned, and nothing to say" for a leg.
+async fn clear(pool: &MySqlPool, user: &str, key: &str, now: DateTime<Utc>) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO leg_leave (user_id, leg_key, plan, planned_at) VALUES (?, ?, NULL, ?) \
+         ON DUPLICATE KEY UPDATE plan = NULL, planned_at = VALUES(planned_at)",
+    )
+    .bind(user)
+    .bind(key)
+    .bind(now.naive_utc())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Plans the way to each journey's first station that is near, from the
 /// owner's last position. Returns how many were planned.
 pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
@@ -319,6 +333,19 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         };
         let last = planned.get(&key).map(|t| t.and_utc());
         let by = target(by) + delay_moves(leg);
+        // At the station, up to the train itself: a plan still shown is
+        // cleared, even once planning has stopped.
+        let there = from.geo.is_some_and(|g| metres(here, g) <= THERE_M)
+            && now - taken <= FRESH_NEAR
+            && leg
+                .starts
+                .instant()
+                .is_some_and(|d| now < d + delay_moves(leg));
+        if there && leg.leave.is_some() {
+            clear(&app.pool, user, &key, now).await?;
+            done += 1;
+            continue;
+        }
         if leg.cancelled || !due(by, last, now) || !fresh(by, taken, now) {
             continue;
         }
@@ -371,12 +398,12 @@ pub async fn tell_due(
             continue;
         };
         let before = told.get(&key).copied().flatten().map(|t| t.and_utc());
-        let Some(alert) = crate::alerts::leave_now(&leg, plan, by, before, now) else {
+        let Some((alert, told)) = crate::alerts::leave_now(&leg, plan, by, before, now) else {
             continue;
         };
         to.send(&alert).await?;
         sqlx::query("UPDATE leg_leave SET told_for = ? WHERE user_id = ? AND leg_key = ?")
-            .bind(plan.at.naive_utc())
+            .bind(told.map(|t| t.naive_utc()))
             .bind(user)
             .bind(&key)
             .execute(&app.pool)

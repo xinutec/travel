@@ -21,6 +21,7 @@ pub mod routes;
 pub mod session;
 pub mod sncf;
 pub mod state;
+pub mod station_geo;
 pub mod stations;
 pub mod status;
 pub mod token;
