@@ -47,30 +47,7 @@
     </div>
   </ng-template>
 
-  <ng-template #day let-day>
-    <h3 class="day">
-      <span>{{ day.label }}</span>
-      @if (day.key === today()) {
-        <span class="today tnum">today · {{ clock(now()) }}</span>
-      }
-    </h3>
-    <app-day-strip class="day-strip" [legs]="day.legs" [now]="now()" />
-    @for (leg of day.legs; track $index) {
-      @if (isPast(leg, now())) {
-        <!-- One row opens and folds it, so its arrow never moves. -->
-        <button
-          class="done"
-          (click)="toggle(leg)"
-          [attr.aria-expanded]="isOpen(leg)"
-          [attr.aria-label]="(isOpen(leg) ? 'Fold ' : 'Show ') + doneLine(leg)"
-        >
-          <mat-icon aria-hidden="true">check</mat-icon>
-          <span class="line">{{ doneLine(leg) }}</span>
-          <mat-icon aria-hidden="true">{{ isOpen(leg) ? 'expand_less' : 'expand_more' }}</mat-icon>
-        </button>
-      }
-      @if (!isPast(leg, now()) || isOpen(leg)) {
-      <mat-card appearance="outlined" class="leg" [class.cancelled]="isCancelled(leg)">
+  <ng-template #legBody let-leg>
         <mat-card-content>
           <div class="head">
             <mat-icon aria-hidden="true">{{ icon(leg.kind) }}</mat-icon>
@@ -143,7 +120,38 @@
             </p>
           }
         </mat-card-content>
-      </mat-card>
+  </ng-template>
+
+  <ng-template #day let-day>
+    <h3 class="day">
+      <span>{{ day.label }}</span>
+      @if (day.key === today()) {
+        <span class="today tnum">today · {{ clock(now()) }}</span>
+      }
+    </h3>
+    <app-day-strip class="day-strip" [legs]="day.legs" [now]="now()" />
+    @for (leg of day.legs; track $index) {
+      @if (isPast(leg, now())) {
+        <!-- One card: its first row opens and folds it, so the arrow never moves. -->
+        <mat-card appearance="outlined" class="leg past" [class.cancelled]="isCancelled(leg)">
+          <button
+            class="done"
+            (click)="toggle(leg)"
+            [attr.aria-expanded]="isOpen(leg)"
+            [attr.aria-label]="(isOpen(leg) ? 'Fold ' : 'Show ') + doneLine(leg)"
+          >
+            <mat-icon aria-hidden="true">check</mat-icon>
+            <span class="line">{{ doneLine(leg) }}</span>
+            <mat-icon aria-hidden="true">{{ isOpen(leg) ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+          @if (isOpen(leg)) {
+            <ng-container *ngTemplateOutlet="legBody; context: { $implicit: leg }" />
+          }
+        </mat-card>
+      } @else {
+        <mat-card appearance="outlined" class="leg" [class.cancelled]="isCancelled(leg)">
+          <ng-container *ngTemplateOutlet="legBody; context: { $implicit: leg }" />
+        </mat-card>
       }
     }
   </ng-template>

@@ -136,16 +136,15 @@
   overflow-wrap: anywhere;
 }
 
-// A past leg in one line; tapped, the full card again.
+// A past leg: one card whose first row says it in a line, and opens and
+// folds the rest.
 .done {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  margin: 0 0 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-medium);
+  padding: 0.5rem 1rem;
+  border: none;
   background: none;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
