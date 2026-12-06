@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { Walk } from '../../models';
+import { WalkSketch } from './walk-sketch';
 
 import { Leg } from '../../models';
 import { Here } from '../../here';
@@ -19,7 +21,7 @@ const WATCH_BEFORE_MS = 6 * 3_600_000;
 @Component({
   selector: 'app-next-up',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatCardModule],
+  imports: [MatCardModule, WalkSketch],
   templateUrl: './next-up.html',
   styleUrl: './next-up.scss',
 })
@@ -35,7 +37,15 @@ export class NextUp {
 
   /** The train you are on: while it runs, the card is about it. */
   readonly ride = computed(() => riding(this.legs(), this.now()));
-  readonly up = computed(() => next(this.legs(), this.now(), this.live() ? null : this.here.fix()));
+  /** The device's own fix, offline only (see `live`). */
+  readonly deviceFix = computed(() => (this.live() ? null : this.here.fix()));
+  readonly up = computed(() => next(this.legs(), this.now(), this.deviceFix()));
+  /** "Walk 11 min (734 m) from Paris Est · via Rue d'Alsace, with stairs". */
+  readonly walkSays = (w: Walk): string => {
+    const via = w.via.length ? ` · via ${w.via.slice(0, 2).join(', ')}` : '';
+    const stairs = w.stairs ? (via ? ', with stairs' : ' · with stairs') : '';
+    return `Walk ${w.minutes} min (${w.metres} m) from ${w.from}${via}${stairs}`;
+  };
 
   constructor() {
     // The device's location only offline, and only while a departure is

@@ -56,6 +56,12 @@
           <div class="car tnum">{{ t.car }}</div>
         }
       }
+      @if (n.leg.walk; as w) {
+        @if (!n.here) {
+          <div class="walk tnum">{{ walkSays(w) }}</div>
+          <app-walk-sketch [walk]="w" [fix]="deviceFix()" />
+        }
+      }
       @if (n.stage === 'arrive') {
         <div class="why">{{ n.source === 'operator' ? 'As ' + n.leg.provider + ' asked for this trip' : n.says }}</div>
       }

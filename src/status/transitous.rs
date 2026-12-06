@@ -416,6 +416,22 @@ impl Transitous<'_> {
         .await
     }
 
+    /// The way on foot from `from` to `to` (`walks::read` reads it).
+    pub async fn walk(&self, from: Geo, to: Geo) -> Result<Value> {
+        let place = |g: Geo| format!("{},{}", g.lat, g.lon);
+        self.get(
+            "/api/v5/plan",
+            &[
+                ("fromPlace", place(from)),
+                ("toPlace", place(to)),
+                ("directModes", "WALK".into()),
+                ("transitModes", "WALK".into()),
+                ("numItineraries", "1".into()),
+            ],
+        )
+        .await
+    }
+
     /// The run that is `leg` in the boarding country's own feed, when the run
     /// followed is from another's: see [`pick_local`].
     pub async fn find_local(&self, leg: &Leg, main: &Run) -> Result<Option<Run>> {

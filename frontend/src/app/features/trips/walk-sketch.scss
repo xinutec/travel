@@ -1,0 +1,26 @@
+.sketch {
+  display: block;
+  width: 100%;
+  max-height: 9rem;
+  margin-top: 0.5rem;
+}
+.route {
+  fill: none;
+  stroke: var(--mat-sys-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.end {
+  fill: var(--mat-sys-surface);
+  stroke: var(--mat-sys-primary);
+  stroke-width: 2;
+}
+.goal {
+  fill: var(--mat-sys-primary);
+}
+.you {
+  fill: var(--mat-sys-tertiary);
+  stroke: var(--mat-sys-surface);
+  stroke-width: 2;
+}

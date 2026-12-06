@@ -40,6 +40,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   arrive_by: w({}),
   leave: null,
   here: null,
+  walk: null,
   messages: [1],
   status: null,
   ...p,
@@ -430,6 +431,39 @@ test('trips — an open page asks for the itinerary again every two minutes', as
   expect(asked).toBe(1);
   await page.clock.runFor(60_000);
   await expect.poll(() => asked).toBe(2);
+});
+
+// Between two trains at two stations, the card shows the walk, kept offline.
+test('trips — between trains, the card shows the walk to the next station', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-07T14:05:00Z') });
+  await mockApi(page);
+  const walked: Leg[] = LEGS.map((l, i) =>
+    i === 1
+      ? {
+          ...l,
+          walk: {
+            from: 'Paris Gare du Nord',
+            minutes: 11,
+            metres: 734,
+            via: ['Rue d’Alsace'],
+            stairs: true,
+            line: [
+              [48.8809, 2.3553],
+              [48.8795, 2.3568],
+              [48.878, 2.357],
+              [48.8768, 2.3591],
+            ],
+          },
+        }
+      : l,
+  );
+  await page.route('**/api/itinerary', (r) => r.fulfill({ json: walked }));
+  await page.goto('/');
+  const card = page.locator('app-next-up');
+  await expect(card.locator('.walk')).toContainText('Walk 11 min (734 m) from Paris Gare du Nord · via Rue d’Alsace, with stairs');
+  await expect(card.locator('app-walk-sketch polyline')).toHaveCount(1);
+  await card.screenshot({ path: testInfo.outputPath('walk.png') });
+  await expectCleanLayout(page, testInfo);
 });
 
 test('trips — today’s strip shades the day so far and its heading says the time', async ({

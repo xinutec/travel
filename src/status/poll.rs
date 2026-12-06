@@ -303,6 +303,9 @@ pub async fn periodic(app: AppState) {
         if let Err(e) = crate::leave::plan_due(&app, &owner, Utc::now()).await {
             tracing::warn!("leave planning failed: {e:#}");
         }
+        if let Err(e) = crate::walks::ensure(&app, &owner).await {
+            tracing::warn!("walk planning failed: {e:#}");
+        }
         if let Some(cfg) = &app.cfg.ntfy {
             let to = Ntfy {
                 http: &app.http,

@@ -1,0 +1,335 @@
+{
+  "direct": [
+    {
+      "duration": 613,
+      "legs": [
+        {
+          "mode": "WALK",
+          "distance": 734,
+          "legGeometry": {
+            "points": "}nef|A{r~nC}Ay@??Kn@??cA~F??UrA??i@W??}AbJUlA??gAi@wEaCuAhI??y@a@wC}A??wApI??kAzG??Kh@??i@`D??GV??k@jD??YdB??CR??_HwDmCK??cAbA??y@Q??uCq@??mAf@??k@Le@Kg@s@??g@kA??}VaG??u@QIC??e@vD??[O??aA[??cA[??SA??i@eA_RcEyYoD??{@K{@N??aHlj@aBtD??Sx@??i@hB??Od@??Ut@??Ql@??k@lB??W|@??Kn@??gAzJ??SpAs@I??EV??]hC??a@tC??Gj@??Lz@??PfA??oDxX??OvA??OpA??OhA??}CxW??MlA??gBjR??wD|c@w@hK??yGnG??kFoB??iE_B??gC_A??qDsA??mXmK",
+            "precision": 6,
+            "length": 140
+          },
+          "steps": [
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 5
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "STAIRS",
+              "streetName": "",
+              "distance": 1E+1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 17
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3E+1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 13
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 13
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 11
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 6
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 7
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 4
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 25
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 5
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "STAIRS",
+              "streetName": "Rue d'Alsace",
+              "distance": 9
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "Rue d'Alsace",
+              "distance": 5
+            },
+            {
+              "relativeDirection": "STAIRS",
+              "streetName": "Rue d'Alsace",
+              "distance": 8
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "Rue d'Alsace",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "Rue d'Alsace",
+              "distance": 44
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "Rue d'Alsace",
+              "distance": 4
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 7
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 4
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 4
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 86
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 7
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 62
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 5
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 5
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 14
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 6
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 5
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 6
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 2
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 32
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3E+1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 3
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 23
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 59
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 18
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 14
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 12
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 8
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 1E+1
+            },
+            {
+              "relativeDirection": "CONTINUE",
+              "streetName": "",
+              "distance": 47
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

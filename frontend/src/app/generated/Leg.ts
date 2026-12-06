@@ -5,6 +5,7 @@ import type { Leave } from "./Leave";
 import type { Place } from "./Place";
 import type { Status } from "./Status";
 import type { Token } from "./Token";
+import type { Walk } from "./Walk";
 import type { When } from "./When";
 
 /**
@@ -61,6 +62,11 @@ leave: Leave | null,
  * stands in while offline.
  */
 here: string | null, 
+/**
+ * The walk to it from the station the train before arrives at, when
+ * that is another station on the same journey (`walks.rs`).
+ */
+walk: Walk | null, 
 /**
  * The stored messages it was read from.
  */

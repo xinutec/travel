@@ -32,6 +32,8 @@ export interface Connection {
   /** The walk between two stations, estimated, in minutes; `null` at one
    *  station, or where a station is not placed. */
   walk: number | null;
+  /** The walk is the server's route, not the straight-line estimate. */
+  routed: boolean;
   /** Minutes left after arriving (as expected) and walking; below zero, the
    *  change is too short. */
   spare: number;
@@ -210,9 +212,11 @@ export function connection(a: Leg, b: Leg): Connection | null {
   const there = a.to?.name.toLowerCase();
   const same = !!there && there === b.from?.name.toLowerCase();
   const [x, y] = [a.to?.geo, b.from?.geo];
-  const walk = same || !x || !y ? null : Math.ceil((metres(x, y) * STREETS) / WALK_M_PER_MIN);
+  // The walk as routed on the server when known, else the straight line's.
+  const estimate = same || !x || !y ? null : Math.ceil((metres(x, y) * STREETS) / WALK_M_PER_MIN);
+  const walk = b.walk?.minutes ?? estimate;
   const spare = Math.floor((due.beThere.getTime() - Date.parse(arrives)) / 60_000) - (walk ?? 0);
-  return { deadline: due.beThere, source: due.source, says: due.says, walk, spare, onward: b };
+  return { deadline: due.beThere, source: due.source, says: due.says, walk, routed: !!b.walk, spare, onward: b };
 }
 
 /**
@@ -229,7 +233,7 @@ export function fits(c: Connection): string {
       ? `${c.onward.name ?? c.onward.provider ?? 'it'} is booked to leave at ${clock}`
       : `at ${station ?? 'the station'} by ${clock}` +
         (c.source === 'operator' ? `, as ${c.onward.provider ?? 'the operator'} asked` : ` (${c.says})`);
-  const walk = c.walk ? `, after a ~${c.walk} min walk` : '';
+  const walk = c.walk ? `, after a ${c.routed ? '' : '~'}${c.walk} min walk` : '';
   return `${margin} · ${by}${walk}`;
 }
 

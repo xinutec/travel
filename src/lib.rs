@@ -27,3 +27,4 @@ pub mod status;
 pub mod token;
 pub mod trainline;
 pub mod trips;
+pub mod walks;

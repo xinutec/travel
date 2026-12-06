@@ -101,6 +101,9 @@ pub struct Leg {
     /// stands in while offline.
     #[ts(type = "string | null")]
     pub here: Option<DateTime<Utc>>,
+    /// The walk to it from the station the train before arrives at, when
+    /// that is another station on the same journey (`walks.rs`).
+    pub walk: Option<crate::walks::Walk>,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
@@ -371,6 +374,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         be_there: None,
         leave: None,
         here: None,
+        walk: None,
         advice: r
             .get(crate::eurostar::ADVICE)
             .and_then(Value::as_bool)

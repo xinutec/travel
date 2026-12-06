@@ -1,0 +1,15 @@
+@if (drawn(); as d) {
+  <svg
+    class="sketch"
+    [attr.viewBox]="'0 0 ' + width + ' ' + height"
+    role="img"
+    [attr.aria-label]="'The walk from ' + walk().from"
+  >
+    <polyline class="route" [attr.points]="d.points" />
+    <circle class="end" [attr.cx]="d.start[0]" [attr.cy]="d.start[1]" r="5" />
+    <circle class="end goal" [attr.cx]="d.goal[0]" [attr.cy]="d.goal[1]" r="6" />
+    @if (d.you; as y) {
+      <circle class="you" [attr.cx]="y[0]" [attr.cy]="y[1]" r="5" />
+    }
+  </svg>
+}

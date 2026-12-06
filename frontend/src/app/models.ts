@@ -8,6 +8,7 @@ export type { Geo } from './generated/Geo';
 export type { AlertsStatus } from './generated/AlertsStatus';
 export type { BeThere } from './generated/BeThere';
 export type { Leave } from './generated/Leave';
+export type { Walk } from './generated/Walk';
 export type { Source } from './generated/Source';
 export type { GmailStatus } from './generated/GmailStatus';
 export type { Kind } from './generated/Kind';

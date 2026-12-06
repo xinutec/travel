@@ -30,6 +30,7 @@ function leg(p: Partial<Leg>): Leg {
     be_there: utc ? { utc, source: 'departure', says: null } : null,
     leave: null,
     here: null,
+    walk: null,
     messages: [],
     status: null,
     ...p,
@@ -334,6 +335,16 @@ describe('a change between trains', () => {
     const c = connection(ice, advised)!;
     expect(c.source).toBe('operator');
     expect(c.spare).toBe(90 - 9);
+  });
+
+  it('takes the walk the server routed over the straight-line guess, and says it plainly', () => {
+    const walked = { ...home, walk: { from: 'Paris Est', minutes: 11, metres: 734, via: [], stairs: false, line: [] } };
+    const c = connection(ice, walked)!;
+    expect(c.walk).toBe(11);
+    expect(c.routed).toBe(true);
+    expect(c.spare).toBe(75 - 11);
+    expect(fits(c)).toMatch(/after a 11 min walk$/);
+    expect(fits(connection(ice, home)!)).toMatch(/after a ~9 min walk$/);
   });
 
   it('walks nowhere at one station, and counts to the departure where nothing is asked', () => {
