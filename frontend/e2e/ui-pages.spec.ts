@@ -386,6 +386,25 @@ test('trips — the evening before, the card says roughly when to leave', async 
   await expectCleanLayout(page, testInfo);
 });
 
+// The server re-checks trains every two minutes near the time; a page left
+// open must not keep showing the morning's status.
+test('trips — an open page asks for the itinerary again every two minutes', async ({ page }) => {
+  await page.clock.install({ time: new Date('2099-03-07T09:00:00Z') });
+  await mockApi(page);
+  let asked = 0;
+  await page.route('**/api/itinerary', (r) => {
+    asked += 1;
+    return r.fulfill({ json: LEGS });
+  });
+  await page.goto('/');
+  await page.getByText('Be at').waitFor();
+  expect(asked).toBe(1);
+  await page.clock.runFor(61_000);
+  expect(asked).toBe(1);
+  await page.clock.runFor(60_000);
+  await expect.poll(() => asked).toBe(2);
+});
+
 test('trips — today’s strip shades the day so far and its heading says the time', async ({
   page,
 }, testInfo) => {

@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -74,6 +74,9 @@ function byDay(legs: Leg[], newestFirst = false): Day[] {
 }
 
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** How often the itinerary is asked for again while the page is on screen. */
+const REFRESH_MS = 2 * 60_000;
 
 const ICON: Record<Kind, string> = {
   train: 'train',
@@ -167,8 +170,24 @@ export class Trips {
       const legs = this.answer();
       if (legs) keep('itinerary', legs);
     });
-    const tick = setInterval(() => this.now.set(new Date()), 60_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+    // The server looks trains up every two minutes near the time: while the
+    // page is on screen it asks again as often, and at once on coming back.
+    const doc = inject(DOCUMENT);
+    let asked = Date.now();
+    const refresh = () => {
+      if (doc.visibilityState !== 'visible' || Date.now() - asked < REFRESH_MS) return;
+      asked = Date.now();
+      this.legs.reload();
+    };
+    const tick = setInterval(() => {
+      this.now.set(new Date());
+      refresh();
+    }, 60_000);
+    doc.addEventListener('visibilitychange', refresh);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(tick);
+      doc.removeEventListener('visibilitychange', refresh);
+    });
   }
   readonly clockOf = clockOf;
   readonly isCancelled = isCancelled;
