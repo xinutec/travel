@@ -108,3 +108,76 @@ async fn the_owner_sets_reads_and_clears_home_and_nobody_else_has_one() {
     );
     assert_eq!(call(&app, &pool, OWNER, "GET", None).await.1, "null");
 }
+
+const DOWNING: &str = include_str!("fixtures/transitous/geocode_downing.json");
+
+async fn reverse() -> ([(&'static str, &'static str); 1], &'static str) {
+    ([("content-type", "application/json")], DOWNING)
+}
+
+#[tokio::test]
+async fn home_is_pinned_where_the_phone_is_and_named_after_its_street() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    sqlx::query("DELETE FROM home WHERE user_id = ?")
+        .bind(OWNER)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let stand = axum::Router::new().route("/api/v1/reverse-geocode", axum::routing::get(reverse));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, stand).await.unwrap() });
+    let app = travel::routes::router(AppState::new(
+        pool.clone(),
+        Config {
+            gmail: Some(gmail_link::gmail(OWNER)),
+            session_secret: SECRET.into(),
+            transitous_base_url: base,
+            ..app_config::config()
+        },
+        reqwest::Client::new(),
+    ));
+    let cookie = session::create_session(
+        &pool,
+        SECRET,
+        &UserSession {
+            user_id: OWNER.into(),
+            display_name: OWNER.into(),
+        },
+    )
+    .await
+    .unwrap();
+    let pin = || {
+        Request::put("/api/pin-home")
+            .header(header::COOKIE, format!("{}={cookie}", session::COOKIE_NAME))
+            .body(Body::empty())
+            .unwrap()
+    };
+    let place = |at: chrono::DateTime<chrono::Utc>| {
+        sqlx::query(
+            "REPLACE INTO last_position (user_id, lat, lon, taken_at, accuracy) VALUES (?, 51.50351, -0.12781, ?, 8)",
+        )
+        .bind(OWNER)
+        .bind(at.naive_utc())
+    };
+
+    // An hour-old position says too little: refused.
+    place(chrono::Utc::now() - chrono::Duration::hours(1))
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        app.clone().oneshot(pin()).await.unwrap().status(),
+        StatusCode::BAD_REQUEST
+    );
+
+    place(chrono::Utc::now()).execute(&pool).await.unwrap();
+    assert_eq!(
+        app.clone().oneshot(pin()).await.unwrap().status(),
+        StatusCode::OK
+    );
+    let h = travel::home::get(&pool, OWNER).await.unwrap().unwrap();
+    assert!(h.label.starts_with("10 Downing Street"), "{}", h.label);
+    // The phone's position itself, not the named place's.
+    assert_eq!((h.lat, h.lon), (51.50351, -0.12781));
+}

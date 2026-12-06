@@ -130,6 +130,24 @@ export class Settings {
     });
   }
 
+  /** Home where the phone is now: exact, where an address search is not. */
+  homeHere(): void {
+    this.homeBusy.set(true);
+    this.homeProblem.set(null);
+    this.api.homeHere().subscribe({
+      next: () => {
+        this.picking.set(false);
+        this.found.set(null);
+        this.homeBusy.set(false);
+        this.home.reload();
+      },
+      error: (e: unknown) => {
+        this.homeProblem.set(said(e, 'Could not set home here.'));
+        this.homeBusy.set(false);
+      },
+    });
+  }
+
   clearHome(): void {
     this.homeBusy.set(true);
     this.homeProblem.set(null);

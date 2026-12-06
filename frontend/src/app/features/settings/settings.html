@@ -105,6 +105,8 @@
             </mat-form-field>
             <button mat-stroked-button type="submit" [disabled]="homeBusy()">Search</button>
           </form>
+          <p class="hint">At home? Set it to where your phone is now, to the metre.</p>
+          <button mat-stroked-button (click)="homeHere()" [disabled]="homeBusy()">Set to where I am now</button>
           @if (found(); as places) {
             @if (places.length) {
               <div class="places">

@@ -285,6 +285,20 @@ test('settings — home is searched, picked and shown @ phone width', async ({ p
   expect(home).toEqual(camden);
 });
 
+test('settings — home can be set to where the phone is now', async ({ page }) => {
+  await mockApi(page);
+  let home: Home | null = null;
+  const pinned = { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 } satisfies Home;
+  await page.route('**/api/pin-home', (r) => {
+    home = pinned;
+    return r.fulfill({ json: pinned satisfies Home });
+  });
+  await page.route('**/api/home', (r) => r.fulfill({ json: home satisfies Home | null }));
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Set to where I am now' }).click();
+  await expect(page.getByText('Example Road, Brent')).toBeVisible();
+});
+
 test('settings — no alerts says so @ phone width', async ({ page }, testInfo) => {
   await mockApi(page, STATUS, { sends: false, subscribe: null });
   await page.goto('/settings');

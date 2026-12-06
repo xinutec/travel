@@ -23,6 +23,11 @@ export class TravelApi {
     return this.http.put<void>('/api/home', home);
   }
 
+  /** Home where the phone is now (its OwnTracks position). */
+  homeHere(): Observable<Home> {
+    return this.http.put<Home>('/api/pin-home', null);
+  }
+
   clearHome(): Observable<void> {
     return this.http.delete<void>('/api/home');
   }

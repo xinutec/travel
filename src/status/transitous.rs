@@ -417,9 +417,23 @@ impl Transitous<'_> {
     }
 
     /// Places matching `text`, for picking a home (`home::places` reads it).
-    pub async fn geocode(&self, text: &str) -> Result<Value> {
-        self.get("/api/v1/geocode", &[("text", text.to_string())])
-            .await
+    /// `near` ranks places close to it first.
+    pub async fn geocode(&self, text: &str, near: Option<Geo>) -> Result<Value> {
+        let mut q = vec![("text", text.to_string())];
+        if let Some(g) = near {
+            q.push(("place", format!("{},{}", g.lat, g.lon)));
+            q.push(("placeBias", "5".into()));
+        }
+        self.get("/api/v1/geocode", &q).await
+    }
+
+    /// What is at a point: its address or place, nearest first.
+    pub async fn reverse(&self, at: Geo) -> Result<Value> {
+        self.get(
+            "/api/v1/reverse-geocode",
+            &[("place", format!("{},{}", at.lat, at.lon))],
+        )
+        .await
     }
 
     /// The way on foot from `from` to `to` (`walks::read` reads it).

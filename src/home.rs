@@ -7,6 +7,7 @@ use serde_json::Value;
 use sqlx::MySqlPool;
 use ts_rs::TS;
 
+use crate::itinerary::Geo;
 use crate::status::transitous::Transitous;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -85,7 +86,21 @@ pub fn places(answer: &Value) -> Vec<Home> {
         })
 }
 
-/// Looks `text` up with Transitous's geocoder.
-pub async fn search(client: &Transitous<'_>, text: &str) -> Result<Vec<Home>> {
-    Ok(places(&client.geocode(text).await?))
+/// Looks `text` up with Transitous's geocoder, places near `near` first.
+pub async fn search(client: &Transitous<'_>, text: &str, near: Option<Geo>) -> Result<Vec<Home>> {
+    Ok(places(&client.geocode(text, near).await?))
+}
+
+/// Home exactly at `at`, named after what is there ("Example Road, Brent"),
+/// or plainly where nothing is named.
+pub async fn pinned(client: &Transitous<'_>, at: Geo) -> Result<Home> {
+    let label = places(&client.reverse(at).await?)
+        .into_iter()
+        .next()
+        .map_or_else(|| "Where you were".to_string(), |h| h.label);
+    Ok(Home {
+        label,
+        lat: at.lat,
+        lon: at.lon,
+    })
 }

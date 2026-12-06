@@ -80,5 +80,31 @@ pub async fn search(
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
-    Ok(Json(home::search(&client, q).await?))
+    // Places near where the owner last was come first.
+    let near = crate::leave::position(&app.pool, &user.user_id)
+        .await?
+        .map(|p| p.at);
+    Ok(Json(home::search(&client, q, near).await?))
+}
+
+/// PUT /api/pin-home → home is where the owner's phone is now (OwnTracks).
+pub async fn here(
+    State(app): State<AppState>,
+    AuthUser(user): AuthUser,
+) -> Result<Json<Home>, AppError> {
+    owner(&app, &user.user_id)?;
+    let pos = crate::leave::position(&app.pool, &user.user_id).await?;
+    let fresh = pos.filter(|p| chrono::Utc::now() - p.taken <= chrono::Duration::minutes(30));
+    let Some(p) = fresh else {
+        return Err(AppError::BadRequest(
+            "Your phone has not said where it is in the last half hour.".into(),
+        ));
+    };
+    let client = Transitous {
+        http: &app.http,
+        base: &app.cfg.transitous_base_url,
+    };
+    let h = home::pinned(&client, p.at).await?;
+    home::set(&app.pool, &user.user_id, &h).await?;
+    Ok(Json(h))
 }

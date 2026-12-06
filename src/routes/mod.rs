@@ -97,6 +97,7 @@ pub fn router(state: AppState) -> Router {
         .route("/gmail/sync", post(api::sync_now))
         .route("/alerts", get(api::alerts_status))
         .route("/home", get(home::get).put(home::set).delete(home::clear))
+        .route("/pin-home", axum::routing::put(home::here))
         .route("/places", get(home::search))
         .route("/itinerary", get(api::itinerary))
         .route("/unread", get(api::unread))
