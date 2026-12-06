@@ -416,6 +416,12 @@ impl Transitous<'_> {
         .await
     }
 
+    /// Places matching `text`, for picking a home (`home::places` reads it).
+    pub async fn geocode(&self, text: &str) -> Result<Value> {
+        self.get("/api/v1/geocode", &[("text", text.to_string())])
+            .await
+    }
+
     /// The way on foot from `from` to `to` (`walks::read` reads it).
     pub async fn walk(&self, from: Geo, to: Geo) -> Result<Value> {
         let place = |g: Geo| format!("{},{}", g.lat, g.lon);

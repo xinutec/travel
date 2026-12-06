@@ -11,11 +11,13 @@ import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { BUILD_INFO } from '../../build-info';
 import { LoadState } from '../../shared/load-state';
-import { AlertsStatus, GmailStatus } from '../../models';
+import { AlertsStatus, GmailStatus, Home } from '../../models';
 import { TravelApi } from '../../travel-api';
 
 /** How often the status is asked for while a read runs. */
@@ -41,11 +43,19 @@ function said(e: unknown, fallback: string): string {
   return fallback;
 }
 
-/** The Gmail link and its reading, and where alerts go. */
+/** The Gmail link and its reading, where alerts go, and home. */
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, MatButtonModule, MatCardModule, MatProgressBarModule, LoadState],
+  imports: [
+    DecimalPipe,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressBarModule,
+    LoadState,
+  ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -55,6 +65,12 @@ export class Settings {
   readonly build = BUILD_INFO;
   readonly status = httpResource<GmailStatus>(() => '/api/gmail');
   readonly alerts = httpResource<AlertsStatus>(() => '/api/alerts');
+  readonly home = httpResource<Home | null>(() => '/api/home');
+  /** Picking a home: shown when none is set, or on "Change". */
+  readonly picking = signal(false);
+  readonly found = signal<Home[] | null>(null);
+  readonly homeBusy = signal(false);
+  readonly homeProblem = signal<string | null>(null);
   readonly busy = signal(false);
   readonly problem = signal<string | null>(null);
 
@@ -78,6 +94,55 @@ export class Settings {
       if (this.syncing()) timer = setTimeout(() => this.status.reload(), POLL_MS);
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
+
+  /** Looks an address up on the server, for picking. */
+  search(q: string): void {
+    if (q.trim().length < 3) return;
+    this.homeBusy.set(true);
+    this.homeProblem.set(null);
+    this.api.places(q.trim()).subscribe({
+      next: (places) => {
+        this.found.set(places);
+        this.homeBusy.set(false);
+      },
+      error: (e: unknown) => {
+        this.homeProblem.set(said(e, 'Could not search for that address.'));
+        this.homeBusy.set(false);
+      },
+    });
+  }
+
+  pick(place: Home): void {
+    this.homeBusy.set(true);
+    this.homeProblem.set(null);
+    this.api.setHome(place).subscribe({
+      next: () => {
+        this.picking.set(false);
+        this.found.set(null);
+        this.homeBusy.set(false);
+        this.home.reload();
+      },
+      error: (e: unknown) => {
+        this.homeProblem.set(said(e, 'Could not set home.'));
+        this.homeBusy.set(false);
+      },
+    });
+  }
+
+  clearHome(): void {
+    this.homeBusy.set(true);
+    this.homeProblem.set(null);
+    this.api.clearHome().subscribe({
+      next: () => {
+        this.homeBusy.set(false);
+        this.home.reload();
+      },
+      error: (e: unknown) => {
+        this.homeProblem.set(said(e, 'Could not clear home.'));
+        this.homeBusy.set(false);
+      },
+    });
   }
 
   syncNow(): void {

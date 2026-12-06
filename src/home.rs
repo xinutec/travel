@@ -1,0 +1,91 @@
+//! Where the owner lives, as they set it in Settings: the way home after a
+//! journey's last train is planned to it. Never inferred.
+
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::MySqlPool;
+use ts_rs::TS;
+
+use crate::status::transitous::Transitous;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Home {
+    /// As the owner picked it: "10 Example Road, Camden".
+    pub label: String,
+    pub lat: f64,
+    pub lon: f64,
+}
+
+pub async fn get(pool: &MySqlPool, user: &str) -> Result<Option<Home>> {
+    let row: Option<(String, f64, f64)> =
+        sqlx::query_as("SELECT label, lat, lon FROM home WHERE user_id = ?")
+            .bind(user)
+            .fetch_optional(pool)
+            .await?;
+    Ok(row.map(|(label, lat, lon)| Home { label, lat, lon }))
+}
+
+pub async fn set(pool: &MySqlPool, user: &str, home: &Home) -> Result<()> {
+    sqlx::query("REPLACE INTO home (user_id, label, lat, lon) VALUES (?, ?, ?, ?)")
+        .bind(user)
+        .bind(&home.label)
+        .bind(home.lat)
+        .bind(home.lon)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn clear(pool: &MySqlPool, user: &str) -> Result<()> {
+    sqlx::query("DELETE FROM home WHERE user_id = ?")
+        .bind(user)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// The places Transitous's geocoder finds for `text`, as homes to pick:
+/// "10 Example Road, Camden, Greater London".
+pub fn places(answer: &Value) -> Vec<Home> {
+    answer
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            let name = p.get("name")?.as_str()?;
+            let areas: Vec<&str> = p
+                .get("areas")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|a| {
+                    a.get("default").and_then(Value::as_bool) == Some(true)
+                        || a.get("matched").and_then(Value::as_bool) == Some(true)
+                })
+                .filter_map(|a| a.get("name")?.as_str())
+                .filter(|a| *a != name)
+                .collect();
+            let label = std::iter::once(name)
+                .chain(areas.into_iter().rev())
+                .collect::<Vec<_>>()
+                .join(", ");
+            Some(Home {
+                label,
+                lat: p.get("lat")?.as_f64()?,
+                lon: p.get("lon")?.as_f64()?,
+            })
+        })
+        .fold(Vec::new(), |mut out: Vec<Home>, h| {
+            if !out.iter().any(|o| o.label == h.label) {
+                out.push(h);
+            }
+            out
+        })
+}
+
+/// Looks `text` up with Transitous's geocoder.
+pub async fn search(client: &Transitous<'_>, text: &str) -> Result<Vec<Home>> {
+    Ok(places(&client.geocode(text).await?))
+}

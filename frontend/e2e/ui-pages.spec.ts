@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { AlertsStatus, GmailStatus, Leg, Pdf, Unread, When } from '../src/app/models';
+import type { AlertsStatus, GmailStatus, Home, Leg, Pdf, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -171,6 +171,7 @@ async function mockApi(
 ): Promise<void> {
   await page.route('**/api/gmail', (r) => r.fulfill({ json: status }));
   await page.route('**/api/alerts', (r) => r.fulfill({ json: alerts }));
+  await page.route('**/api/home', (r) => r.fulfill({ json: null satisfies Home | null }));
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: LEGS }));
   await page.route('**/api/unread', (r) => r.fulfill({ json: UNREAD }));
 }
@@ -257,6 +258,31 @@ test('settings — alerts point at the topic to subscribe to @ phone width', asy
   await expect(open).toHaveAttribute('href', ALERTS.subscribe);
   await page.screenshot({ path: testInfo.outputPath('alerts.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
+});
+
+test('settings — home is searched, picked and shown @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page);
+  let home: Home | null = null;
+  const camden = { label: '1 Example Road, Camden, Greater London', lat: 51.54, lon: -0.14 } satisfies Home;
+  await page.route('**/api/home', async (r) => {
+    if (r.request().method() === 'PUT') {
+      home = r.request().postDataJSON() as Home;
+      return r.fulfill({ status: 204 });
+    }
+    return r.fulfill({ json: home });
+  });
+  await page.route('**/api/places?*', (r) =>
+    r.fulfill({ json: [camden, { ...camden, label: '1 Example Road, Leeds' }] satisfies Home[] }),
+  );
+  await page.goto('/settings');
+  await page.getByLabel('Address').fill('1 Example Road');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.screenshot({ path: testInfo.outputPath('home-search.png'), fullPage: true });
+  await expectCleanLayout(page, testInfo);
+  await page.getByRole('button', { name: camden.label }).click();
+  await expect(page.getByText(camden.label)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
+  expect(home).toEqual(camden);
 });
 
 test('settings — no alerts says so @ phone width', async ({ page }, testInfo) => {

@@ -11,6 +11,7 @@ export type { Leave } from './generated/Leave';
 export type { Walk } from './generated/Walk';
 export type { Source } from './generated/Source';
 export type { GmailStatus } from './generated/GmailStatus';
+export type { Home } from './generated/Home';
 export type { Kind } from './generated/Kind';
 export type { Leg } from './generated/Leg';
 export type { Me } from './generated/Me';

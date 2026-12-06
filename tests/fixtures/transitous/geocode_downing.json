@@ -1,0 +1,110 @@
+[
+  {
+    "name": "10 Downing Street",
+    "type": "PLACE",
+    "lat": 51.503467,
+    "lon": -0.1277991,
+    "areas": [
+      {
+        "name": "United Kingdom",
+        "adminLevel": 2,
+        "matched": false,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "England",
+        "adminLevel": 4,
+        "matched": false,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "Greater London",
+        "adminLevel": 5,
+        "matched": true,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "City of Westminster",
+        "adminLevel": 8,
+        "matched": false,
+        "unique": true,
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "10 Downing Street",
+    "type": "ADDRESS",
+    "lat": 51.503467,
+    "lon": -0.1277991,
+    "areas": [
+      {
+        "name": "United Kingdom",
+        "adminLevel": 2,
+        "matched": false,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "England",
+        "adminLevel": 4,
+        "matched": false,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "Greater London",
+        "adminLevel": 5,
+        "matched": true,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "City of Westminster",
+        "adminLevel": 8,
+        "matched": false,
+        "unique": true,
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "12 Downing Street",
+    "type": "PLACE",
+    "lat": 51.5033561,
+    "lon": -0.1279476,
+    "areas": [
+      {
+        "name": "United Kingdom",
+        "adminLevel": 2,
+        "matched": false,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "England",
+        "adminLevel": 4,
+        "matched": false,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "Greater London",
+        "adminLevel": 5,
+        "matched": true,
+        "unique": false,
+        "default": false
+      },
+      {
+        "name": "City of Westminster",
+        "adminLevel": 8,
+        "matched": false,
+        "unique": true,
+        "default": true
+      }
+    ]
+  }
+]

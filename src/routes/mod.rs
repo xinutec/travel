@@ -4,6 +4,7 @@
 pub mod api;
 pub mod auth;
 pub mod health;
+pub mod home;
 pub mod pdfs;
 pub mod position;
 pub mod telemetry;
@@ -95,6 +96,8 @@ pub fn router(state: AppState) -> Router {
         .route("/gmail", get(api::gmail_status))
         .route("/gmail/sync", post(api::sync_now))
         .route("/alerts", get(api::alerts_status))
+        .route("/home", get(home::get).put(home::set).delete(home::clear))
+        .route("/places", get(home::search))
         .route("/itinerary", get(api::itinerary))
         .route("/unread", get(api::unread))
         .route("/messages/{id}/pdfs", get(pdfs::list))
