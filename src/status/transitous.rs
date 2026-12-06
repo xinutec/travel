@@ -132,11 +132,32 @@ impl<'a> Train<'a> {
 
     fn is(self, s: &Value) -> bool {
         match self {
-            Train::Number(n) => text(s, "tripShortName") == Some(n),
+            // DB's feed says "ICE 9590", SNCF's "9590": the number is the same.
+            Train::Number(n) => text(s, "tripShortName").is_some_and(|t| {
+                let t = t.trim_end();
+                t.trim_end_matches(|c: char| c.is_ascii_digit()).len() + n.len() == t.len()
+                    && t.ends_with(n)
+            }),
             Train::Operator(o) => {
                 text(s, "agencyName").is_some_and(|a| a.to_lowercase().contains(&o.to_lowercase()))
             }
         }
+    }
+}
+
+/// The country a run's feed covers, from its Transitous trip id
+/// (`20261206_11:01_de-DELFI_3501172868` is `de`).
+pub fn feed_country(trip_id: &str) -> Option<&str> {
+    let feed = trip_id.split('_').nth(2)?;
+    let (country, _) = feed.split_once('-')?;
+    (country.len() == 2).then_some(country)
+}
+
+/// Whether a run's feed is the one for the country a place is in.
+fn local(trip_id: &str, place: &Place) -> bool {
+    match (feed_country(trip_id), place.country.as_deref()) {
+        (Some(f), Some(c)) => f.eq_ignore_ascii_case(c),
+        _ => false,
     }
 }
 
@@ -145,11 +166,35 @@ impl<'a> Train<'a> {
 /// SNCF's) is one run: the copy with real-time data leads, then one with a
 /// platform.
 pub fn pick(stoptimes: &Value, train: Train<'_>, booked: DateTime<Utc>) -> Option<Run> {
+    pick_where(stoptimes, train, booked, |_| true)
+}
+
+/// [`pick`], among the runs from the feed of the country `place` is in: the
+/// one that measures the train where it is boarded. Another country's copy
+/// may carry a delay it only estimates (SNCF's copy of a DB-run ICE put the
+/// same half hour on every stop from Frankfurt, which DB had not measured).
+pub fn pick_local(
+    stoptimes: &Value,
+    train: Train<'_>,
+    booked: DateTime<Utc>,
+    place: &Place,
+) -> Option<Run> {
+    pick_where(stoptimes, train, booked, |s| {
+        text(s, "tripId").is_some_and(|t| local(t, place))
+    })
+}
+
+fn pick_where(
+    stoptimes: &Value,
+    train: Train<'_>,
+    booked: DateTime<Utc>,
+    keep: impl Fn(&Value) -> bool,
+) -> Option<Run> {
     stoptimes
         .get("stopTimes")?
         .as_array()?
         .iter()
-        .filter(|s| train.is(s))
+        .filter(|s| train.is(s) && keep(s))
         .filter_map(|s| Some((s, entry_fix(s, booked)?)))
         // As listed beats corrected; then real-time data, then a platform.
         .max_by_key(|(s, fix)| {
@@ -287,6 +332,21 @@ pub fn read(trip: &Value, run: &Run, leg: &Leg, checked_at: DateTime<Utc>) -> Op
     })
 }
 
+/// One status from two runs of the same train: the departure from the run of
+/// the boarding country's feed, everything else from the run that reaches the
+/// destination. Real-time if either is.
+pub fn combine(main: Status, board: Option<Status>) -> Status {
+    let Some(b) = board.filter(|b| b.departure.is_some()) else {
+        return main;
+    };
+    Status {
+        real_time: main.real_time || b.real_time,
+        cancelled: main.cancelled || b.cancelled,
+        departure: b.departure,
+        ..main
+    }
+}
+
 /// A client for one Transitous server.
 pub struct Transitous<'a> {
     pub http: &'a reqwest::Client,
@@ -356,8 +416,44 @@ impl Transitous<'_> {
         .await
     }
 
+    /// The run that is `leg` in the boarding country's own feed, when the run
+    /// followed is from another's: see [`pick_local`].
+    pub async fn find_local(&self, leg: &Leg, main: &Run) -> Result<Option<Run>> {
+        let Some(from) = leg.from.as_ref() else {
+            return Ok(None);
+        };
+        if from.country.is_none() || local(&main.trip_id, from) {
+            return Ok(None);
+        }
+        self.stoptimes(leg, |answer, train, booked| {
+            pick_local(answer, train, booked, from)
+        })
+        .await
+    }
+
     /// The run that is `leg`, if Transitous has one whose timetable agrees.
+    /// Of two copies of the train, the one that reaches `leg.to` comes first:
+    /// DB's copy of a train to Paris may end at Strasbourg.
     pub async fn find(&self, leg: &Leg) -> Result<Option<Run>> {
+        let to = leg.to.clone();
+        self.stoptimes(leg, |answer, train, booked| {
+            let reaching = to.as_ref().and_then(|to| {
+                pick_where(answer, train, booked, |s| {
+                    s.get("tripTo").is_some_and(|end| named(end, to))
+                })
+            });
+            reaching.or_else(|| pick(answer, train, booked))
+        })
+        .await
+    }
+
+    /// The departures around `leg`'s, at its boarding station, and the run
+    /// `choose` takes from them.
+    async fn stoptimes(
+        &self,
+        leg: &Leg,
+        choose: impl Fn(&Value, Train<'_>, DateTime<Utc>) -> Option<Run>,
+    ) -> Result<Option<Run>> {
         let (Some(train), Some(booked), Some(from)) =
             (Train::of(leg), leg.starts.instant(), leg.from.as_ref())
         else {
@@ -380,7 +476,7 @@ impl Transitous<'_> {
                 ],
             )
             .await?;
-        Ok(pick(&answer, train, booked))
+        Ok(choose(&answer, train, booked))
     }
 
     /// How `run` is going, for `leg`.

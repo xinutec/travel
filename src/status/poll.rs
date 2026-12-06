@@ -55,22 +55,36 @@ pub fn due(leg: &Leg, last: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
 
 struct Row {
     run: Option<Run>,
+    /// The boarding country's run, when the one followed is another's.
+    board: Option<Run>,
     checked_at: DateTime<Utc>,
 }
 
 async fn row(pool: &MySqlPool, user: &str, key: &str) -> Result<Option<Row>> {
-    let r: Option<(Option<String>, Option<String>, NaiveDateTime)> = sqlx::query_as(
-        "SELECT trip_id, stop_id, checked_at FROM leg_status WHERE user_id = ? AND leg_key = ?",
+    type Cols = (
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        NaiveDateTime,
+    );
+    let r: Option<Cols> = sqlx::query_as(
+        "SELECT trip_id, stop_id, board_trip_id, board_stop_id, checked_at \
+         FROM leg_status WHERE user_id = ? AND leg_key = ?",
     )
     .bind(user)
     .bind(key)
     .fetch_optional(pool)
     .await?;
-    Ok(r.map(|(trip, stop, at)| Row {
-        run: trip.map(|trip_id| Run {
+    let run = |trip: Option<String>, stop: Option<String>| {
+        trip.map(|trip_id| Run {
             trip_id,
             stop_id: stop.unwrap_or_default(),
-        }),
+        })
+    };
+    Ok(r.map(|(trip, stop, btrip, bstop, at)| Row {
+        run: run(trip, stop),
+        board: run(btrip, bstop),
         checked_at: at.and_utc(),
     }))
 }
@@ -81,6 +95,7 @@ async fn record(
     user: &str,
     key: &str,
     run: Option<&Run>,
+    board: Option<&Run>,
     found: &Result<Option<Status>>,
     now: DateTime<Utc>,
 ) -> Result<()> {
@@ -90,9 +105,11 @@ async fn record(
         Err(e) => (None, Some(format!("{e:#}"))),
     };
     sqlx::query(
-        "INSERT INTO leg_status (user_id, leg_key, trip_id, stop_id, status, checked_at, error) \
-         VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE \
+        "INSERT INTO leg_status (user_id, leg_key, trip_id, stop_id, board_trip_id, \
+         board_stop_id, status, checked_at, error) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE \
          trip_id = VALUES(trip_id), stop_id = VALUES(stop_id), \
+         board_trip_id = VALUES(board_trip_id), board_stop_id = VALUES(board_stop_id), \
          status = IF(VALUES(error) IS NULL, VALUES(status), status), \
          checked_at = VALUES(checked_at), error = VALUES(error)",
     )
@@ -100,6 +117,8 @@ async fn record(
     .bind(key)
     .bind(run.map(|r| r.trip_id.as_str()))
     .bind(run.map(|r| r.stop_id.as_str()))
+    .bind(board.map(|r| r.trip_id.as_str()))
+    .bind(board.map(|r| r.stop_id.as_str()))
     .bind(status)
     .bind(now.naive_utc())
     .bind(error)
@@ -108,22 +127,73 @@ async fn record(
     Ok(())
 }
 
+/// What one look-up found: the run, the boarding country's run, the status.
+struct Found {
+    run: Option<Run>,
+    board: Option<Run>,
+    status: Result<Option<Status>>,
+}
+
 /// Looks up one leg: the run first if it is not known yet, then its status.
+/// Near the time, when the run is from another country's feed than the
+/// boarding station's, the boarding country's run too, until one is found:
+/// its departure is the measured one.
 async fn look_up(
     client: &Transitous<'_>,
     known: Option<Run>,
+    board: Option<Run>,
     leg: &Leg,
-) -> (Option<Run>, Result<Option<Status>>) {
+    now: DateTime<Utc>,
+) -> Found {
     let run = match known {
         Some(r) => r,
         None => match client.find(leg).await {
             Ok(Some(r)) => r,
-            Ok(None) => return (None, Ok(None)),
-            Err(e) => return (None, Err(e)),
+            Ok(None) => {
+                return Found {
+                    run: None,
+                    board,
+                    status: Ok(None),
+                };
+            }
+            Err(e) => {
+                return Found {
+                    run: None,
+                    board,
+                    status: Err(e),
+                };
+            }
         },
     };
-    let status = client.follow(&run, leg).await;
-    (Some(run), status)
+    let near = leg.starts.instant().is_some_and(|d| now >= d - NEAR);
+    let board = match board {
+        Some(b) => Some(b),
+        None if near => match client.find_local(leg, &run).await {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!("boarding run not found: {e:#}");
+                None
+            }
+        },
+        None => None,
+    };
+    let main = client.follow(&run, leg).await;
+    let status = match (main, &board) {
+        (Ok(Some(m)), Some(b)) => match client.follow(b, leg).await {
+            Ok(local) => Ok(Some(super::transitous::combine(m, local))),
+            // The boarding run failing leaves the main run's reading.
+            Err(e) => {
+                tracing::warn!("boarding run look-up failed: {e:#}");
+                Ok(Some(m))
+            }
+        },
+        (other, _) => other,
+    };
+    Found {
+        run: Some(run),
+        board,
+        status,
+    }
 }
 
 /// One pass over the owner's trains; returns how many were looked up.
@@ -139,11 +209,25 @@ pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usiz
         if !due(&leg, prev.as_ref().map(|r| r.checked_at), now) {
             continue;
         }
-        let (run, found) = look_up(&client, prev.and_then(|r| r.run), &leg).await;
+        let (known, board) = prev.map_or((None, None), |r| (r.run, r.board));
+        let Found {
+            run,
+            board,
+            status: found,
+        } = look_up(&client, known, board, &leg, now).await;
         if let Err(e) = &found {
             tracing::warn!(leg = %key, "status look-up failed: {e:#}");
         }
-        record(&app.pool, user, &key, run.as_ref(), &found, now).await?;
+        record(
+            &app.pool,
+            user,
+            &key,
+            run.as_ref(),
+            board.as_ref(),
+            &found,
+            now,
+        )
+        .await?;
         if let (Ok(Some(status)), Some(cfg)) = (&found, &app.cfg.ntfy) {
             let to = Ntfy {
                 http: &app.http,

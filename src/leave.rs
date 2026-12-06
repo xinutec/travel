@@ -155,6 +155,26 @@ pub fn target(by: &crate::be_there::BeThere) -> DateTime<Utc> {
     }
 }
 
+/// A delay moves the plan only past this: delays change, and a train that is
+/// 20 minutes late may make up 15.
+const DELAY_MOVES: Duration = Duration::hours(1);
+
+/// How far the plan moves for `leg`'s delay: all of it once the departure is
+/// more than [`DELAY_MOVES`] late, else nothing.
+pub fn delay_moves(leg: &Leg) -> Duration {
+    let late = leg
+        .status
+        .as_ref()
+        .and_then(|s| s.departure.as_ref())
+        .and_then(|d| Some(d.expected? - d.scheduled))
+        .unwrap_or_else(Duration::zero);
+    if late > DELAY_MOVES {
+        late
+    } else {
+        Duration::zero()
+    }
+}
+
 /// The latest way to set off that still arrives by `by`: of Transitous's
 /// itineraries and its walk-only answer, the one that starts last; and apart
 /// from it, the latest drive. A cancelled ride is no way.
@@ -298,7 +318,7 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
             continue;
         };
         let last = planned.get(&key).map(|t| t.and_utc());
-        let by = target(by);
+        let by = target(by) + delay_moves(leg);
         if leg.cancelled || !due(by, last, now) || !fresh(by, taken, now) {
             continue;
         }

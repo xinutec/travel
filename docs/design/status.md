@@ -23,7 +23,15 @@ names for phase 2; a MOTIS server at `api.transitous.org`):
 - A `tripId` holds the service date and the scheduled start
   (`20261203_15:55_fr-horaires-sncf_…`), so once found it is followed by id.
 - One train can appear twice, from two feeds (the ICE 9590 from DB's and from
-  SNCF's): prefer the copy with `realTime`, then the one with a platform.
+  SNCF's; DB's names it "ICE 9590", SNCF's "9590", and both are the booked
+  number). The run followed is the copy that reaches the destination (DB's
+  ends at Strasbourg), then the one with `realTime`, then with a platform.
+  **The departure comes from the boarding country's feed** when the run
+  followed is another country's: on 6 December 2026 SNCF's copy carried a
+  flat 30 minutes from Frankfurt that DB had not measured (DB: 17 at
+  Karlsruhe). From three hours before, that copy is looked for until found
+  and kept beside the run (`leg_status.board_trip_id`).
+- A delay moves the leave plan only once it passes an hour: delays change.
 - **The Eurostar feed's trips from London are an hour early** (written in
   London time, read as Paris time, so all year): 9018, booked 11:31 London
   (11:31Z), is listed at 10:31Z. Its trips from Paris are right (9047, 17:06

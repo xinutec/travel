@@ -190,7 +190,7 @@ pub fn leave_now(
     told_for: Option<DateTime<Utc>>,
     now: DateTime<Utc>,
 ) -> Option<Alert> {
-    let target = crate::leave::target(by);
+    let target = crate::leave::target(by) + crate::leave::delay_moves(leg);
     if now < plan.at - LEAVE_EARLY || now >= target {
         return None;
     }
