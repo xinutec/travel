@@ -182,6 +182,7 @@ mod leave {
             then: Vec::new(),
             by_car: None,
             car_arrives: None,
+            until: None,
             planned_at: utc("2030-03-10T09:00:00Z"),
             position_at: utc("2030-03-10T08:58:00Z"),
         }

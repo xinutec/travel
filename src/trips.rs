@@ -75,8 +75,12 @@ pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
         leg.status = crate::status::newer(leg.status.take(), looked_up);
         leg.be_there = crate::be_there::be_there(leg);
         leg.leave = leg.key().and_then(|k| leaves.remove(&k));
-        leg.home_way = leg.key().and_then(|k| homes.remove(&k));
-        leg.here = crate::leave::here(leg, pos, Utc::now());
+        leg.home_way = leg.key().and_then(|k| homes.remove(&k)).map(|mut w| {
+            w.until = crate::leave::arrives(leg).map(|e| e + crate::homeward::AFTER);
+            w
+        });
+        leg.here_until =
+            crate::leave::here(leg, pos, Utc::now()).map(|t| t + crate::leave::FRESH_NEAR);
     }
     crate::walks::attach(&mut all, &crate::walks::known(pool).await?);
     Ok(all)

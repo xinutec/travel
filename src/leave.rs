@@ -25,7 +25,7 @@ const AGAIN_NEAR: Duration = Duration::minutes(10);
 /// How old a position may be and still say where the owner sets off from:
 /// near the time, recent; the day before, where they are this evening will
 /// do (OwnTracks reports only hourly at night).
-pub(crate) const FRESH_NEAR: Duration = Duration::minutes(30);
+pub const FRESH_NEAR: Duration = Duration::minutes(30);
 const FRESH_FAR: Duration = Duration::hours(2);
 /// From the station's door to the train, where the operator advises nothing.
 const PLATFORM: Duration = Duration::minutes(10);
@@ -69,6 +69,11 @@ pub struct Leave {
     #[serde(default)]
     #[ts(type = "string | null")]
     pub car_arrives: Option<DateTime<Utc>>,
+    /// Until when it is worth showing (the way home: three hours after the
+    /// train arrives); the card shows it until then, set by the server.
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub until: Option<DateTime<Utc>>,
     /// When it was planned, and how old the position was then: a plan is as
     /// good as where it started.
     #[ts(type = "string")]
@@ -223,6 +228,7 @@ fn leave_by(
         then: rides.map(|r| r.line).collect(),
         by_car: drive.map(|d| d.start),
         car_arrives: drive.map(|d| d.end),
+        until: None,
         planned_at,
         position_at,
     }
@@ -434,6 +440,18 @@ pub fn here(leg: &Leg, pos: Option<Position>, now: DateTime<Utc>) -> Option<Date
 /// Plans the way to each journey's first station that is near, from the
 /// owner's last position. Returns how many were planned.
 pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
+    let legs = crate::trips::itinerary(&app.pool, user).await?;
+    plan_due_with(app, user, now, &legs).await
+}
+
+/// [`plan_due`] over an itinerary already built: the minute loop builds
+/// one per tick for all its steps.
+pub async fn plan_due_with(
+    app: &AppState,
+    user: &str,
+    now: DateTime<Utc>,
+    legs: &[crate::itinerary::Leg],
+) -> Result<usize> {
     let Some(pos) = position(&app.pool, user).await? else {
         return Ok(0);
     };
@@ -442,7 +460,6 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
     let planned: HashMap<String, NaiveDateTime> =
         sqlx::query_as("SELECT leg_key, planned_at FROM leg_leave WHERE user_id = ?")
             .bind(user)
@@ -451,7 +468,7 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
             .into_iter()
             .collect();
     let mut done = 0;
-    for leg in plannable(&legs, now) {
+    for leg in plannable(legs, now) {
         let (Some(key), Some(by), Some(from)) =
             (leg.key(), leg.be_there.as_ref(), leg.from.as_ref())
         else {
@@ -505,6 +522,18 @@ pub async fn tell_due(
     user: &str,
     now: DateTime<Utc>,
 ) -> Result<usize> {
+    let legs = crate::trips::itinerary(&app.pool, user).await?;
+    tell_due_with(app, to, user, now, &legs).await
+}
+
+/// [`tell_due`] over an itinerary already built.
+pub async fn tell_due_with(
+    app: &AppState,
+    to: &crate::alerts::Ntfy<'_>,
+    user: &str,
+    now: DateTime<Utc>,
+    legs: &[Leg],
+) -> Result<usize> {
     let told: HashMap<String, Option<NaiveDateTime>> =
         sqlx::query_as("SELECT leg_key, told_for FROM leg_leave WHERE user_id = ?")
             .bind(user)
@@ -513,12 +542,12 @@ pub async fn tell_due(
             .into_iter()
             .collect();
     let mut sent = 0;
-    for leg in crate::trips::itinerary(&app.pool, user).await? {
+    for leg in legs {
         let (Some(key), Some(plan), Some(by)) = (leg.key(), &leg.leave, &leg.be_there) else {
             continue;
         };
         let before = told.get(&key).copied().flatten().map(|t| t.and_utc());
-        let Some((alert, told)) = crate::alerts::leave_now(&leg, plan, by, before, now) else {
+        let Some((alert, told)) = crate::alerts::leave_now(leg, plan, by, before, now) else {
             continue;
         };
         to.send(&alert).await?;

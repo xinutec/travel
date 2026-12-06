@@ -5,4 +5,9 @@ export type BeThere = { utc: string, source: Source,
 /**
  * How the card says where a rule's number came from.
  */
-says: string | null, };
+says: string | null, 
+/**
+ * When the gates close, where the operator says (Eurostar's check-in),
+ * by the booked time.
+ */
+gates: string | null, };

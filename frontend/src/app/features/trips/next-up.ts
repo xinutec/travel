@@ -108,15 +108,15 @@ export class NextUp {
   readonly carHome = (w: Leave): string | null =>
     w.car_arrives ? `By car: home by ${CLOCK.format(new Date(w.car_arrives))}` : null;
 
-  /** After a journey's last train, the way home: up to three hours after it
-   *  arrived, before whatever comes next (that may be days away). */
+  /** After a journey's last train, the way home: from its arrival until
+   *  the server's `until`, before whatever comes next (maybe days away). */
   readonly homeward = computed(() => {
     const now = this.now().getTime();
     const done = this.legs()
-      .filter((l) => l.home_way)
+      .filter((l) => l.home_way?.until && now < Date.parse(l.home_way.until))
       .filter((l) => {
         const end = arrivesAt(l);
-        return end && Date.parse(end) <= now && now - Date.parse(end) < 3 * 3_600_000;
+        return end && Date.parse(end) <= now;
       })
       .at(-1);
     return done?.home_way ?? null;

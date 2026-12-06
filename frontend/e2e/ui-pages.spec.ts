@@ -24,7 +24,7 @@ const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...
 
 // As the server sends it: with nothing advised, be there at the departure.
 const leg = (p: Partial<Leg>): Leg => ({
-  be_there: p.starts?.utc ? { utc: p.starts.utc, source: 'departure', says: null } : null,
+  be_there: p.starts?.utc ? { utc: p.starts.utc, source: 'departure', says: null, gates: null } : null,
   kind: 'train',
   reference: 'TESTAA',
   provider: null,
@@ -39,7 +39,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   cancelled: false,
   arrive_by: w({}),
   leave: null,
-  here: null,
+  here_until: null,
   walk: null,
   home_way: null,
   messages: [1],
@@ -58,7 +58,12 @@ const LEGS: Leg[] = [
     ends: w({ local: '2099-03-07T14:51', zone: 'Europe/Paris', utc: '2099-03-07T13:51:00Z' }),
     seat: 'Coach 1, seat 58',
     ticket: 'Eurostar Plus',
-    be_there: { utc: '2099-03-07T10:16:00Z', source: 'rule', says: 'Eurostar’s usual from London' },
+    be_there: {
+      utc: '2099-03-07T10:16:00Z',
+      source: 'rule',
+      says: 'Eurostar’s usual from London',
+      gates: '2099-03-07T11:01:00Z',
+    },
   }),
   leg({
     name: 'TGV INOUI 9999',
@@ -366,7 +371,7 @@ test('trips — the next train says where to be by when, and a day shows its cha
 test('trips — at the station, the card says so and skips "be there by"', async ({ page }) => {
   await page.clock.install({ time: new Date('2099-03-07T10:20:00Z') });
   await mockApi(page);
-  const there: Leg[] = LEGS.map((l, i) => (i === 0 ? { ...l, here: '2099-03-07T10:18:00Z' } : l));
+  const there: Leg[] = LEGS.map((l, i) => (i === 0 ? { ...l, here_until: '2099-03-07T10:48:00Z' } : l));
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: there }));
   await page.goto('/');
   await page.getByText('You’re at London St Pancras Int’l').waitFor();
@@ -422,6 +427,7 @@ test('trips — near the time, the card says when to leave and how', async ({ pa
             then: ['S8'],
             by_car: '2099-03-07T09:52:00Z',
             car_arrives: '2099-03-07T10:14:00Z',
+            until: null,
             planned_at: '2099-03-07T08:58:00Z',
             position_at: '2099-03-07T08:57:00Z',
           },
@@ -450,7 +456,7 @@ test('trips — the evening before, the card says roughly when to leave', async 
       ? {
           ...l,
           provider: 'DB AG',
-          be_there: { utc: l.starts.utc!, source: 'departure', says: null },
+          be_there: { utc: l.starts.utc!, source: 'departure', says: null, gates: null },
           leave: {
             at: '2099-03-07T10:51:00Z',
             arrives: '2099-03-07T11:15:00Z',
@@ -458,6 +464,7 @@ test('trips — the evening before, the card says roughly when to leave', async 
             then: [],
             by_car: '2099-03-07T11:12:00Z',
             car_arrives: '2099-03-07T11:21:00Z',
+            until: null,
             planned_at: '2099-03-06T18:58:00Z',
             position_at: '2099-03-06T18:57:00Z',
           },
@@ -540,6 +547,7 @@ test('trips — after the last train, the card says when you will be home', asyn
     then: ['Bus 182'],
     by_car: at(20),
     car_arrives: at(46),
+    until: at(180),
     planned_at: at(20),
     position_at: at(19),
   } satisfies Leave;

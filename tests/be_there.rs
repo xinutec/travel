@@ -70,6 +70,8 @@ fn the_operators_general_rule_is_next_and_says_so() {
     assert_eq!(b.source, Source::Rule);
     assert_eq!(b.utc, utc("2030-03-07T10:16:00Z"));
     assert_eq!(b.says.as_deref(), Some("Eurostar’s usual from London"));
+    // The gates close half an hour before, as Eurostar's check-in page says.
+    assert_eq!(b.gates, Some(utc("2030-03-07T11:01:00Z")));
 }
 
 #[test]
@@ -78,7 +80,10 @@ fn a_premier_fare_is_asked_less_as_eurostar_does() {
         ticket: Some("Eurostar Premier".into()),
         ..eurostar()
     };
-    assert_eq!(be_there(&leg).unwrap().utc, utc("2030-03-07T11:01:00Z"));
+    let b = be_there(&leg).unwrap();
+    assert_eq!(b.utc, utc("2030-03-07T11:01:00Z"));
+    // Premier's gates close a quarter of an hour before.
+    assert_eq!(b.gates, Some(utc("2030-03-07T11:16:00Z")));
 }
 
 #[test]
@@ -90,6 +95,7 @@ fn without_advice_or_a_rule_it_is_the_departure() {
     let b = be_there(&leg).unwrap();
     assert_eq!(b.source, Source::Departure);
     assert_eq!(b.utc, utc("2030-03-07T11:31:00Z"));
+    assert_eq!(b.gates, None);
 }
 
 #[test]

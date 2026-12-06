@@ -208,9 +208,26 @@ async fn a_station_placed_once_places_every_ticket_that_names_it() {
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     assert_eq!(legs[0].from.as_ref().unwrap().geo, None);
 
+    // A station of the same name in another country is another station.
+    let elsewhere = travel::itinerary::Place {
+        name: "Karlsruhe Hbf".into(),
+        country: Some("ZZ".into()),
+        geo: None,
+    };
     travel::station_geo::remember(
         &pool,
-        "Karlsruhe Hbf",
+        &elsewhere,
+        travel::itinerary::Geo { lat: 1.0, lon: 1.0 },
+    )
+    .await
+    .unwrap();
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(legs[0].from.as_ref().unwrap().geo, None);
+
+    let here = legs[0].from.clone().unwrap();
+    travel::station_geo::remember(
+        &pool,
+        &here,
         travel::itinerary::Geo {
             lat: 48.9935,
             lon: 8.4022,
@@ -245,13 +262,16 @@ async fn the_itinerary_says_the_owner_is_at_the_station() {
     let taken = Utc::now() - Duration::minutes(1);
     at(&pool, 49.0094, 8.4037, taken).await;
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
-    assert_eq!(legs[0].here, None, "the market square is not the station");
+    assert_eq!(
+        legs[0].here_until, None,
+        "the market square is not the station"
+    );
 
     at(&pool, 48.9936, 8.4012, taken).await;
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     assert_eq!(
-        legs[0].here.map(|t| t.timestamp()),
-        Some(taken.timestamp()),
-        "at the station, as of the fix"
+        legs[0].here_until.map(|t| t.timestamp()),
+        Some((taken + travel::leave::FRESH_NEAR).timestamp()),
+        "at the station, standing half an hour from the fix"
     );
 }

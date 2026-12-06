@@ -22,7 +22,7 @@ function leg(starts: When, ends: When = w({})): Leg {
     arrive_by: w({}),
     be_there: null,
     leave: null,
-    here: null,
+    here_until: null,
     walk: null,
     home_way: null,
     messages: [],

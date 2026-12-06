@@ -221,12 +221,14 @@ mod journeys {
             utc: dep,
             source: Source::Departure,
             says: None,
+            gates: None,
         };
         assert_eq!(target(&at_dep), dep - Duration::minutes(10));
         let advised = BeThere {
             utc: dep,
             source: Source::Operator,
             says: None,
+            gates: None,
         };
         assert_eq!(target(&advised), dep);
     }

@@ -29,6 +29,64 @@ pub struct BeThere {
     pub source: Source,
     /// How the card says where a rule's number came from.
     pub says: Option<String>,
+    /// When the gates close, where the operator says (Eurostar's check-in),
+    /// by the booked time.
+    #[ts(type = "string | null")]
+    pub gates: Option<DateTime<Utc>>,
+}
+
+/// When an operator closes its gates: Eurostar's check-in page, 30 minutes
+/// before departure (15 for Premier) in London and Brussels.
+struct Gates {
+    provider: &'static str,
+    zone: &'static str,
+    fare: Option<&'static str>,
+    minutes: i64,
+}
+
+const GATES: &[Gates] = &[
+    Gates {
+        provider: "Eurostar",
+        zone: "Europe/London",
+        fare: Some("premier"),
+        minutes: 15,
+    },
+    Gates {
+        provider: "Eurostar",
+        zone: "Europe/London",
+        fare: None,
+        minutes: 30,
+    },
+    Gates {
+        provider: "Eurostar",
+        zone: "Europe/Brussels",
+        fare: Some("premier"),
+        minutes: 15,
+    },
+    Gates {
+        provider: "Eurostar",
+        zone: "Europe/Brussels",
+        fare: None,
+        minutes: 30,
+    },
+];
+
+/// Whether a rule for `provider`, `zone` and `fare` holds for `leg`.
+fn holds(leg: &Leg, provider: &str, zone: &str, fare: Option<&str>) -> bool {
+    leg.provider.as_deref() == Some(provider)
+        && leg.starts.zone.as_deref() == Some(zone)
+        && fare.is_none_or(|f| {
+            leg.ticket
+                .as_deref()
+                .is_some_and(|t| t.to_lowercase().contains(f))
+        })
+}
+
+fn gates(leg: &Leg, booked: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    GATES
+        .iter()
+        .find(|g| holds(leg, g.provider, g.zone, g.fare))
+        .map(|g| booked - Duration::minutes(g.minutes))
 }
 
 /// How early an operator asks you to be at the station, where it says so in
@@ -80,15 +138,9 @@ const RULES: &[Rule] = &[
 ];
 
 fn rule(leg: &Leg) -> Option<&'static Rule> {
-    RULES.iter().find(|r| {
-        leg.provider.as_deref() == Some(r.provider)
-            && leg.starts.zone.as_deref() == Some(r.zone)
-            && r.fare.is_none_or(|f| {
-                leg.ticket
-                    .as_deref()
-                    .is_some_and(|t| t.to_lowercase().contains(f))
-            })
-    })
+    RULES
+        .iter()
+        .find(|r| holds(leg, r.provider, r.zone, r.fare))
 }
 
 fn wall(s: &str) -> Option<NaiveDateTime> {
@@ -109,11 +161,13 @@ fn advised(leg: &Leg) -> Option<DateTime<Utc>> {
 /// When to be at `leg`'s station, by its booked time; `None` without one.
 pub fn be_there(leg: &Leg) -> Option<BeThere> {
     let booked = leg.starts.utc?;
+    let gates = gates(leg, booked);
     if let Some(utc) = advised(leg) {
         return Some(BeThere {
             utc,
             source: Source::Operator,
             says: None,
+            gates,
         });
     }
     Some(match rule(leg) {
@@ -121,11 +175,13 @@ pub fn be_there(leg: &Leg) -> Option<BeThere> {
             utc: booked - Duration::minutes(r.minutes),
             source: Source::Rule,
             says: Some(r.says.to_string()),
+            gates,
         },
         None => BeThere {
             utc: booked,
             source: Source::Departure,
             says: None,
+            gates,
         },
     })
 }

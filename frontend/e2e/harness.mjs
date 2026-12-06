@@ -35,7 +35,7 @@ export default {
         arrive_by: when(null, null, null),
         be_there: null,
         leave: null,
-        here: null,
+        here_until: null,
         walk: null,
         home_way: null,
         messages: [1],

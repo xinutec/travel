@@ -96,11 +96,11 @@ pub struct Leg {
     /// train, near the time (`leave.rs`).
     pub leave: Option<crate::leave::Leave>,
     /// The owner is at its boarding station, by their phone's last position
-    /// (`leave::here`): that position's time, so an answer kept offline
-    /// shows its age. Decided on the server; the device's own location only
-    /// stands in while offline.
+    /// (`leave::here`), and until when that answer stands: a copy kept
+    /// offline ages out by it. Decided on the server; the device's own
+    /// location only stands in while offline.
     #[ts(type = "string | null")]
-    pub here: Option<DateTime<Utc>>,
+    pub here_until: Option<DateTime<Utc>>,
     /// The walk to it from the station the train before arrives at, when
     /// that is another station on the same journey (`walks.rs`).
     pub walk: Option<crate::walks::Walk>,
@@ -376,7 +376,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         arrive_by: when(r.get(crate::eurostar::ARRIVE_BY)),
         be_there: None,
         leave: None,
-        here: None,
+        here_until: None,
         walk: None,
         home_way: None,
         advice: r

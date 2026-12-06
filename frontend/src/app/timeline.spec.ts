@@ -7,8 +7,18 @@ const w = (p: Partial<When>): When => ({ local: null, zone: null, utc: null, ...
 
 /** When to be at the station, as `be_there.rs` sends it. The rule itself is
  *  tested there; here a leg carries its outcome. */
-const rule = (utc: string, says: string) => ({ utc, source: 'rule' as const, says });
-const advice = (utc: string) => ({ utc, source: 'operator' as const, says: null });
+const rule = (utc: string, says: string, gates: string | null = null) => ({
+  utc,
+  source: 'rule' as const,
+  says,
+  gates,
+});
+const advice = (utc: string, gates: string | null = null) => ({
+  utc,
+  source: 'operator' as const,
+  says: null,
+  gates,
+});
 
 function leg(p: Partial<Leg>): Leg {
   const utc = p.starts?.utc;
@@ -27,9 +37,9 @@ function leg(p: Partial<Leg>): Leg {
     cancelled: false,
     arrive_by: w({}),
     // Nothing advised: the server's answer is the departure.
-    be_there: utc ? { utc, source: 'departure', says: null } : null,
+    be_there: utc ? { utc, source: 'departure', says: null, gates: null } : null,
     leave: null,
-    here: null,
+    here_until: null,
     walk: null,
     home_way: null,
     messages: [],
@@ -47,7 +57,7 @@ const eurostar = leg({
   to: { name: 'Paris Gare du Nord', country: 'FR', geo: null },
   starts: w({ local: '2030-03-07T11:31', zone: 'Europe/London', utc: '2030-03-07T11:31:00Z' }),
   ends: w({ utc: '2030-03-07T13:51:00Z' }),
-  be_there: rule('2030-03-07T10:16:00Z', 'Eurostar’s usual from London'),
+  be_there: rule('2030-03-07T10:16:00Z', 'Eurostar’s usual from London', '2030-03-07T11:01:00Z'),
 });
 const tgv = leg({
   name: 'TGV 9999',
@@ -108,7 +118,7 @@ describe('next', () => {
   const evening = new Date('2030-03-06T20:00:00Z');
 
   it('takes the operator’s own advice for the trip first', () => {
-    const advised = { ...eurostar, be_there: advice('2030-03-07T10:20:00Z') };
+    const advised = { ...eurostar, be_there: advice('2030-03-07T10:20:00Z', '2030-03-07T11:01:00Z') };
     const n = next([advised, tgv], evening)!;
     expect(n.source).toBe('operator');
     expect(n.beThere.toISOString()).toBe('2030-03-07T10:20:00.000Z');
@@ -130,7 +140,7 @@ describe('next', () => {
   });
 
   it('moves on to the gates, then the departure, once a deadline has passed', () => {
-    const advised = { ...eurostar, be_there: advice('2030-03-07T10:16:00Z') };
+    const advised = { ...eurostar, be_there: advice('2030-03-07T10:16:00Z', '2030-03-07T11:01:00Z') };
     const at = (t: string) => next([advised], new Date(t))!;
     expect(at('2030-03-07T10:00:00Z').stage).toBe('arrive');
     const gates = at('2030-03-07T10:28:00Z');
@@ -234,7 +244,7 @@ describe('a train running late', () => {
   it('keeps the advice to be there on the booked time: a delay can shrink', () => {
     const advised = {
       ...eurostar,
-      be_there: advice('2030-03-07T10:16:00Z'),
+      be_there: advice('2030-03-07T10:16:00Z', '2030-03-07T11:01:00Z'),
       status: { ...late.status!, departure: { ...late.status!.departure!, scheduled: '2030-03-07T11:31:00Z', expected: '2030-03-07T12:31:00Z' } },
     };
     const n = next([advised], new Date('2030-03-07T10:00:00Z'))!;

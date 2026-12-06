@@ -45,6 +45,8 @@ pub async fn clean(pool: &MySqlPool, user: &str) {
         "DELETE FROM sessions WHERE user_id = ?",
         "DELETE FROM last_position WHERE user_id = ?",
         "DELETE FROM leg_leave WHERE user_id = ?",
+        "DELETE FROM leg_home WHERE user_id = ?",
+        "DELETE FROM home WHERE user_id = ?",
     ] {
         sqlx::query(sql).bind(user).execute(pool).await.unwrap();
     }

@@ -112,24 +112,6 @@ export function duration(minutes: number): string {
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
-/**
- * When the gates close, where an operator says so: Eurostar's check-in page,
- * 30 minutes before departure (15 for Premier) in London and Brussels.
- */
-interface Gates {
-  provider: string;
-  zone: string;
-  fare?: RegExp;
-  minutes: number;
-}
-
-const GATES: Gates[] = [
-  { provider: 'Eurostar', zone: 'Europe/London', fare: /premier/i, minutes: 15 },
-  { provider: 'Eurostar', zone: 'Europe/London', minutes: 30 },
-  { provider: 'Eurostar', zone: 'Europe/Brussels', fare: /premier/i, minutes: 15 },
-  { provider: 'Eurostar', zone: 'Europe/Brussels', minutes: 30 },
-];
-
 /** The deadlines of one departure, in order; the card shows the first still ahead. */
 export type Stage = 'arrive' | 'gates' | 'departs';
 
@@ -171,13 +153,11 @@ const AT_STATION_M = 400;
 /** A fix vaguer than this says nothing about which building you are in. */
 const USEFUL_FIX_M = 1_000;
 
-/** How long the server's "at the station" stands without a newer answer. */
-const SERVER_HERE_MS = 30 * 60_000;
-
-/** The server saw the owner at `leg`'s station (`leave::here`), recently
- *  enough to stand: a copy kept offline ages out. */
+/** The server saw the owner at `leg`'s station (`leave::here`), and its
+ *  answer still stands: a copy kept offline ages out by the server's own
+ *  `here_until`. */
 export function serverSaysHere(leg: Leg, now: Date): boolean {
-  return !!leg.here && now.getTime() - Date.parse(leg.here) <= SERVER_HERE_MS;
+  return !!leg.here_until && now.getTime() < Date.parse(leg.here_until);
 }
 
 /** Whether a fix puts the phone at a place. Unknown counts as not there. */
@@ -250,19 +230,13 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
   const leaves = leg && leavesAt(leg);
   if (!leg || !leaves) return null;
   const departs = new Date(Date.parse(leaves));
-  const booked = leg.starts.utc ? new Date(Date.parse(leg.starts.utc)) : departs;
   const station = leg.from?.name ?? null;
   const due = beThere(leg);
   // Where nothing is advised, being there is the departure as it now stands.
   const advice: Pick<Next, 'beThere' | 'source' | 'says'> =
     due && due.source !== 'departure' ? due : { beThere: departs, source: 'departure', says: null };
-  const g = GATES.find(
-    (x) =>
-      x.provider === leg.provider &&
-      x.zone === leg.starts.zone &&
-      (!x.fare || x.fare.test(leg.ticket ?? '')),
-  );
-  const gates = g ? new Date(booked.getTime() - g.minutes * 60_000) : null;
+  // When the gates close, as the server worked it out (`be_there.rs`).
+  const gates = leg.be_there?.gates ? new Date(leg.be_there.gates) : null;
   const here = serverSaysHere(leg, now) || at(leg.from?.geo, fix);
   // A passed deadline gives way to the next: never "be there 12 minutes ago";
   // and once you are there, being there is done.

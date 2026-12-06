@@ -198,21 +198,33 @@ async fn look_up(
 
 /// One pass over the owner's trains; returns how many were looked up.
 pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
+    let legs = crate::trips::itinerary(&app.pool, user).await?;
+    once_with(app, user, now, &legs).await
+}
+
+/// [`once`] over an itinerary already built: the minute loop builds
+/// one per tick for all its steps.
+pub async fn once_with(
+    app: &AppState,
+    user: &str,
+    now: DateTime<Utc>,
+    legs: &[crate::itinerary::Leg],
+) -> Result<usize> {
     let client = Transitous {
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
     let mut done = 0;
-    for leg in crate::trips::itinerary(&app.pool, user).await? {
+    for leg in legs {
         let Some(key) = leg.key() else { continue };
         let prev = row(&app.pool, user, &key).await?;
-        if !due(&leg, prev.as_ref().map(|r| r.checked_at), now) {
+        if !due(leg, prev.as_ref().map(|r| r.checked_at), now) {
             continue;
         }
         // A station the ticket did not place is placed once, for the card.
         if let Some(from) = leg.from.as_ref().filter(|p| p.geo.is_none()) {
             match client.boarding(from).await {
-                Ok(Some(at)) => crate::station_geo::remember(&app.pool, &from.name, at).await?,
+                Ok(Some(at)) => crate::station_geo::remember(&app.pool, from, at).await?,
                 Ok(None) => {}
                 Err(e) => tracing::warn!(leg = %key, "station not placed: {e:#}"),
             }
@@ -222,7 +234,7 @@ pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usiz
             run,
             board,
             status: found,
-        } = look_up(&client, known, board, &leg, now).await;
+        } = look_up(&client, known, board, leg, now).await;
         if let Err(e) = &found {
             tracing::warn!(leg = %key, "status look-up failed: {e:#}");
         }
@@ -243,7 +255,7 @@ pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usiz
                 token: &cfg.token,
             };
             // A failed message is not recorded as told: the next look-up says it.
-            if let Err(e) = tell(&app.pool, &to, user, &key, &leg, status, now).await {
+            if let Err(e) = tell(&app.pool, &to, user, &key, leg, status, now).await {
                 tracing::warn!(leg = %key, "alert not sent: {e:#}");
             }
         }
@@ -297,16 +309,30 @@ pub async fn periodic(app: AppState) {
         let Some(owner) = app.cfg.gmail.as_ref().map(|g| g.owner.clone()) else {
             continue;
         };
-        if let Err(e) = once(&app, &owner, Utc::now()).await {
+        // One itinerary for the whole tick: every step reads the same legs,
+        // and the mail is read and merged once a minute, not once a step.
+        // What a step writes (a status, a plan) the others see next tick.
+        let legs = match crate::trips::itinerary(&app.pool, &owner).await {
+            Ok(legs) => legs,
+            Err(e) => {
+                tracing::warn!("itinerary not built: {e:#}");
+                continue;
+            }
+        };
+        let now = Utc::now();
+        if let Err(e) = crate::prune::plans(&app.pool, now).await {
+            tracing::warn!("old plans not pruned: {e:#}");
+        }
+        if let Err(e) = once_with(&app, &owner, now, &legs).await {
             tracing::warn!("status pass failed: {e:#}");
         }
-        if let Err(e) = crate::leave::plan_due(&app, &owner, Utc::now()).await {
+        if let Err(e) = crate::leave::plan_due_with(&app, &owner, now, &legs).await {
             tracing::warn!("leave planning failed: {e:#}");
         }
-        if let Err(e) = crate::walks::ensure(&app, &owner).await {
+        if let Err(e) = crate::walks::ensure_with(&app, &legs).await {
             tracing::warn!("walk planning failed: {e:#}");
         }
-        if let Err(e) = crate::homeward::plan_due(&app, &owner, Utc::now()).await {
+        if let Err(e) = crate::homeward::plan_due_with(&app, &owner, now, &legs).await {
             tracing::warn!("planning the way home failed: {e:#}");
         }
         if let Some(cfg) = &app.cfg.ntfy {
@@ -315,7 +341,7 @@ pub async fn periodic(app: AppState) {
                 base: &cfg.url,
                 token: &cfg.token,
             };
-            if let Err(e) = crate::leave::tell_due(&app, &to, &owner, Utc::now()).await {
+            if let Err(e) = crate::leave::tell_due_with(&app, &to, &owner, now, &legs).await {
                 tracing::warn!("leave alert not sent: {e:#}");
             }
         }

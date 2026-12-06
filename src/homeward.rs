@@ -16,7 +16,7 @@ use crate::status::transitous::{Transitous, metres};
 /// How often the way home is planned again.
 const AGAIN: Duration = Duration::minutes(10);
 /// How long after the train arrives the way home is still worth planning.
-const AFTER: Duration = Duration::hours(3);
+pub const AFTER: Duration = Duration::hours(3);
 /// From the train to the station's door.
 const OFF_THE_TRAIN: Duration = Duration::minutes(5);
 
@@ -80,6 +80,18 @@ pub async fn stored(pool: &MySqlPool, user: &str) -> Result<HashMap<String, Leav
 
 /// Plans the way home after each journey's last leg that is due.
 pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
+    let legs = crate::trips::itinerary(&app.pool, user).await?;
+    plan_due_with(app, user, now, &legs).await
+}
+
+/// [`plan_due`] over an itinerary already built: the minute loop builds
+/// one per tick for all its steps.
+pub async fn plan_due_with(
+    app: &AppState,
+    user: &str,
+    now: DateTime<Utc>,
+    legs: &[crate::itinerary::Leg],
+) -> Result<usize> {
     let Some(home) = crate::home::get(&app.pool, user).await? else {
         return Ok(0);
     };
@@ -99,9 +111,8 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
     let mut done = 0;
-    for leg in lasts(&legs) {
+    for leg in lasts(legs) {
         let Some(key) = leg.key() else { continue };
         if !due(leg, planned.get(&key).map(|t| t.and_utc()), now) {
             continue;
