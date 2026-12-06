@@ -427,6 +427,10 @@ impl Transitous<'_> {
                 ("directModes", "WALK".into()),
                 ("transitModes", "WALK".into()),
                 ("numItineraries", "1".into()),
+                // Transitous gives up on a walk over half an hour by default:
+                // a change across town is still a way, and its length is
+                // what says to take the metro instead.
+                ("maxDirectTime", "7200".into()),
             ],
         )
         .await
