@@ -34,6 +34,7 @@ export default {
         arrive_by: when(null, null, null),
         be_there: null,
         leave: null,
+        here: null,
         messages: [1],
         status: null,
       },

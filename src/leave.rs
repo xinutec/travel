@@ -332,18 +332,43 @@ async fn clear(pool: &MySqlPool, user: &str, key: &str, now: DateTime<Utc>) -> R
     Ok(())
 }
 
-/// Plans the way to each journey's first station that is near, from the
-/// owner's last position. Returns how many were planned.
-pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
+/// Where the owner last was (OwnTracks, `routes/position.rs`), and when.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Position {
+    pub at: Geo,
+    pub taken: DateTime<Utc>,
+}
+
+pub async fn position(pool: &MySqlPool, user: &str) -> Result<Option<Position>> {
     let row: Option<(f64, f64, NaiveDateTime)> =
         sqlx::query_as("SELECT lat, lon, taken_at FROM last_position WHERE user_id = ?")
             .bind(user)
-            .fetch_optional(&app.pool)
+            .fetch_optional(pool)
             .await?;
-    let Some((lat, lon, taken)) = row else {
+    Ok(row.map(|(lat, lon, taken)| Position {
+        at: Geo { lat, lon },
+        taken: taken.and_utc(),
+    }))
+}
+
+/// Whether the owner is at `leg`'s boarding station now: a fresh position
+/// within [`THERE_M`] of it, before the train has left. When so, the time of
+/// that position, so a copy kept offline can tell how old the answer is.
+pub fn here(leg: &Leg, pos: Option<Position>, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    let pos = pos?;
+    let station = leg.from.as_ref()?.geo?;
+    let leaves = leg.starts.instant()? + delay_moves(leg);
+    (metres(pos.at, station) <= THERE_M && now - pos.taken <= FRESH_NEAR && now < leaves)
+        .then_some(pos.taken)
+}
+
+/// Plans the way to each journey's first station that is near, from the
+/// owner's last position. Returns how many were planned.
+pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
+    let Some(pos) = position(&app.pool, user).await? else {
         return Ok(0);
     };
-    let (here, taken) = (Geo { lat, lon }, taken.and_utc());
+    let (here_at, taken) = (pos.at, pos.taken);
     let client = Transitous {
         http: &app.http,
         base: &app.cfg.transitous_base_url,
@@ -367,13 +392,7 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         let by = target(by) + delay_moves(leg);
         // At the station, up to the train itself: a plan still shown is
         // cleared, even once planning has stopped.
-        let there = from.geo.is_some_and(|g| metres(here, g) <= THERE_M)
-            && now - taken <= FRESH_NEAR
-            && leg
-                .starts
-                .instant()
-                .is_some_and(|d| now < d + delay_moves(leg));
-        if there && leg.leave.is_some() {
+        if here(leg, Some(pos), now).is_some() && leg.leave.is_some() {
             clear(&app.pool, user, &key, now).await?;
             done += 1;
             continue;
@@ -384,10 +403,10 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
         let Some(station) = client.boarding(from).await? else {
             continue;
         };
-        let plan = if metres(here, station) <= THERE_M {
+        let plan = if metres(here_at, station) <= THERE_M {
             None
         } else {
-            let ways = client.plan(here, station, by).await?;
+            let ways = client.plan(here_at, station, by).await?;
             pick(&ways, by, now, taken)
         };
         // There already, or no way arrives in time, is stored as no plan: an

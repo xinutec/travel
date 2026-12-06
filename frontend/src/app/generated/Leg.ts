@@ -55,6 +55,13 @@ be_there: BeThere | null,
  */
 leave: Leave | null, 
 /**
+ * The owner is at its boarding station, by their phone's last position
+ * (`leave::here`): that position's time, so an answer kept offline
+ * shows its age. Decided on the server; the device's own location only
+ * stands in while offline.
+ */
+here: string | null, 
+/**
  * The stored messages it was read from.
  */
 messages: Array<number>, 

@@ -95,6 +95,12 @@ pub struct Leg {
     /// When to set off for it from where the owner is, for a journey's first
     /// train, near the time (`leave.rs`).
     pub leave: Option<crate::leave::Leave>,
+    /// The owner is at its boarding station, by their phone's last position
+    /// (`leave::here`): that position's time, so an answer kept offline
+    /// shows its age. Decided on the server; the device's own location only
+    /// stands in while offline.
+    #[ts(type = "string | null")]
+    pub here: Option<DateTime<Utc>>,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
     pub messages: Vec<u64>,
@@ -364,6 +370,7 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
         arrive_by: when(r.get(crate::eurostar::ARRIVE_BY)),
         be_there: None,
         leave: None,
+        here: None,
         advice: r
             .get(crate::eurostar::ADVICE)
             .and_then(Value::as_bool)

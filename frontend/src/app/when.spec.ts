@@ -22,6 +22,7 @@ function leg(starts: When, ends: When = w({})): Leg {
     arrive_by: w({}),
     be_there: null,
     leave: null,
+    here: null,
     messages: [],
     status: null,
   };

@@ -10,7 +10,7 @@
     </mat-card>
   }
 
-  <app-next-up [legs]="loaded()" [now]="now()" />
+  <app-next-up [legs]="loaded()" [now]="now()" [live]="!!answer()" />
 
   @if (offline() && lastSeenAt) {
     <p class="offline">

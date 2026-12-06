@@ -118,7 +118,7 @@ export class Trips {
   );
   /** The answer, when there is one. A failed resource's `value()` throws,
    *  and one throwing binding stops the whole screen. */
-  private readonly answer = computed(() => {
+  readonly answer = computed(() => {
     const s = this.legs.status();
     return s === 'resolved' || s === 'reloading' || s === 'local' ? this.legs.value() : null;
   });

@@ -27,20 +27,24 @@ export class NextUp {
   readonly legs = input.required<Leg[]>();
   /** The reader's now; ticks in the parent so the countdown moves. */
   readonly now = input.required<Date>();
+  /** The legs are the server's fresh answer: it decides whether you are at
+   *  the station. Offline (a kept copy), the device's own location stands in. */
+  readonly live = input(true);
 
   private readonly here = inject(Here);
 
   /** The train you are on: while it runs, the card is about it. */
   readonly ride = computed(() => riding(this.legs(), this.now()));
-  readonly up = computed(() => next(this.legs(), this.now(), this.here.fix()));
+  readonly up = computed(() => next(this.legs(), this.now(), this.live() ? null : this.here.fix()));
 
   constructor() {
-    // Location only while a departure is near: nobody needs to be found at a
-    // station days ahead.
+    // The device's location only offline, and only while a departure is
+    // near: online the server knows (OwnTracks), and a Mac at home must
+    // never count as where you are.
     effect(() => {
       const n = next(this.legs(), this.now());
       const soon = n && n.at.getTime() - this.now().getTime() < WATCH_BEFORE_MS;
-      if (soon) this.here.start();
+      if (soon && !this.live()) this.here.start();
       else this.here.stop();
     });
   }

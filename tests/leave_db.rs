@@ -227,3 +227,31 @@ async fn a_station_placed_once_places_every_ticket_that_names_it() {
         })
     );
 }
+
+#[tokio::test]
+async fn the_itinerary_says_the_owner_is_at_the_station() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    sqlx::query(
+        "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw, \
+         extracted, extractor_version, extracted_at) VALUES (?, 'g1', ?, 's', 's', 'raw', ?, 'v', ?)",
+    )
+    .bind(OWNER)
+    .bind(Utc::now().naive_utc())
+    .bind(BOOKED.replace("2026-12-06", "2099-12-06"))
+    .bind(Utc::now().naive_utc())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let taken = Utc::now() - Duration::minutes(1);
+    at(&pool, 49.0094, 8.4037, taken).await;
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(legs[0].here, None, "the market square is not the station");
+
+    at(&pool, 48.9936, 8.4012, taken).await;
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(
+        legs[0].here.map(|t| t.timestamp()),
+        Some(taken.timestamp()),
+        "at the station, as of the fix"
+    );
+}

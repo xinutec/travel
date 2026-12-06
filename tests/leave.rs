@@ -99,8 +99,9 @@ mod journeys {
     use chrono::Duration;
     use serde_json::json;
     use travel::be_there::{BeThere, Source};
+    use travel::itinerary::Geo;
     use travel::itinerary::legs;
-    use travel::leave::{due, firsts, fresh, plannable, target};
+    use travel::leave::{Position, due, firsts, fresh, here, plannable, target};
 
     use super::utc;
 
@@ -127,6 +128,38 @@ mod journeys {
             .map(|l| l.name.clone().unwrap())
             .collect();
         assert_eq!(names, ["ICE 1", "RE 3"]);
+    }
+
+    #[test]
+    fn here_is_a_fresh_position_at_the_station_before_the_train_leaves() {
+        let mut leg = train("ICE 1", "2030-03-07T11:00:00Z", "2030-03-07T13:00:00Z");
+        leg.from.as_mut().unwrap().geo = Some(Geo {
+            lat: 48.9935,
+            lon: 8.4022,
+        });
+        let now = utc("2030-03-07T10:40:00Z");
+        let at = |lat: f64, lon: f64, mins_ago: i64| {
+            Some(Position {
+                at: Geo { lat, lon },
+                taken: now - Duration::minutes(mins_ago),
+            })
+        };
+        // 100 m away, two minutes ago: there, as of that fix.
+        assert_eq!(
+            here(&leg, at(48.9944, 8.4022, 2), now),
+            Some(now - Duration::minutes(2))
+        );
+        // A kilometre away; or there, but forty minutes ago: not there.
+        assert_eq!(here(&leg, at(49.0035, 8.4022, 2), now), None);
+        assert_eq!(here(&leg, at(48.9944, 8.4022, 40), now), None);
+        // Once the train has left, nobody is "at" its station for it.
+        assert_eq!(
+            here(&leg, at(48.9944, 8.4022, 2), utc("2030-03-07T11:01:00Z")),
+            None
+        );
+        // A station nobody placed: unknown, so not there.
+        leg.from.as_mut().unwrap().geo = None;
+        assert_eq!(here(&leg, at(48.9944, 8.4022, 2), now), None);
     }
 
     #[test]

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, Utc};
 use sqlx::MySqlPool;
 
 use crate::itinerary::{self, Leg};
@@ -65,6 +65,7 @@ pub async fn statuses(pool: &MySqlPool, user_id: &str) -> Result<HashMap<String,
 pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
     let mut all = legs(pool, user_id).await?;
     crate::station_geo::fill(&mut all, &crate::station_geo::known(pool).await?);
+    let pos = crate::leave::position(pool, user_id).await?;
     let mut known = statuses(pool, user_id).await?;
     let mut leaves = crate::leave::stored(pool, user_id).await?;
     for leg in &mut all {
@@ -73,6 +74,7 @@ pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
         leg.status = crate::status::newer(leg.status.take(), looked_up);
         leg.be_there = crate::be_there::be_there(leg);
         leg.leave = leg.key().and_then(|k| leaves.remove(&k));
+        leg.here = crate::leave::here(leg, pos, Utc::now());
     }
     Ok(all)
 }

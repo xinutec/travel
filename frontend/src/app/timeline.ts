@@ -169,6 +169,15 @@ const AT_STATION_M = 400;
 /** A fix vaguer than this says nothing about which building you are in. */
 const USEFUL_FIX_M = 1_000;
 
+/** How long the server's "at the station" stands without a newer answer. */
+const SERVER_HERE_MS = 30 * 60_000;
+
+/** The server saw the owner at `leg`'s station (`leave::here`), recently
+ *  enough to stand: a copy kept offline ages out. */
+export function serverSaysHere(leg: Leg, now: Date): boolean {
+  return !!leg.here && now.getTime() - Date.parse(leg.here) <= SERVER_HERE_MS;
+}
+
 /** Whether a fix puts the phone at a place. Unknown counts as not there. */
 export function at(place: Geo | null | undefined, fix: Fix | null): boolean {
   if (!place || !fix || fix.accuracy > USEFUL_FIX_M) return false;
@@ -250,7 +259,7 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
       (!x.fare || x.fare.test(leg.ticket ?? '')),
   );
   const gates = g ? new Date(booked.getTime() - g.minutes * 60_000) : null;
-  const here = at(leg.from?.geo, fix);
+  const here = serverSaysHere(leg, now) || at(leg.from?.geo, fix);
   // A passed deadline gives way to the next: never "be there 12 minutes ago";
   // and once you are there, being there is done.
   const deadlines: [Stage, Date | null][] = [

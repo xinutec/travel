@@ -39,6 +39,7 @@ const leg = (p: Partial<Leg>): Leg => ({
   cancelled: false,
   arrive_by: w({}),
   leave: null,
+  here: null,
   messages: [1],
   status: null,
   ...p,
@@ -301,15 +302,41 @@ test('trips — the next train says where to be by when, and a day shows its cha
 
 // Location stays on the phone; without it the card asks you to be there, with
 // it (at the station) the card knows you are.
+// Online, the server decides where you are (OwnTracks): the card follows it.
 test('trips — at the station, the card says so and skips "be there by"', async ({ page }) => {
   await page.clock.install({ time: new Date('2099-03-07T10:20:00Z') });
-  await page.context().grantPermissions(['geolocation']);
-  await page.context().setGeolocation({ latitude: 51.5312, longitude: -0.1262, accuracy: 20 });
   await mockApi(page);
+  const there: Leg[] = LEGS.map((l, i) => (i === 0 ? { ...l, here: '2099-03-07T10:18:00Z' } : l));
+  await page.route('**/api/itinerary', (r) => r.fulfill({ json: there }));
   await page.goto('/');
   await page.getByText('You’re at London St Pancras Int’l').waitFor();
   await expect(page.locator('app-next-up')).toContainText('Gates close at');
   await expect(page.locator('app-next-up')).not.toContainText('Be at');
+});
+
+// Online, the device's own location does not count: a Mac at home is not
+// where you are.
+test('trips — online, the device’s own location is not where you are', async ({ page }) => {
+  await page.clock.install({ time: new Date('2099-03-07T10:00:00Z') });
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 51.5312, longitude: -0.1262, accuracy: 20 });
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('Be at').waitFor();
+  await expect(page.locator('app-next-up')).not.toContainText('You’re at');
+});
+
+// Offline (the itinerary kept from before), the device in your hand stands in.
+test('trips — offline, the phone’s own location says you are at the station', async ({ page }) => {
+  await page.clock.install({ time: new Date('2099-03-07T10:00:00Z') });
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 51.5312, longitude: -0.1262, accuracy: 20 });
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByText('Be at').waitFor();
+  await page.route('**/api/itinerary', (r) => r.abort());
+  await page.reload();
+  await page.getByText('You’re at London St Pancras Int’l').waitFor();
 });
 
 test('trips — without location, the card still asks you to be there by', async ({ page }) => {
