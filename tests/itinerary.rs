@@ -316,3 +316,37 @@ fn a_station_written_in_capitals_reads_in_normal_case() {
         "an unknown code stays a code"
     );
 }
+
+/// Eurostar's email names no number; its pass gives the number alone. Merged,
+/// the train is called by operator and number, and its key keeps the number.
+#[test]
+fn a_train_named_by_number_alone_is_called_by_its_operator_too() {
+    let email = serde_json::json!([{"@type": "TrainReservation", "reservationNumber": "TESTEN",
+        "reservationFor": {"@type": "TrainTrip", "provider": {"@type": "Organization", "name": "Eurostar"},
+            "departureStation": {"@type": "TrainStation", "name": "Paris Gare du Nord"},
+            "arrivalStation": {"@type": "TrainStation", "name": "London St Pancras"},
+            "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T17:06:00+01:00", "timezone": "Europe/Paris"}}}]);
+    let pass = serde_json::json!([{"@type": "TrainReservation", "reservationNumber": "TESTEN",
+        "reservationFor": {"@type": "TrainTrip", "trainNumber": "9999", "trainName": "Eurostar",
+            "departureStation": {"@type": "TrainStation", "name": "Paris Gare du Nord"},
+            "arrivalStation": {"@type": "TrainStation", "name": "London St Pancras"},
+            "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T17:06:00+01:00", "timezone": "Europe/Paris"}}}]);
+    let mut all = legs(&email.to_string(), 1).unwrap();
+    all.extend(legs(&pass.to_string(), 2).unwrap());
+    let merged = merge(all);
+    assert_eq!(merged.len(), 1);
+    assert_eq!(merged[0].name.as_deref(), Some("Eurostar 9999"));
+    assert_eq!(merged[0].train_number(), Some("9999"));
+    assert_eq!(
+        merged[0].key().as_deref(),
+        Some("Train|TESTEN|2030-03-07|9999")
+    );
+
+    // A name that already says its kind is left alone.
+    let ice = serde_json::json!([{"@type": "TrainReservation", "reservationNumber": "TESTIX",
+        "reservationFor": {"@type": "TrainTrip", "trainNumber": "ICE 9999", "provider": {"@type": "Organization", "name": "DB AG"},
+            "departureStation": {"@type": "TrainStation", "name": "A"}, "arrivalStation": {"@type": "TrainStation", "name": "B"},
+            "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T12:08:00+01:00"}}}]);
+    let ice = merge(legs(&ice.to_string(), 3).unwrap());
+    assert_eq!(ice[0].name.as_deref(), Some("ICE 9999"));
+}

@@ -644,6 +644,7 @@ pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
     out.retain(|l| !l.advice);
     for l in &mut out {
         l.status = l.reported.as_ref().and_then(|r| reported_status(l, r));
+        l.name_by_operator();
     }
     out.sort_by_key(sort_key);
     out
@@ -741,6 +742,19 @@ fn sort_key(l: &Leg) -> String {
 impl Leg {
     /// The train's number, the digits that end its name ("TGV INOUI 9577" →
     /// "9577"); `None` for a leg that is not a train or names none.
+    /// A train named by its number alone ("9047", as Eurostar's passes give
+    /// it) is called by its operator and number ("Eurostar 9047"), as a
+    /// ticket that names its kind is ("ICE 9590"). The number is unchanged.
+    fn name_by_operator(&mut self) {
+        let bare = self
+            .name
+            .as_deref()
+            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+        if let (true, Kind::Train, Some(op)) = (bare, self.kind, self.provider.as_deref()) {
+            self.name = Some(format!("{op} {}", self.name.as_deref().unwrap_or_default()));
+        }
+    }
+
     pub fn train_number(&self) -> Option<&str> {
         if self.kind != Kind::Train {
             return None;
