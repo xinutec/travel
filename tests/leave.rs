@@ -21,7 +21,10 @@ fn the_latest_way_that_still_arrives_in_time_is_taken() {
     // The tram at 10:20 (arriving 10:30) beats the 10:01 walk and the S-Bahns;
     // driving is apart, the latest drive arriving in time.
     assert_eq!(l.at, utc("2026-12-06T10:18:00Z"));
+    assert_eq!(l.arrives, Some(utc("2026-12-06T10:30:00Z")));
+    assert!(l.then.is_empty());
     assert_eq!(l.by_car, Some(utc("2026-12-06T10:25:00Z")));
+    assert_eq!(l.car_arrives, Some(utc("2026-12-06T10:30:00Z")));
     assert_eq!(
         l.ride,
         Some(FirstRide {
@@ -30,6 +33,31 @@ fn the_latest_way_that_still_arrives_in_time_is_taken() {
             at: utc("2026-12-06T10:20:00Z"),
         })
     );
+}
+
+#[test]
+fn a_change_is_named() {
+    let now = utc("2026-12-06T08:00:00Z");
+    let mut p = plan();
+    // The tram's way gains a second ride after the first.
+    let second = serde_json::json!({"mode": "BUS", "startTime": "2026-12-06T10:27:00Z",
+        "endTime": "2026-12-06T10:29:00Z", "from": {"name": "Hbf Süd"}, "to": {"name": "Hbf"},
+        "routeShortName": "62", "cancelled": false});
+    p["itineraries"][3]["legs"]
+        .as_array_mut()
+        .unwrap()
+        .insert(2, second);
+    let l = pick(&p, utc("2026-12-06T10:30:00Z"), now, now).unwrap();
+    assert_eq!(l.ride.unwrap().line, "Tram 2");
+    assert_eq!(l.then, ["Bus 62"]);
+}
+
+#[test]
+fn a_plan_stored_before_arrivals_were_kept_still_reads() {
+    let old = r#"{"at":"2026-12-06T10:22:00Z","ride":null,"by_car":null,
+        "planned_at":"2026-12-05T22:16:13Z","position_at":"2026-12-05T22:15:00Z"}"#;
+    let l: travel::leave::Leave = serde_json::from_str(old).unwrap();
+    assert_eq!((l.arrives, l.then.len(), l.car_arrives), (None, 0, None));
 }
 
 #[test]

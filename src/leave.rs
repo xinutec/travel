@@ -52,12 +52,23 @@ pub struct Leave {
     /// When to set off.
     #[ts(type = "string")]
     pub at: DateTime<Utc>,
+    /// When it gets to the station.
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub arrives: Option<DateTime<Utc>>,
     /// The first ride, or none when the way is on foot.
     pub ride: Option<FirstRide>,
-    /// When to set off by car instead: the drive alone, no parking.
+    /// The rides after the first, by line: where it changes.
+    #[serde(default)]
+    pub then: Vec<String>,
+    /// When to set off by car instead, and when it gets there: the drive
+    /// alone, no parking or dropping off.
     #[serde(default)]
     #[ts(type = "string | null")]
     pub by_car: Option<DateTime<Utc>>,
+    #[serde(default)]
+    #[ts(type = "string | null")]
+    pub car_arrives: Option<DateTime<Utc>>,
     /// When it was planned, and how old the position was then: a plan is as
     /// good as where it started.
     #[ts(type = "string")]
@@ -153,7 +164,13 @@ pub fn pick(
     planned_at: DateTime<Utc>,
     position_at: DateTime<Utc>,
 ) -> Option<Leave> {
-    let ways: Vec<(DateTime<Utc>, bool, Option<FirstRide>)> = ["itineraries", "direct"]
+    struct Way {
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+        car: bool,
+        rides: Vec<FirstRide>,
+    }
+    let ways: Vec<Way> = ["itineraries", "direct"]
         .iter()
         .filter_map(|k| plan.get(*k)?.as_array())
         .flatten()
@@ -164,21 +181,32 @@ pub fn pick(
             let cancelled = legs
                 .iter()
                 .any(|l| l.get("cancelled").and_then(Value::as_bool) == Some(true));
-            let car = legs.iter().any(is_car);
-            (end <= by && !cancelled).then(|| (start, car, legs.iter().find_map(ride)))
+            (end <= by && !cancelled).then(|| Way {
+                start,
+                end,
+                car: legs.iter().any(is_car),
+                rides: legs.iter().filter_map(ride).collect(),
+            })
         })
         .collect();
-    let by_car = ways.iter().filter(|w| w.1).map(|w| w.0).max();
+    let drive = ways.iter().filter(|w| w.car).max_by_key(|w| w.start);
+    let (by_car, car_arrives) = (drive.map(|w| w.start), drive.map(|w| w.end));
     ways.into_iter()
-        .filter(|w| !w.1)
+        .filter(|w| !w.car)
         // Latest start; on a tie, the one with a ride (walking is the fallback).
-        .max_by_key(|(start, _, ride)| (*start, ride.is_some()))
-        .map(|(at, _, ride)| Leave {
-            at,
-            ride,
-            by_car,
-            planned_at,
-            position_at,
+        .max_by_key(|w| (w.start, !w.rides.is_empty()))
+        .map(|w| {
+            let mut rides = w.rides.into_iter();
+            Leave {
+                at: w.start,
+                arrives: Some(w.end),
+                ride: rides.next(),
+                then: rides.map(|r| r.line).collect(),
+                by_car,
+                car_arrives,
+                planned_at,
+                position_at,
+            }
         })
 }
 

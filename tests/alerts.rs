@@ -178,7 +178,10 @@ mod leave {
                 from: "Marktplatz".into(),
                 at: utc(at) + Duration::minutes(3),
             }),
+            arrives: None,
+            then: Vec::new(),
             by_car: None,
+            car_arrives: None,
             planned_at: utc("2030-03-10T09:00:00Z"),
             position_at: utc("2030-03-10T08:58:00Z"),
         }

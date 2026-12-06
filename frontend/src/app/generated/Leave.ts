@@ -7,13 +7,22 @@ export type Leave = {
  */
 at: string, 
 /**
+ * When it gets to the station.
+ */
+arrives: string | null, 
+/**
  * The first ride, or none when the way is on foot.
  */
 ride: FirstRide | null, 
 /**
- * When to set off by car instead: the drive alone, no parking.
+ * The rides after the first, by line: where it changes.
  */
-by_car: string | null, 
+then: Array<string>, 
+/**
+ * When to set off by car instead, and when it gets there: the drive
+ * alone, no parking or dropping off.
+ */
+by_car: string | null, car_arrives: string | null, 
 /**
  * When it was planned, and how old the position was then: a plan is as
  * good as where it started.

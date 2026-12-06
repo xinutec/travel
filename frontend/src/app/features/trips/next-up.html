@@ -51,6 +51,7 @@
       </div>
       @if (leaving(); as t) {
         <div class="leave tnum">{{ t.transit }}</div>
+        <div class="way tnum">{{ t.way }}</div>
         @if (t.car) {
           <div class="car tnum">{{ t.car }}</div>
         }

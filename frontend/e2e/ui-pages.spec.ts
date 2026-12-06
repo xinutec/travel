@@ -330,8 +330,11 @@ test('trips — near the time, the card says when to leave and how', async ({ pa
           ...l,
           leave: {
             at: '2099-03-07T09:41:00Z',
+            arrives: '2099-03-07T10:12:00Z',
             ride: { line: 'Bus 390', from: 'Somewhere Very Long Road (Stop C)', at: '2099-03-07T09:44:00Z' },
+            then: ['S8'],
             by_car: '2099-03-07T09:52:00Z',
+            car_arrives: '2099-03-07T10:14:00Z',
             planned_at: '2099-03-07T08:58:00Z',
             position_at: '2099-03-07T08:57:00Z',
           },
@@ -341,9 +344,11 @@ test('trips — near the time, the card says when to leave and how', async ({ pa
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: planned }));
   await page.goto('/');
   const card = page.locator('app-next-up');
-  await expect(card.locator('.leave')).toContainText('Bus 390 at');
-  await expect(card.locator('.leave')).toContainText('from Somewhere Very Long Road (Stop C)');
+  await expect(card.locator('.leave')).toContainText('· arrive');
+  await expect(card.locator('.way')).toContainText('Bus 390 at');
+  await expect(card.locator('.way')).toContainText('from Somewhere Very Long Road (Stop C), then S8');
   await expect(card.locator('.car')).toContainText('By car: leave at');
+  await expect(card.locator('.car')).toContainText('· arrive');
   await card.screenshot({ path: testInfo.outputPath('leave.png') });
   await expectCleanLayout(page, testInfo);
 });
@@ -361,8 +366,11 @@ test('trips — the evening before, the card says roughly when to leave', async 
           be_there: { utc: l.starts.utc!, source: 'departure', says: null },
           leave: {
             at: '2099-03-07T10:51:00Z',
+            arrives: '2099-03-07T11:15:00Z',
             ride: { line: 'Tram 2', from: 'Marktplatz', at: '2099-03-07T10:54:00Z' },
+            then: [],
             by_car: '2099-03-07T11:12:00Z',
+            car_arrives: '2099-03-07T11:21:00Z',
             planned_at: '2099-03-06T18:58:00Z',
             position_at: '2099-03-06T18:57:00Z',
           },

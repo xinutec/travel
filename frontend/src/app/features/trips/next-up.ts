@@ -72,11 +72,17 @@ export class NextUp {
     const at = new Date(l.at);
     const roughly = at.getTime() - now > 3 * 3_600_000 ? 'about ' : 'at ';
     const when = at.getTime() <= now ? 'Leave now' : `Leave ${roughly}${CLOCK.format(at)}`;
-    const way = l.ride ? `${l.ride.line} at ${CLOCK.format(new Date(l.ride.at))} from ${l.ride.from}` : 'on foot';
+    const arrive = (t: string | null) => (t ? ` · arrive ${CLOCK.format(new Date(t))}` : '');
+    const then = l.then.length ? `, then ${l.then.join(', then ')}` : '';
+    const way = l.ride ? `${l.ride.line} at ${CLOCK.format(new Date(l.ride.at))} from ${l.ride.from}${then}` : 'On foot';
     const car = l.by_car ? new Date(l.by_car) : null;
     return {
-      transit: `${when} · ${way}`,
-      car: car && car.getTime() > now ? `By car: leave ${roughly}${CLOCK.format(car)}` : null,
+      transit: `${when}${arrive(l.arrives)}`,
+      way,
+      car:
+        car && car.getTime() > now
+          ? `By car: leave ${roughly}${CLOCK.format(car)}${arrive(l.car_arrives)}`
+          : null,
     };
   });
   readonly departs = computed(() => {
