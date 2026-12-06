@@ -56,23 +56,25 @@
     </h3>
     <app-day-strip class="day-strip" [legs]="day.legs" [now]="now()" />
     @for (leg of day.legs; track $index) {
-      @if (isPast(leg, now()) && !isOpen(leg)) {
-        <button class="done" (click)="toggle(leg)" [attr.aria-label]="'Show ' + doneLine(leg)">
+      @if (isPast(leg, now())) {
+        <!-- One row opens and folds it, so its arrow never moves. -->
+        <button
+          class="done"
+          (click)="toggle(leg)"
+          [attr.aria-expanded]="isOpen(leg)"
+          [attr.aria-label]="(isOpen(leg) ? 'Fold ' : 'Show ') + doneLine(leg)"
+        >
           <mat-icon aria-hidden="true">check</mat-icon>
           <span class="line">{{ doneLine(leg) }}</span>
-          <mat-icon aria-hidden="true">expand_more</mat-icon>
+          <mat-icon aria-hidden="true">{{ isOpen(leg) ? 'expand_less' : 'expand_more' }}</mat-icon>
         </button>
-      } @else {
+      }
+      @if (!isPast(leg, now()) || isOpen(leg)) {
       <mat-card appearance="outlined" class="leg" [class.cancelled]="isCancelled(leg)">
         <mat-card-content>
           <div class="head">
             <mat-icon aria-hidden="true">{{ icon(leg.kind) }}</mat-icon>
             <span class="name">{{ leg.name ?? leg.provider ?? leg.kind }}</span>
-            @if (isPast(leg, now())) {
-              <button mat-icon-button class="fold" aria-label="Fold to one line" (click)="toggle(leg)">
-                <mat-icon>expand_less</mat-icon>
-              </button>
-            }
             @if (isCancelled(leg)) {
               <span class="status">Cancelled</span>
             }

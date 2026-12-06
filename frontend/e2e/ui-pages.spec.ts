@@ -626,10 +626,17 @@ test('trips — a leg whose arrival time has gone stays with its day, in one lin
   await page.screenshot({ path: testInfo.outputPath('folded.png') });
   await expectCleanLayout(page, testInfo);
 
+  // The arrow that opens it and the one that folds it sit in one place, so
+  // a second tap undoes the first.
+  const openArrow = await done.locator('mat-icon', { hasText: 'expand_more' }).boundingBox();
   await done.click();
   await expect(page.locator('.leg .name', { hasText: 'Eurostar' })).toBeVisible();
-  await page.getByRole('button', { name: 'Fold to one line' }).click();
-  await expect(page.locator('button.done', { hasText: 'Eurostar' })).toBeVisible();
+  const foldArrow = await done.locator('mat-icon', { hasText: 'expand_less' }).boundingBox();
+  await page.screenshot({ path: testInfo.outputPath('opened.png') });
+  expect(Math.abs(foldArrow!.x - openArrow!.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(foldArrow!.y - openArrow!.y)).toBeLessThanOrEqual(2);
+  await done.click();
+  await expect(page.locator('.leg .name', { hasText: 'Eurostar' })).toHaveCount(0);
 });
 
 // A late train says how late, at both ends, and where the platform moved to.
