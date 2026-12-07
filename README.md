@@ -3,7 +3,8 @@
 Travel on the Xinutec fleet. First, every reservation in one place: trains,
 flights, hotels, events, appointments.
 Reads them from Gmail, extracts them with KDE's kitinerary, keeps the tickets
-offline on the phone, and writes each leg to the calendar.
+offline on the phone, and says when to leave and how, live; on weekdays, the
+commute between home and work too.
 
 Design: [`docs/design/overview.md`](docs/design/overview.md). What comes
 next, and the goal: [`docs/roadmap.md`](docs/roadmap.md).
@@ -28,6 +29,15 @@ In a browser, ntfy's web app needs three things once: sign in before opening the
 topic (after signing in it shows its start page, not the topic), allow
 notifications, and turn on Background notifications in its settings, or alerts
 stop when the tab closes.
+
+## Commute
+
+Set Home and Work in Settings. On weekdays the server plans the way between
+them by TfL's open API (`TFL_BASE_URL`, no key) and follows the owner from
+the door to the train, reading where they are and what they are doing from
+health (`HEALTH_URL`, `HEALTH_TOKEN`: health's `INTERNAL_TOKEN_TRAVEL`).
+Without health it knows neither where the owner is nor how long their walk
+takes, and plans nothing.
 
 ## Develop
 

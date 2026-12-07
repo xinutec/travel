@@ -215,16 +215,19 @@ shown as written; a UTC instant with no zone is shown as UTC.
 
 ## 5. Offline
 
-Reservations and documents sync to the phone with life's local-first pattern
-(`~/Code/life/docs/design/sync.md`). The ticket must open with no signal: a
-station barrier, a plane, a border. The server is the only writer for
-extracted fields, so conflicts reduce to user notes and overrides.
+The ticket must open with no signal: a station barrier, a plane, a border.
+The itinerary and its tickets are kept on the phone twice: in the service
+worker's cache, and as the app's own copy of the last answer
+(`frontend/src/app/kept.ts`), so one opens when the worker has nothing. The
+server is the only writer, so there is nothing to reconcile. Syncing edits
+back (life's local-first pattern, `~/Code/life/docs/design/sync.md`) waits
+for there being something to edit.
 
 ## 6. Out to the user
 
-- **Calendar.** Each leg is written to Nextcloud over CalDAV with ref and seat.
-  These events are ours, so they can be corrected; events Gmail makes cannot be
-  edited through the API.
+- **Calendar (not built; parked in the roadmap).** Each leg would be written
+  to Nextcloud over CalDAV with ref and seat: events of ours can be corrected,
+  where events Gmail makes cannot be edited through the API.
 - **Live status.** Near departure the server follows each train in
   Transitous, which gathers the operators' real-time feeds, and the operators'
   delay emails fill in where it cannot: [`status.md`](status.md). Flights need a
