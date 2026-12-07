@@ -13,11 +13,12 @@ line: string,
  */
 towards: string | null, 
 /**
- * Leave home by: the departure less the walk most days take at most.
+ * Leave by: the departure less the walk most days take at most.
  */
 leave_by: string, departs: string, 
 /**
- * At work: the planner's ride, moved by how the live train differs.
+ * At the other end: the planner's ride, moved by how the live train
+ * differs.
  */
 arrives: string, changes: number, 
 /**

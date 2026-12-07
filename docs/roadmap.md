@@ -30,9 +30,9 @@ from Transitous, the boarding country's feed for the departure
 platforms, cancellations and the time to leave; when to leave and how, from
 where the owner is (OwnTracks, read from health), and the walk between
 two stations; the way home after a journey's last train, to a home set in
-Settings; the working morning, home to a work set in Settings by TfL's live
-trains, timed by the owner's own walk from health; the mail nothing was
-found in, by sender.
+Settings; the weekday commute both ways, between home and a work set in
+Settings, by TfL's live trains, timed by the owner's own walk from health;
+the mail nothing was found in, by sender.
 
 ### 1. Complete the view
 

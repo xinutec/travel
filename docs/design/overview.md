@@ -129,18 +129,19 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   then every ten minutes from where the owner is, until home or three hours
   after arriving; the soonest way, fewer changes winning a close race, and by
   car. The card says "Then home by …" on board and "Home by …" after.
-- **The working morning.** Monday to Friday, 05:00 to 14:00 London time,
-  while a fresh position puts the owner within 150 m of home, the loop plans
-  the way to work each minute (`src/morning.rs`, TfL's open API in
-  `src/tfl.rs`). The day's station is the first ride of TfL's way from home,
-  found once a day. The walk to it is the owner's own: health's journeys from
-  home to work (`walking`, p80 to time leaving, median shown), asked every six
-  hours, TfL's estimate until health has one. From the moment the owner would
-  be on the platform, TfL plans the fastest ways on; each catches the live
-  train on its line and direction nearest its timetabled one, and reaches work
-  later or sooner by the same difference. The card shows the soonest three,
-  when to leave for the first, and any line on them not on Good Service; a
-  plan more than five minutes old is not shown (the owner left).
+- **The commute.** Monday to Friday, London time, the loop plans the way to
+  work from 05:00 to 14:00 while a fresh position puts the owner within
+  150 m of home, and the way home from 14:00 to midnight while it puts them
+  within 150 m of work (`src/commute.rs`, TfL's open API in `src/tfl.rs`).
+  Each way has its own station, the first ride of TfL's way from where it
+  starts, found once a day, and its own walk: health's journeys that way
+  (`walking`, p80 to time leaving, median shown), asked every six hours,
+  TfL's estimate until health has one. From the moment the owner would be
+  on the platform, TfL plans the fastest ways on; each catches the live train
+  on its line and direction nearest its timetabled one, and arrives later or
+  sooner by the same difference. The card shows the soonest three, when to
+  leave for the first, and any line on them not on Good Service; a plan more
+  than five minutes old is not shown (the owner left).
 - **One pass a minute.** The loop builds the itinerary once per tick and
   hands it to every step (live status, leave plan and alert, walks, the way
   home), so they read the same legs; what a step writes the others see next

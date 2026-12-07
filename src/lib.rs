@@ -5,6 +5,7 @@
 pub mod alerts;
 pub mod be_there;
 pub mod booking;
+pub mod commute;
 pub mod config;
 pub mod db;
 pub mod documents;
@@ -17,7 +18,6 @@ pub mod homeward;
 pub mod html;
 pub mod itinerary;
 pub mod leave;
-pub mod morning;
 pub mod nextcloud;
 pub mod pending_login;
 pub mod prune;

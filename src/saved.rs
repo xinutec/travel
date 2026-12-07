@@ -1,7 +1,7 @@
 //! The owner's own places, as they set them in Settings: home, where the way
-//! home after a journey's last train goes, and work, where the weekday morning
-//! goes. Never inferred: health infers both, but an office move counts here
-//! the day it is set.
+//! home after a journey's last train goes, and work; the weekday commute runs
+//! between the two. Never inferred: health infers both, but an office move
+//! counts here the day it is set.
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};

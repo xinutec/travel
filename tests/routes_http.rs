@@ -35,7 +35,7 @@ const API: [(&str, &str); 12] = [
     ("GET", "/api/me"),
     ("GET", "/api/gmail"),
     ("GET", "/api/alerts"),
-    ("GET", "/api/morning"),
+    ("GET", "/api/commute"),
     ("GET", "/api/saved/home"),
     ("PUT", "/api/saved/work"),
     ("DELETE", "/api/saved/home"),

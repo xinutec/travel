@@ -1,6 +1,6 @@
 //! Transport for London's open API (api.tfl.gov.uk, no key needed): the
 //! journey planner, live departures at a station, and line status. The
-//! morning plan (`morning.rs`) reads all three. Parsing is apart from the
+//! commute (`commute.rs`) reads all three. Parsing is apart from the
 //! calls, so it is tested on recorded answers.
 
 use anyhow::{Context, Result, bail};
@@ -13,7 +13,7 @@ use ts_rs::TS;
 const USER_AGENT: &str = "travel-itinerary/0.1 (self-hosted)";
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// The modes a London morning is planned over: rail that TfL tracks live,
+/// The modes a London commute is planned over: rail that TfL tracks live,
 /// and the walks between.
 const MODES: &str = "tube,overground,elizabeth-line,dlr,walking";
 

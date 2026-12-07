@@ -2,7 +2,7 @@
 import type { WalkSource } from "./WalkSource";
 
 /**
- * The walk from home to the platform, in minutes.
+ * The walk from where the owner is to the platform, in minutes.
  */
 export type StationWalk = { 
 /**

@@ -1,6 +1,6 @@
-<mat-card appearance="outlined" class="morning">
+<mat-card appearance="outlined" class="commute">
   <mat-card-content>
-    <div class="kicker">This morning</div>
+    <div class="kicker">{{ kicker() }}</div>
     @if (first(); as c) {
       <div class="headline">
         <b class="tnum">{{ leave(c) }}</b> for the {{ c.line }} at <b class="tnum">{{ clock(c.departs) }}</b>
@@ -9,7 +9,7 @@
         @if (c.towards) {
           towards {{ c.towards }} ·
         }
-        at work {{ clock(c.arrives) }}
+        {{ there(c) }}
         @if (c.changes) {
           · {{ c.changes }} {{ c.changes === 1 ? 'change' : 'changes' }}
         }
@@ -19,13 +19,13 @@
       </div>
       @for (o of others(); track o.departs) {
         <div class="other tnum">
-          or the {{ o.line }} at {{ clock(o.departs) }}, at work {{ clock(o.arrives) }}
+          or the {{ o.line }} at {{ clock(o.departs) }}, {{ there(o) }}
         </div>
       }
     } @else {
-      <div class="headline">No train to catch from {{ morning().station }} just now</div>
+      <div class="headline">No train to catch from {{ commute().station }} just now</div>
     }
-    @for (t of morning().troubles; track t.line) {
+    @for (t of commute().troubles; track t.line) {
       <div class="trouble">{{ t.line }}: {{ t.status }}</div>
     }
     <div class="why">{{ walk() }}</div>

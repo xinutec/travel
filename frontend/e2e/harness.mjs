@@ -18,7 +18,7 @@ export default {
     '/api/alerts': { sends: false, subscribe: null },
     '/api/saved/home': null,
     '/api/saved/work': null,
-    '/api/morning': null,
+    '/api/commute': null,
     '/api/unread': [],
     '/api/itinerary': [
       {

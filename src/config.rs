@@ -25,7 +25,7 @@ pub struct Config {
     pub extractor: String,
     /// The Transitous server live status reads (`status/transitous.rs`).
     pub transitous_base_url: String,
-    /// TfL's open API (`tfl.rs`), for the working morning.
+    /// TfL's open API (`tfl.rs`), for the commute.
     pub tfl_base_url: String,
     /// Where alerts about the owner's trains go (`alerts.rs`); unset, none are sent.
     pub ntfy: Option<NtfyConfig>,

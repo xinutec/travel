@@ -152,14 +152,14 @@ pub async fn itinerary(
     ))
 }
 
-/// GET /api/morning → the working morning the loop last planned, or `null`
-/// (not a working morning, not at home, or no work set).
-pub async fn morning(
+/// GET /api/commute → the commute the loop last planned, either way, or
+/// `null` (not its hours, not at its start, or no home or work set).
+pub async fn commute(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-) -> Result<Json<Option<crate::morning::Morning>>, AppError> {
+) -> Result<Json<Option<crate::commute::Commute>>, AppError> {
     Ok(Json(
-        crate::morning::shown(&app.pool, &user.user_id, chrono::Utc::now()).await?,
+        crate::commute::shown(&app.pool, &user.user_id, chrono::Utc::now()).await?,
     ))
 }
 

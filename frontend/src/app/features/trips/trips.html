@@ -10,8 +10,8 @@
     </mat-card>
   }
 
-  @if (morningShown(); as m) {
-    <app-morning-card [morning]="m" [now]="now()" />
+  @if (commuteShown(); as c) {
+    <app-commute-card [commute]="c" [now]="now()" />
   }
   <app-next-up [legs]="loaded()" [now]="now()" [live]="!!answer()" />
 

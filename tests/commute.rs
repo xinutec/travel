@@ -1,8 +1,8 @@
-//! The working morning's rules: when it is one, and which trains to catch from
+//! The commute's rules: when each way is due, and which trains to catch from
 //! the platform, timed by the owner's own walk.
 
 use chrono::{DateTime, Duration, Utc};
-use travel::morning::{StationWalk, WalkSource, catches, working_morning};
+use travel::commute::{Bound, StationWalk, WalkSource, catches, due};
 use travel::tfl::{arrivals, routes};
 
 fn utc(s: &str) -> DateTime<Utc> {
@@ -24,14 +24,19 @@ fn walk(p80: f64) -> StationWalk {
 }
 
 #[test]
-fn a_working_morning_is_a_weekday_in_london_hours() {
+fn to_work_is_a_weekday_morning_and_home_the_afternoon_and_evening() {
     // The 7th is a Monday, the 5th a Saturday.
-    assert!(working_morning(utc("2026-12-07T08:00:00Z")));
-    assert!(!working_morning(utc("2026-12-07T04:30:00Z")));
-    assert!(!working_morning(utc("2026-12-07T14:30:00Z")));
-    assert!(!working_morning(utc("2026-12-05T08:00:00Z")));
+    assert!(due(Bound::Work, utc("2026-12-07T08:00:00Z")));
+    assert!(!due(Bound::Work, utc("2026-12-07T04:30:00Z")));
+    assert!(!due(Bound::Work, utc("2026-12-07T14:30:00Z")));
+    assert!(!due(Bound::Work, utc("2026-12-05T08:00:00Z")));
     // Summer: 04:30 UTC is 05:30 in London.
-    assert!(working_morning(utc("2026-06-08T04:30:00Z")));
+    assert!(due(Bound::Work, utc("2026-06-08T04:30:00Z")));
+    // Home: from two in the afternoon until midnight; never in the morning.
+    assert!(due(Bound::Home, utc("2026-12-07T19:20:00Z")));
+    assert!(due(Bound::Home, utc("2026-12-07T23:59:00Z")));
+    assert!(!due(Bound::Home, utc("2026-12-07T08:00:00Z")));
+    assert!(!due(Bound::Home, utc("2026-12-05T19:20:00Z")));
 }
 
 #[test]

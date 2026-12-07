@@ -27,4 +27,5 @@ export type { Role } from './generated/Role';
 export type { SavedPlace } from './generated/SavedPlace';
 export type { Catch } from './generated/Catch';
 export type { LineStatus } from './generated/LineStatus';
-export type { Morning } from './generated/Morning';
+export type { Bound } from './generated/Bound';
+export type { Commute } from './generated/Commute';

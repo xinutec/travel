@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { AlertsStatus, GmailStatus, Leave, Leg, Morning, Pdf, SavedPlace, Unread, When } from '../src/app/models';
+import type { AlertsStatus, GmailStatus, Commute, Leave, Leg, Pdf, SavedPlace, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -179,7 +179,7 @@ async function mockApi(
   await page.route('**/api/alerts', (r) => r.fulfill({ json: alerts }));
   await page.route('**/api/saved/*', (r) => r.fulfill({ json: null satisfies SavedPlace | null }));
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: LEGS }));
-  await page.route('**/api/morning', (r) => r.fulfill({ json: null satisfies Morning | null }));
+  await page.route('**/api/commute', (r) => r.fulfill({ json: null satisfies Commute | null }));
   await page.route('**/api/unread', (r) => r.fulfill({ json: UNREAD }));
 }
 
@@ -321,7 +321,7 @@ test('settings — home and work, both set, are shown @ phone width', async ({ p
   await mockSaved(page, 'home', { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 });
   await mockSaved(page, 'work', { label: '2 Example Square, Camden', lat: 51.54, lon: -0.14 });
   await page.goto('/settings');
-  await expect(card(page, 'work').getByText('Weekday mornings are planned to here.')).toBeVisible();
+  await expect(card(page, 'work').getByText('Weekday commutes are planned between here and home.')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('home-and-work.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
 });
@@ -690,12 +690,13 @@ test('trips — on board, the card says where and when the train arrives', async
   await expectCleanLayout(page, testInfo);
 });
 
-// A working morning at home: when to leave for which train, the others after
-// it, a line in trouble, and whose walk times it.
-test('trips — the working morning says when to leave for which train @ phone width', async ({ page }, testInfo) => {
+// The commute, to work in the morning: when to leave for which train, the
+// others after it, a line in trouble, and whose walk times it.
+test('trips — the morning commute says when to leave for which train @ phone width', async ({ page }, testInfo) => {
   await page.clock.install({ time: new Date('2099-03-09T08:00:00Z') });
   await mockApi(page);
-  const morning: Morning = {
+  const morning: Commute = {
+    bound: 'work',
     station: 'Example Park',
     walk: { median_min: 12, p80_min: 14, n: 59, source: 'health' },
     catches: [
@@ -721,9 +722,10 @@ test('trips — the working morning says when to leave for which train @ phone w
     troubles: [{ line: 'Jubilee', status: 'Minor Delays', reason: null }],
     planned_at: '2099-03-09T07:59:00Z',
   };
-  await page.route('**/api/morning', (r) => r.fulfill({ json: morning }));
+  await page.route('**/api/commute', (r) => r.fulfill({ json: morning }));
   await page.goto('/');
-  const card = page.locator('app-morning-card');
+  const card = page.locator('app-commute-card');
+  await expect(card.locator('.kicker')).toHaveText('This morning');
   await expect(card.locator('.headline')).toContainText('Leave by');
   await expect(card.locator('.headline')).toContainText('for the Metropolitan at');
   await expect(card.locator('.sub')).toContainText('towards Aldgate · at work');
@@ -733,5 +735,41 @@ test('trips — the working morning says when to leave for which train @ phone w
     'Walk to Example Park: 12 min most days, 14 at most · your last 59 walks',
   );
   await page.screenshot({ path: testInfo.outputPath('morning.png'), fullPage: true });
+  await expectCleanLayout(page, testInfo);
+});
+
+// The way home in the evening: the same card, said from work.
+test('trips — the evening commute says when to leave work and when you are home @ phone width', async ({
+  page,
+}, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-09T19:00:00Z') });
+  await mockApi(page);
+  const evening: Commute = {
+    bound: 'home',
+    station: 'Example Cross',
+    walk: { median_min: 9, p80_min: 11, n: 80, source: 'health' },
+    catches: [
+      {
+        line: 'Metropolitan',
+        towards: 'Uxbridge',
+        leave_by: '2099-03-09T19:12:00Z',
+        departs: '2099-03-09T19:23:00Z',
+        arrives: '2099-03-09T20:05:00Z',
+        changes: 0,
+        live: true,
+      },
+    ],
+    troubles: [],
+    planned_at: '2099-03-09T18:59:00Z',
+  };
+  await page.route('**/api/commute', (r) => r.fulfill({ json: evening }));
+  await page.goto('/');
+  const card = page.locator('app-commute-card');
+  await expect(card.locator('.kicker')).toHaveText('Going home');
+  await expect(card.locator('.sub')).toContainText('towards Uxbridge · home at');
+  await expect(card.locator('.why')).toHaveText(
+    'Walk to Example Cross: 9 min most days, 11 at most · your last 80 walks',
+  );
+  await page.screenshot({ path: testInfo.outputPath('evening.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
 });

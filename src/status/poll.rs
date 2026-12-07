@@ -345,8 +345,8 @@ pub async fn periodic(app: AppState) {
         if let Err(e) = crate::homeward::plan_due_with(&app, &owner, now, &legs).await {
             tracing::warn!("planning the way home failed: {e:#}");
         }
-        if let Err(e) = crate::morning::plan_due_with(&app, &owner, now).await {
-            tracing::warn!("planning the morning failed: {e:#}");
+        if let Err(e) = crate::commute::plan_due_with(&app, &owner, now).await {
+            tracing::warn!("planning the commute failed: {e:#}");
         }
         if let Some(cfg) = &app.cfg.ntfy {
             let to = Ntfy {

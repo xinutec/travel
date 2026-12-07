@@ -1,7 +1,8 @@
-//! The working morning, planned by the minute loop against stand-ins for TfL
-//! and health: at home on a weekday it is planned and shown, with the walk
-//! health measured; the day's station is found once; away from home, or at
-//! the weekend, there is none. Needs the gate's MariaDB.
+//! The commute, planned by the minute loop against stand-ins for TfL and
+//! health: to work from home on a weekday morning, home from work in the
+//! evening, each with the walk health measured and its own station found
+//! once a day; between the two, or at the weekend, none. Needs the gate's
+//! MariaDB.
 
 mod app_config;
 mod common;
@@ -14,13 +15,13 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use chrono::{DateTime, Utc};
 use health_api::v1::{JOURNEYS, Journeys, Spread};
+use travel::commute::{Bound, WalkSource, plan_due_with, shown};
 use travel::config::{Config, HealthConfig};
 use travel::leave::{Position, store_position};
-use travel::morning::{WalkSource, plan_due_with, shown};
 use travel::saved::{Role, SavedPlace};
 use travel::state::AppState;
 
-const OWNER: &str = "morning-owner";
+const OWNER: &str = "commute-owner";
 const FROM_HOME: &str = include_str!("fixtures/tfl/journey.json");
 const FROM_STATION: &str = include_str!("fixtures/tfl/from_station.json");
 const ARRIVALS: &str = include_str!("fixtures/tfl/arrivals.json");
@@ -36,10 +37,10 @@ fn utc(s: &str) -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
 }
 
-/// How often the planner was asked from home (a point) and from a station.
+/// How often the planner was asked from a place (a point) and from a station.
 #[derive(Default)]
 struct Asked {
-    from_home: AtomicUsize,
+    from_place: AtomicUsize,
     from_station: AtomicUsize,
 }
 
@@ -49,7 +50,7 @@ async fn journey(
 ) -> ([(&'static str, &'static str); 1], &'static str) {
     let json = [("content-type", "application/json")];
     if from.contains(',') {
-        asked.from_home.fetch_add(1, Ordering::SeqCst);
+        asked.from_place.fetch_add(1, Ordering::SeqCst);
         (json, FROM_HOME)
     } else {
         asked.from_station.fetch_add(1, Ordering::SeqCst);
@@ -92,7 +93,7 @@ async fn stand_ins() -> (String, Arc<Asked>) {
 }
 
 #[tokio::test]
-async fn the_morning_is_planned_at_home_on_a_weekday_and_not_otherwise() {
+async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     let (pool, _guard) = common::setup(OWNER).await;
     let (base, asked) = stand_ins().await;
     let app = AppState::new(
@@ -141,12 +142,18 @@ async fn the_morning_is_planned_at_home_on_a_weekday_and_not_otherwise() {
     .await
     .unwrap();
 
-    assert!(plan_due_with(&app, OWNER, now).await.unwrap());
+    assert_eq!(
+        plan_due_with(&app, OWNER, now).await.unwrap(),
+        Some(Bound::Work)
+    );
     let m = shown(&pool, OWNER, now)
         .await
         .unwrap()
         .expect("planned and shown");
-    assert_eq!(m.station, "Finchley Road");
+    assert_eq!(
+        (m.bound, m.station.as_str()),
+        (Bound::Work, "Finchley Road")
+    );
     // The owner's own walk, from health.
     assert_eq!((m.walk.source, m.walk.p80_min), (WalkSource::Health, 14.0));
     assert_eq!(m.catches.len(), 3);
@@ -160,21 +167,46 @@ async fn the_morning_is_planned_at_home_on_a_weekday_and_not_otherwise() {
     // A minute later the day's station is kept: the planner is asked only
     // from the station.
     let later = now + chrono::Duration::minutes(1);
-    assert!(plan_due_with(&app, OWNER, later).await.unwrap());
-    assert_eq!(asked.from_home.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        plan_due_with(&app, OWNER, later).await.unwrap(),
+        Some(Bound::Work)
+    );
+    assert_eq!(asked.from_place.load(Ordering::SeqCst), 1);
     assert_eq!(asked.from_station.load(Ordering::SeqCst), 2);
 
     // Out of the door: no plan, and none shown.
-    store_position(&pool, OWNER, at(51.53, -0.12, later), Some(8.0))
+    let away = at(51.52, -0.15, later);
+    store_position(&pool, OWNER, away, Some(8.0)).await.unwrap();
+    assert_eq!(plan_due_with(&app, OWNER, later).await.unwrap(), None);
+    assert_eq!(shown(&pool, OWNER, later).await.unwrap(), None);
+
+    // At work that evening: the way home, from its own station lookup.
+    let evening = utc("2026-12-07T19:20:00Z");
+    store_position(&pool, OWNER, at(51.5308, -0.1238, evening), Some(8.0))
         .await
         .unwrap();
-    assert!(!plan_due_with(&app, OWNER, later).await.unwrap());
-    assert_eq!(shown(&pool, OWNER, later).await.unwrap(), None);
+    assert_eq!(
+        plan_due_with(&app, OWNER, evening).await.unwrap(),
+        Some(Bound::Home)
+    );
+    let e = shown(&pool, OWNER, evening)
+        .await
+        .unwrap()
+        .expect("the way home");
+    assert_eq!(e.bound, Bound::Home);
+    assert_eq!(asked.from_place.load(Ordering::SeqCst), 2);
+
+    // At work in the morning: neither way.
+    let morning = utc("2026-12-08T09:30:00Z");
+    store_position(&pool, OWNER, at(51.5308, -0.1238, morning), Some(8.0))
+        .await
+        .unwrap();
+    assert_eq!(plan_due_with(&app, OWNER, morning).await.unwrap(), None);
 
     // Saturday at home: none either.
     let saturday = utc("2026-12-12T09:00:00Z");
     store_position(&pool, OWNER, at(HOME.lat, HOME.lon, saturday), Some(8.0))
         .await
         .unwrap();
-    assert!(!plan_due_with(&app, OWNER, saturday).await.unwrap());
+    assert_eq!(plan_due_with(&app, OWNER, saturday).await.unwrap(), None);
 }
