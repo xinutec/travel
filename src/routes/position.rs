@@ -49,21 +49,13 @@ pub async fn record(
     let Some(at) = DateTime::from_timestamp(fix.at, 0).filter(|_| valid) else {
         return Ok(StatusCode::UNPROCESSABLE_ENTITY);
     };
-    // A late, older fix (OwnTracks re-sends its queue) never replaces a newer one.
-    sqlx::query(
-        "INSERT INTO last_position (user_id, lat, lon, taken_at, accuracy) VALUES (?, ?, ?, ?, ?) \
-         ON DUPLICATE KEY UPDATE \
-           lat = IF(VALUES(taken_at) >= taken_at, VALUES(lat), lat), \
-           lon = IF(VALUES(taken_at) >= taken_at, VALUES(lon), lon), \
-           accuracy = IF(VALUES(taken_at) >= taken_at, VALUES(accuracy), accuracy), \
-           taken_at = GREATEST(taken_at, VALUES(taken_at))",
-    )
-    .bind(&owner)
-    .bind(fix.lat)
-    .bind(fix.lon)
-    .bind(at.naive_utc())
-    .bind(fix.accuracy)
-    .execute(&app.pool)
-    .await?;
+    let pos = crate::leave::Position {
+        at: crate::itinerary::Geo {
+            lat: fix.lat,
+            lon: fix.lon,
+        },
+        taken: at,
+    };
+    crate::leave::store_position(&app.pool, &owner, pos, fix.accuracy).await?;
     Ok(StatusCode::NO_CONTENT)
 }

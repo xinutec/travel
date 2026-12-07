@@ -15,6 +15,7 @@ pub fn config() -> Config {
         extractor: "/nonexistent".into(),
         transitous_base_url: "http://127.0.0.1:1".into(),
         ntfy: None,
+        health: None,
         position_token: None,
         session_secret: "test-session-secret-at-least-32-chars!".into(),
         nc_base_url: "https://nc.example".into(),

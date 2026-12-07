@@ -27,6 +27,9 @@ pub struct Config {
     pub transitous_base_url: String,
     /// Where alerts about the owner's trains go (`alerts.rs`); unset, none are sent.
     pub ntfy: Option<NtfyConfig>,
+    /// Health's internal API, where the owner's position is read each minute
+    /// (`health.rs`); unset, the position comes only from the push below.
+    pub health: Option<HealthConfig>,
     /// `POSITION_TOKEN`: what health's OwnTracks proxy presents when it hands
     /// over a fix (`routes/position.rs`); unset, no position is taken.
     pub position_token: Option<String>,
@@ -160,6 +163,7 @@ impl Config {
                 env_opt("NTFY_TOKEN"),
                 env_opt("NTFY_PUBLIC_URL"),
             ),
+            health: health_from(env_opt("HEALTH_URL"), env_opt("HEALTH_TOKEN")),
             position_token: env_opt("POSITION_TOKEN"),
             session_secret,
             nc_base_url,
@@ -169,6 +173,21 @@ impl Config {
             dev_login_user,
         })
     }
+}
+
+/// Health's internal API and the token that names travel to it.
+#[derive(Clone, Debug)]
+pub struct HealthConfig {
+    pub url: String,
+    pub token: String,
+}
+
+/// Both of `HEALTH_URL` and `HEALTH_TOKEN`, or no reading from health.
+fn health_from(url: Option<String>, token: Option<String>) -> Option<HealthConfig> {
+    Some(HealthConfig {
+        url: url?.trim_end_matches('/').to_string(),
+        token: token?,
+    })
 }
 
 /// An ntfy server and the token travel posts with.

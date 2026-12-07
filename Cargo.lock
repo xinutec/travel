@@ -652,6 +652,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "health-api"
+version = "0.1.0"
+source = "git+https://github.com/xinutec/health?rev=8bf8f94a4f23b7b7d16140c8de387482bf715da4#8bf8f94a4f23b7b7d16140c8de387482bf715da4"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2330,6 +2338,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "chrono-tz",
+ "health-api",
  "hex",
  "hmac",
  "html-escape",

@@ -426,6 +426,32 @@ pub async fn position(pool: &MySqlPool, user: &str) -> Result<Option<Position>> 
     }))
 }
 
+/// Keeps `pos` as `user`'s position unless a newer one is kept already: a
+/// late fix (OwnTracks re-sends its queue) never replaces a newer one.
+pub async fn store_position(
+    pool: &MySqlPool,
+    user: &str,
+    pos: Position,
+    accuracy_m: Option<f64>,
+) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO last_position (user_id, lat, lon, taken_at, accuracy) VALUES (?, ?, ?, ?, ?) \
+         ON DUPLICATE KEY UPDATE \
+           lat = IF(VALUES(taken_at) >= taken_at, VALUES(lat), lat), \
+           lon = IF(VALUES(taken_at) >= taken_at, VALUES(lon), lon), \
+           accuracy = IF(VALUES(taken_at) >= taken_at, VALUES(accuracy), accuracy), \
+           taken_at = GREATEST(taken_at, VALUES(taken_at))",
+    )
+    .bind(user)
+    .bind(pos.at.lat)
+    .bind(pos.at.lon)
+    .bind(pos.taken.naive_utc())
+    .bind(accuracy_m)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Whether the owner is at `leg`'s boarding station now: a fresh position
 /// within [`THERE_M`] of it, before the train has left. When so, the time of
 /// that position, so a copy kept offline can tell how old the answer is.

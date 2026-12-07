@@ -319,6 +319,16 @@ pub async fn periodic(app: AppState) {
                 continue;
             }
         };
+        // Where the owner is, first: every step below reads it.
+        if let Some(cfg) = &app.cfg.health {
+            let health = crate::health::Health {
+                http: &app.http,
+                cfg,
+            };
+            if let Err(e) = crate::health::pull_position(&app.pool, &health, &owner).await {
+                tracing::warn!("position not read from health: {e:#}");
+            }
+        }
         let now = Utc::now();
         if let Err(e) = crate::prune::plans(&app.pool, now).await {
             tracing::warn!("old plans not pruned: {e:#}");
