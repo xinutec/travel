@@ -83,6 +83,11 @@ fn env_or(key: &str, default: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| default.to_string())
 }
 
+/// An optional setting; blank counts as unset.
+fn env_opt(key: &str) -> Option<String> {
+    std::env::var(key).ok().filter(|v| !v.trim().is_empty())
+}
+
 /// Minimum accepted `SESSION_SECRET` length. 32 chars ≈ 256 bits of key material.
 pub const MIN_SESSION_SECRET_LEN: usize = 32;
 
@@ -138,15 +143,24 @@ impl Config {
             database_url: env("DATABASE_URL")?,
             bind_addr: env_or("BIND_ADDR", "0.0.0.0:8080"),
             static_dir,
-            gmail: gmail_from_env()?,
+            gmail: gmail_from(GmailEnv {
+                owner: env_opt("GMAIL_OWNER"),
+                client_id: env_opt("GOOGLE_CLIENT_ID"),
+                client_secret: env_opt("GOOGLE_CLIENT_SECRET"),
+                refresh_token: env_opt("GOOGLE_REFRESH_TOKEN"),
+                query: env_opt("GMAIL_QUERY"),
+                backfill_days: env_opt("GMAIL_BACKFILL_DAYS"),
+            })?,
             google_token_url: env_or("GOOGLE_TOKEN_URL", GOOGLE_TOKEN_URL),
             gmail_base_url: env_or("GMAIL_BASE_URL", GMAIL_BASE_URL),
             extractor: env_or("KITINERARY_EXTRACTOR", EXTRACTOR),
             transitous_base_url: env_or("TRANSITOUS_BASE_URL", TRANSITOUS_BASE_URL),
-            ntfy: ntfy_from(|k| std::env::var(k).ok()),
-            position_token: std::env::var("POSITION_TOKEN")
-                .ok()
-                .filter(|v| !v.trim().is_empty()),
+            ntfy: ntfy_from(
+                env_opt("NTFY_URL"),
+                env_opt("NTFY_TOKEN"),
+                env_opt("NTFY_PUBLIC_URL"),
+            ),
+            position_token: env_opt("POSITION_TOKEN"),
             session_secret,
             nc_base_url,
             nc_client_id: env("NC_CLIENT_ID")?,
@@ -168,41 +182,48 @@ pub struct NtfyConfig {
 }
 
 /// Both of `NTFY_URL` and `NTFY_TOKEN`, or no alerts.
-pub fn ntfy_from(get: impl Fn(&str) -> Option<String>) -> Option<NtfyConfig> {
-    let value = |k: &str| get(k).filter(|v| !v.trim().is_empty());
+fn ntfy_from(
+    url: Option<String>,
+    token: Option<String>,
+    public_url: Option<String>,
+) -> Option<NtfyConfig> {
     Some(NtfyConfig {
-        url: value("NTFY_URL")?,
-        token: value("NTFY_TOKEN")?,
-        public_url: value("NTFY_PUBLIC_URL").map(|u| u.trim_end_matches('/').to_string()),
+        url: url?,
+        token: token?,
+        public_url: public_url.map(|u| u.trim_end_matches('/').to_string()),
     })
 }
 
-/// All of the Gmail settings or none: half a link is a misconfiguration.
-fn gmail_from_env() -> Result<Option<GmailConfig>> {
-    gmail_from(|k| std::env::var(k).ok())
+/// The Gmail settings as the environment gives them, blank already unset.
+/// Read by name in [`Config::from_env`], so the deploy-env check sees each key.
+#[derive(Debug, Default, Clone)]
+pub struct GmailEnv {
+    pub owner: Option<String>,
+    pub client_id: Option<String>,
+    pub client_secret: Option<String>,
+    pub refresh_token: Option<String>,
+    pub query: Option<String>,
+    pub backfill_days: Option<String>,
 }
 
-/// [`gmail_from_env`] over any lookup, so the rule is testable without
-/// touching the process environment.
-pub fn gmail_from(get: impl Fn(&str) -> Option<String>) -> Result<Option<GmailConfig>> {
-    let value = |k: &str| get(k).filter(|v| !v.trim().is_empty());
-    let keys = [
-        "GMAIL_OWNER",
-        "GOOGLE_CLIENT_ID",
-        "GOOGLE_CLIENT_SECRET",
-        "GOOGLE_REFRESH_TOKEN",
+/// All four Gmail keys or none: half a link is a misconfiguration.
+pub fn gmail_from(e: GmailEnv) -> Result<Option<GmailConfig>> {
+    let named = [
+        ("GMAIL_OWNER", e.owner),
+        ("GOOGLE_CLIENT_ID", e.client_id),
+        ("GOOGLE_CLIENT_SECRET", e.client_secret),
+        ("GOOGLE_REFRESH_TOKEN", e.refresh_token),
     ];
-    let set: Vec<Option<String>> = keys.iter().map(|k| value(k)).collect();
-    if set.iter().all(Option::is_none) {
+    if named.iter().all(|(_, v)| v.is_none()) {
         return Ok(None);
     }
-    if let Some((missing, _)) = keys.iter().zip(&set).find(|(_, v)| v.is_none()) {
+    if let Some((missing, _)) = named.iter().find(|(_, v)| v.is_none()) {
         anyhow::bail!("{missing} is unset, but other Gmail settings are set");
     }
-    let mut set = set.into_iter().flatten();
-    let mut next = || set.next().expect("all four are set");
-    let (owner, client_id, client_secret, refresh_token) = (next(), next(), next(), next());
-    let backfill_days = value("GMAIL_BACKFILL_DAYS")
+    let [owner, client_id, client_secret, refresh_token] =
+        named.map(|(_, v)| v.expect("all four are set"));
+    let backfill_days = e
+        .backfill_days
         .unwrap_or_else(|| "365".into())
         .parse()
         .context("GMAIL_BACKFILL_DAYS is not a whole number of days")?;
@@ -211,7 +232,7 @@ pub fn gmail_from(get: impl Fn(&str) -> Option<String>) -> Result<Option<GmailCo
         client_id,
         client_secret,
         refresh_token,
-        query: value("GMAIL_QUERY").unwrap_or_else(|| DEFAULT_GMAIL_QUERY.into()),
+        query: e.query.unwrap_or_else(|| DEFAULT_GMAIL_QUERY.into()),
         backfill_days,
     }))
 }

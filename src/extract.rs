@@ -16,6 +16,12 @@ const TIMEOUT: Duration = Duration::from_secs(60);
 /// What the extractor found, as the JSON text it printed (stored verbatim).
 pub async fn extract(binary: &str, raw: &[u8], received_at: DateTime<Utc>) -> Result<String> {
     let mut child = Command::new(binary)
+        // It writes a translation cache under $XDG_CACHE_HOME (~/.cache by
+        // default); the pod's root filesystem is read-only, its temp dir is not.
+        .env(
+            "XDG_CACHE_HOME",
+            std::env::temp_dir().join("kitinerary-cache"),
+        )
         // "When this was received" settles a year-less date ("Thu 3 Dec").
         .arg("--context-date")
         .arg(received_at.to_rfc3339())

@@ -3,8 +3,8 @@
 //! itself is racy + unsafe to exercise under edition 2024's `set_var`).
 
 use travel::config::{
-    DEFAULT_GMAIL_QUERY, MIN_SESSION_SECRET_LEN, check_dev_login_safe, check_session_secret,
-    gmail_from,
+    DEFAULT_GMAIL_QUERY, GmailEnv, MIN_SESSION_SECRET_LEN, check_dev_login_safe,
+    check_session_secret, gmail_from,
 };
 
 #[test]
@@ -28,26 +28,20 @@ fn dev_login_bypass_refused_only_with_static_serving() {
     assert!(check_dev_login_safe(None, None).is_ok());
 }
 
-fn lookup<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
-    move |k| {
-        pairs
-            .iter()
-            .find(|(n, _)| *n == k)
-            .map(|(_, v)| v.to_string())
+fn all() -> GmailEnv {
+    GmailEnv {
+        owner: Some("owner".into()),
+        client_id: Some("id".into()),
+        client_secret: Some("secret".into()),
+        refresh_token: Some("token".into()),
+        ..GmailEnv::default()
     }
 }
 
-const ALL: [(&str, &str); 4] = [
-    ("GMAIL_OWNER", "owner"),
-    ("GOOGLE_CLIENT_ID", "id"),
-    ("GOOGLE_CLIENT_SECRET", "secret"),
-    ("GOOGLE_REFRESH_TOKEN", "token"),
-];
-
 #[test]
 fn gmail_is_all_four_settings_or_none() {
-    assert!(gmail_from(lookup(&[])).unwrap().is_none());
-    let g = gmail_from(lookup(&ALL)).unwrap().expect("linked");
+    assert!(gmail_from(GmailEnv::default()).unwrap().is_none());
+    let g = gmail_from(all()).unwrap().expect("linked");
     assert_eq!(
         (
             g.owner.as_str(),
@@ -60,13 +54,26 @@ fn gmail_is_all_four_settings_or_none() {
     assert_eq!(g.query, DEFAULT_GMAIL_QUERY);
     assert_eq!(g.backfill_days, 365);
     // Each one missing alone is refused, by name.
-    for (name, _) in ALL {
-        let some: Vec<_> = ALL.iter().filter(|(n, _)| *n != name).copied().collect();
-        let err = gmail_from(lookup(&some)).unwrap_err().to_string();
+    type Unset = fn(&mut GmailEnv);
+    let without: [(&str, Unset); 4] = [
+        ("GMAIL_OWNER", |e| e.owner = None),
+        ("GOOGLE_CLIENT_ID", |e| e.client_id = None),
+        ("GOOGLE_CLIENT_SECRET", |e| e.client_secret = None),
+        ("GOOGLE_REFRESH_TOKEN", |e| e.refresh_token = None),
+    ];
+    for (name, drop) in without {
+        let mut e = all();
+        drop(&mut e);
+        let err = gmail_from(e).unwrap_err().to_string();
         assert!(err.contains(name), "{err}");
     }
-    // Blank counts as unset.
-    let mut blank = ALL;
-    blank[3].1 = "  ";
-    assert!(gmail_from(lookup(&blank)).is_err());
+}
+
+#[test]
+fn gmail_backfill_must_be_a_number_of_days() {
+    let e = GmailEnv {
+        backfill_days: Some("a year".into()),
+        ..all()
+    };
+    assert!(gmail_from(e).is_err());
 }
