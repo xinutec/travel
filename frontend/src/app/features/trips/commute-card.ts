@@ -38,13 +38,14 @@ export class CommuteCard {
   readonly leave = (c: Catch): string =>
     new Date(c.leave_by) <= this.now() ? 'Leave now' : `Leave by ${this.clock(c.leave_by)}`;
 
-  /** "12 min most days, 14 at most · your walks". */
+  /** "Walk to Example Park: 12 min most days, 14 at most". Your own walks
+   *  need no saying; TfL's stand-in does, as it is not yours. */
   readonly walk = computed(() => {
     const w = this.commute().walk;
     const most = Math.round(w.median_min);
     const atMost = Math.round(w.p80_min);
     const span = most === atMost ? `${most} min` : `${most} min most days, ${atMost} at most`;
-    const from = w.source === 'health' ? `your last ${w.n} walks` : 'TfL’s estimate';
-    return `Walk to ${this.commute().station}: ${span} · ${from}`;
+    const from = w.source === 'health' ? '' : ' · TfL’s estimate';
+    return `Walk to ${this.commute().station}: ${span}${from}`;
   });
 }

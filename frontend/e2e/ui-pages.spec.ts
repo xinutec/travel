@@ -732,7 +732,7 @@ test('trips — the morning commute says when to leave for which train @ phone w
   await expect(card.locator('.other')).toContainText('or the Jubilee at');
   await expect(card.locator('.trouble')).toHaveText('Jubilee: Minor Delays');
   await expect(card.locator('.why')).toHaveText(
-    'Walk to Example Park: 12 min most days, 14 at most · your last 59 walks',
+    'Walk to Example Park: 12 min most days, 14 at most',
   );
   await page.screenshot({ path: testInfo.outputPath('morning.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
@@ -747,7 +747,8 @@ test('trips — the evening commute says when to leave work and when you are hom
   const evening: Commute = {
     bound: 'home',
     station: 'Example Cross',
-    walk: { median_min: 9, p80_min: 11, n: 80, source: 'health' },
+    // Before health has measured the walk: TfL's, and the card says so.
+    walk: { median_min: 9, p80_min: 11, n: 0, source: 'planner' },
     catches: [
       {
         line: 'Metropolitan',
@@ -768,7 +769,7 @@ test('trips — the evening commute says when to leave work and when you are hom
   await expect(card.locator('.kicker')).toHaveText('Going home');
   await expect(card.locator('.sub')).toContainText('towards Uxbridge · home at');
   await expect(card.locator('.why')).toHaveText(
-    'Walk to Example Cross: 9 min most days, 11 at most · your last 80 walks',
+    'Walk to Example Cross: 9 min most days, 11 at most · TfL’s estimate',
   );
   await page.screenshot({ path: testInfo.outputPath('evening.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
