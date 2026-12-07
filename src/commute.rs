@@ -76,6 +76,11 @@ const WALK_FRESH: Duration = Duration::hours(6);
 /// stopped planning (the owner left).
 pub const SHOWN_FOR: Duration = Duration::minutes(5);
 
+/// Time to get out of the door before the walk: the lift, a coat. Health's
+/// walk starts when the owner leaves the building, so this is not in it, and
+/// a leave-by a minute away is no use.
+const READY: Duration = Duration::minutes(5);
+
 /// How many trains the card offers.
 const CATCHES: usize = 3;
 
@@ -369,7 +374,8 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
         }
     };
 
-    let on_platform = now + Duration::seconds((walk.p80_min * 60.0).round() as i64);
+    // No leave-by sooner than `READY` from now.
+    let on_platform = now + READY + Duration::seconds((walk.p80_min * 60.0).round() as i64);
     let routes = tfl.plan(&station, &latlon(to.geo()), on_platform).await?;
     let arrivals = tfl.arrivals(&station).await?;
     let mut lines: Vec<String> = routes.iter().map(|r| r.first.line.clone()).collect();

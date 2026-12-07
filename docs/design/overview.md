@@ -137,7 +137,8 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   starts, found once a day, and its own walk: health's journeys that way
   (`walking`, p80 to time leaving, median shown), asked every six hours,
   TfL's estimate until health has one. From the moment the owner would be
-  on the platform, TfL plans the fastest ways on; each catches the live train
+  on the platform, leaving no sooner than five minutes from now (the lift, a
+  coat: health's walk starts at the door), TfL plans the fastest ways on; each catches the live train
   on its line and direction nearest its timetabled one, and arrives later or
   sooner by the same difference. The card shows the soonest three, when to
   leave for the first, and any line on them not on Good Service; a plan more

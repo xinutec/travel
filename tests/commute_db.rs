@@ -157,10 +157,16 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     // The owner's own walk, from health.
     assert_eq!((m.walk.source, m.walk.p80_min), (WalkSource::Health, 14.0));
     assert_eq!(m.catches.len(), 3);
+    // Leaving is never sooner than five minutes from now.
     assert!(
         m.catches
             .iter()
-            .all(|c| c.departs >= now + chrono::Duration::minutes(14))
+            .all(|c| c.leave_by >= now + chrono::Duration::minutes(5))
+    );
+    assert!(
+        m.catches
+            .iter()
+            .all(|c| c.departs >= now + chrono::Duration::minutes(5 + 14))
     );
     assert_eq!(m.troubles.len(), 3);
 
