@@ -1,5 +1,5 @@
 //! When to leave for a journey's first train, from where the owner last was
-//! (OwnTracks, `routes/position.rs`) to arrive at the station by its
+//! (OwnTracks, read from health by `health.rs`) to arrive at the station by its
 //! "be there by" (`be_there.rs`), as Transitous plans it.
 //!
 //! The plan keeps the leave time and the first ride, never the position.
@@ -407,7 +407,8 @@ async fn clear(pool: &MySqlPool, user: &str, key: &str, now: DateTime<Utc>) -> R
     Ok(())
 }
 
-/// Where the owner last was (OwnTracks, `routes/position.rs`), and when.
+/// Where the owner last was (OwnTracks, read from health by `health.rs`),
+/// and when.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Position {
     pub at: Geo,

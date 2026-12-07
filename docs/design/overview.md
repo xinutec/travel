@@ -98,8 +98,7 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
 - **When to leave.** The owner's newest OwnTracks position is read from
   health each minute, at the start of the loop's tick (`src/health.rs`, over
   health's `/internal/v1`, whose types travel pins as `health-api`; only the
-  newest is kept). Health's proxy also still pushes it
-  (`src/routes/position.rs`) until that push is retired. From the day before, hourly, and every ten minutes in the last
+  newest is kept). From the day before, hourly, and every ten minutes in the last
   three hours, a journey's first train (and a connection, once the train
   before it has arrived) is planned from there with Transitous
   (`src/leave.rs`), aiming ten minutes before a train nobody advised on: the

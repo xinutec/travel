@@ -28,12 +28,8 @@ pub struct Config {
     /// Where alerts about the owner's trains go (`alerts.rs`); unset, none are sent.
     pub ntfy: Option<NtfyConfig>,
     /// Health's internal API, where the owner's position is read each minute
-    /// (`health.rs`); unset, the position comes only from the push below.
+    /// (`health.rs`); unset, travel knows no position.
     pub health: Option<HealthConfig>,
-    /// `POSITION_TOKEN`: what health's OwnTracks proxy presents when it hands
-    /// over a fix (`routes/position.rs`); unset, no position is taken.
-    pub position_token: Option<String>,
-
     /// HMAC key for signing session cookies.
     pub session_secret: String,
     /// Nextcloud base URL, e.g. `https://dash.xinutec.org` (no trailing slash).
@@ -164,7 +160,6 @@ impl Config {
                 env_opt("NTFY_PUBLIC_URL"),
             ),
             health: health_from(env_opt("HEALTH_URL"), env_opt("HEALTH_TOKEN")),
-            position_token: env_opt("POSITION_TOKEN"),
             session_secret,
             nc_base_url,
             nc_client_id: env("NC_CLIENT_ID")?,
