@@ -732,7 +732,7 @@ test('trips — the morning commute says when to leave for which train @ phone w
   await expect(card.locator('.other')).toContainText('or the Jubilee at');
   await expect(card.locator('.trouble')).toHaveText('Jubilee: Minor Delays');
   await expect(card.locator('.why')).toHaveText(
-    'Walk to Example Park: 12 min most days, 14 at most',
+    'Walk to Example Park: 12–14 min',
   );
   await page.screenshot({ path: testInfo.outputPath('morning.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
@@ -769,7 +769,7 @@ test('trips — the evening commute says when to leave work and when you are hom
   await expect(card.locator('.kicker')).toHaveText('Going home');
   await expect(card.locator('.sub')).toContainText('towards Uxbridge · home at');
   await expect(card.locator('.why')).toHaveText(
-    'Walk to Example Cross: 9 min most days, 11 at most · TfL’s estimate',
+    'Walk to Example Cross: 9–11 min · TfL’s estimate',
   );
   await page.screenshot({ path: testInfo.outputPath('evening.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
