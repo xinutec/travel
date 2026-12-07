@@ -4,7 +4,7 @@
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use travel::tfl::{arrivals, routes, troubles};
+use travel::tfl::{arrivals, routes, troubles, unpointed};
 
 fn fixture(name: &str) -> Value {
     let text = std::fs::read_to_string(format!("tests/fixtures/tfl/{name}")).unwrap();
@@ -58,4 +58,21 @@ fn only_lines_not_on_good_service_are_troubles() {
     let lines: Vec<&str> = t.iter().map(|s| s.line.as_str()).collect();
     assert_eq!(lines, ["Central", "District", "Victoria"]);
     assert_eq!(t[0].status, "Minor Delays");
+}
+
+#[test]
+fn a_logged_path_names_no_point() {
+    assert_eq!(
+        unpointed("/Journey/JourneyResults/51.5,-0.1/to/940GZZLUKSX"),
+        "/Journey/JourneyResults/…/to/940GZZLUKSX"
+    );
+    assert_eq!(
+        unpointed("/StopPoint/940GZZLUFYR/Arrivals"),
+        "/StopPoint/940GZZLUFYR/Arrivals"
+    );
+    // Line ids joined by commas are not a point.
+    assert_eq!(
+        unpointed("/Line/metropolitan,jubilee/Status"),
+        "/Line/metropolitan,jubilee/Status"
+    );
 }

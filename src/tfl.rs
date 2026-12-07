@@ -74,6 +74,20 @@ pub struct LineStatus {
     pub reason: Option<String>,
 }
 
+/// `path` with each `lat,lon` part as `…`: a journey's ends are the owner's
+/// places, and an error is logged.
+pub fn unpointed(path: &str) -> String {
+    path.split('/')
+        .map(|part| {
+            let point = part
+                .split_once(',')
+                .is_some_and(|(a, b)| a.parse::<f64>().is_ok() && b.parse::<f64>().is_ok());
+            if point { "…" } else { part }
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// TfL's planner times are London wall times without an offset.
 fn london(s: &str) -> Option<DateTime<Utc>> {
     let wall = NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").ok()?;
@@ -184,6 +198,8 @@ pub fn troubles(answer: &Value) -> Vec<LineStatus> {
 impl Tfl<'_> {
     async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value> {
         let url = format!("{}{path}", self.base.trim_end_matches('/'));
+        // Errors name the path without its points: one is the owner's home.
+        let path = &unpointed(path);
         let resp = self
             .http
             .get(&url)
@@ -192,6 +208,7 @@ impl Tfl<'_> {
             .timeout(TIMEOUT)
             .send()
             .await
+            .map_err(reqwest::Error::without_url)
             .with_context(|| format!("TfL {path}"))?;
         let status = resp.status();
         let body = resp.text().await.context("TfL body")?;
