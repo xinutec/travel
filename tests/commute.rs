@@ -77,3 +77,144 @@ fn without_a_live_board_the_timetable_stands() {
     assert!(c.iter().all(|c| !c.live));
     assert_eq!(c[0].departs, utc("2026-12-07T14:47:00Z"));
 }
+
+mod under_way {
+    use super::*;
+    use travel::commute::{Before, Catch, Here, Phase, phase, walk_left};
+
+    fn train(departs: &str, arrives: &str) -> Catch {
+        Catch {
+            line: "Metropolitan".into(),
+            towards: None,
+            leave_by: utc(departs) - Duration::minutes(11),
+            departs: utc(departs),
+            arrives: utc(arrives),
+            changes: 0,
+            live: false,
+        }
+    }
+
+    fn before(phase: Phase, planned_at: &str) -> Before {
+        Before {
+            phase,
+            planned_at: utc(planned_at),
+            left_at: Some(utc("2026-12-07T18:40:00Z")),
+            first: Some(train("2026-12-07T18:52:00Z", "2026-12-07T19:26:00Z")),
+        }
+    }
+
+    const AWAY: Here = Here {
+        fresh: true,
+        at_start: false,
+        at_end: false,
+        to_station_m: Some(600.0),
+        seen_at: None,
+    };
+
+    #[test]
+    fn at_the_start_in_its_hours_is_the_start_and_nothing_outside_them() {
+        let here = Here {
+            at_start: true,
+            ..AWAY
+        };
+        let now = utc("2026-12-07T18:30:00Z");
+        assert_eq!(phase(None, here, true, now), Some(Phase::Start));
+        assert_eq!(phase(None, here, false, now), None);
+    }
+
+    #[test]
+    fn leaving_after_a_plan_is_on_the_way_and_without_one_is_nothing() {
+        let now = utc("2026-12-07T18:42:00Z");
+        let b = before(Phase::Start, "2026-12-07T18:41:00Z");
+        assert_eq!(phase(Some(&b), AWAY, true, now), Some(Phase::Way));
+        assert_eq!(phase(None, AWAY, true, now), None);
+        // A plan too old to go on from: the commute is over.
+        let old = before(Phase::Way, "2026-12-07T18:20:00Z");
+        assert_eq!(phase(Some(&old), AWAY, true, now), None);
+    }
+
+    #[test]
+    fn near_the_station_is_at_it_and_after_the_train_unseen_is_aboard() {
+        let near = Here {
+            to_station_m: Some(120.0),
+            ..AWAY
+        };
+        let b = before(Phase::Way, "2026-12-07T18:47:00Z");
+        assert_eq!(
+            phase(Some(&b), near, true, utc("2026-12-07T18:48:00Z")),
+            Some(Phase::Station)
+        );
+        // The train has gone and the phone is silent (underground): on it.
+        let s = before(Phase::Station, "2026-12-07T18:52:00Z");
+        let silent = Here {
+            fresh: false,
+            to_station_m: None,
+            ..AWAY
+        };
+        assert_eq!(
+            phase(Some(&s), silent, true, utc("2026-12-07T18:53:00Z")),
+            Some(Phase::Aboard)
+        );
+        // Seen at the station after it left: missed it, still there.
+        let seen = Here {
+            seen_at: Some(utc("2026-12-07T18:53:00Z")),
+            ..near
+        };
+        assert_eq!(
+            phase(Some(&s), seen, true, utc("2026-12-07T18:53:30Z")),
+            Some(Phase::Station)
+        );
+        // The last fix is the entrance before it left, still fresh: that says
+        // nothing about after, so aboard.
+        let entrance = Here {
+            seen_at: Some(utc("2026-12-07T18:49:00Z")),
+            ..near
+        };
+        assert_eq!(
+            phase(Some(&s), entrance, true, utc("2026-12-07T18:53:00Z")),
+            Some(Phase::Aboard)
+        );
+        // Silent before the train has gone: still at the station.
+        let early = before(Phase::Station, "2026-12-07T18:49:00Z");
+        assert_eq!(
+            phase(Some(&early), silent, true, utc("2026-12-07T18:50:00Z")),
+            Some(Phase::Station)
+        );
+    }
+
+    #[test]
+    fn aboard_lasts_until_seen_at_the_end_or_a_while_after_the_arrival() {
+        let a = before(Phase::Aboard, "2026-12-07T19:10:00Z");
+        let silent = Here {
+            fresh: false,
+            to_station_m: None,
+            ..AWAY
+        };
+        assert_eq!(
+            phase(Some(&a), silent, false, utc("2026-12-07T19:11:00Z")),
+            Some(Phase::Aboard)
+        );
+        let home = Here {
+            at_end: true,
+            ..AWAY
+        };
+        assert_eq!(
+            phase(Some(&a), home, false, utc("2026-12-07T19:30:00Z")),
+            None
+        );
+        let late = before(Phase::Aboard, "2026-12-07T19:40:00Z");
+        assert_eq!(
+            phase(Some(&late), silent, false, utc("2026-12-07T19:42:00Z")),
+            None
+        );
+    }
+
+    #[test]
+    fn the_rest_of_the_walk_goes_by_the_distance_left() {
+        let w = walk(10.0);
+        assert_eq!(walk_left(&w, 500.0, 1000.0), Duration::minutes(5));
+        // Never under a fifth, nor over a fifth more.
+        assert_eq!(walk_left(&w, 10.0, 1000.0), Duration::minutes(2));
+        assert_eq!(walk_left(&w, 5000.0, 1000.0), Duration::minutes(12));
+    }
+}

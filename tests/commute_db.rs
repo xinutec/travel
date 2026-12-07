@@ -15,7 +15,7 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use chrono::{DateTime, Utc};
 use health_api::v1::{JOURNEYS, Journeys, Spread};
-use travel::commute::{Bound, WalkSource, plan_due_with, shown};
+use travel::commute::{Bound, Phase, WalkSource, plan_due_with, shown};
 use travel::config::{Config, HealthConfig};
 use travel::leave::{Position, store_position};
 use travel::saved::{Role, SavedPlace};
@@ -180,11 +180,22 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     assert_eq!(asked.from_place.load(Ordering::SeqCst), 1);
     assert_eq!(asked.from_station.load(Ordering::SeqCst), 2);
 
-    // Out of the door: no plan, and none shown.
+    // Out of the door: on the way, still planned.
     let away = at(51.52, -0.15, later);
     store_position(&pool, OWNER, away, Some(8.0)).await.unwrap();
-    assert_eq!(plan_due_with(&app, OWNER, later).await.unwrap(), None);
-    assert_eq!(shown(&pool, OWNER, later).await.unwrap(), None);
+    assert_eq!(
+        plan_due_with(&app, OWNER, later).await.unwrap(),
+        Some(Bound::Work)
+    );
+    assert_eq!(
+        shown(&pool, OWNER, later).await.unwrap().map(|c| c.phase),
+        Some(Phase::Way)
+    );
+
+    // Not planned again for longer than a commute goes on: over.
+    let lapsed = later + chrono::Duration::minutes(20);
+    assert_eq!(plan_due_with(&app, OWNER, lapsed).await.unwrap(), None);
+    assert_eq!(shown(&pool, OWNER, lapsed).await.unwrap(), None);
 
     // At work that evening: the way home, from its own station lookup.
     let evening = utc("2026-12-07T19:20:00Z");
@@ -215,4 +226,96 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
         .await
         .unwrap();
     assert_eq!(plan_due_with(&app, OWNER, saturday).await.unwrap(), None);
+}
+
+/// Finchley Road station, where the recorded answers board.
+const STATION: (f64, f64) = (51.547264, -0.180448);
+const WORK: (f64, f64) = (51.5308, -0.1238);
+/// Home for the way home: far from the station, so being at it is not home.
+const FAR_HOME: (f64, f64) = (51.5800, -0.2800);
+
+#[tokio::test]
+async fn the_way_home_follows_the_owner_from_work_to_the_train() {
+    const WHO: &str = "commute-way-owner";
+    let (pool, _guard) = common::setup(WHO).await;
+    let (base, _asked) = stand_ins().await;
+    let app = AppState::new(
+        pool.clone(),
+        Config {
+            tfl_base_url: base.clone(),
+            health: Some(HealthConfig {
+                url: base,
+                token: "t".into(),
+            }),
+            ..app_config::config()
+        },
+        reqwest::Client::new(),
+    );
+    for (role, (lat, lon)) in [(Role::Home, FAR_HOME), (Role::Work, WORK)] {
+        let place = SavedPlace {
+            label: "Example".into(),
+            lat,
+            lon,
+        };
+        travel::saved::set(&pool, WHO, role, &place).await.unwrap();
+    }
+    let fix = |(lat, lon): (f64, f64), taken: DateTime<Utc>| Position {
+        at: travel::itinerary::Geo { lat, lon },
+        taken,
+    };
+    let step = |now: &'static str| utc(now);
+    let phase_at = |now: DateTime<Utc>| {
+        let pool = pool.clone();
+        async move {
+            shown(&pool, WHO, now)
+                .await
+                .unwrap()
+                .map(|c| (c.phase, c.catches))
+        }
+    };
+
+    // At work, on a Monday afternoon: when to leave.
+    let t = step("2026-12-07T14:30:00Z");
+    store_position(&pool, WHO, fix(WORK, t), Some(8.0))
+        .await
+        .unwrap();
+    assert_eq!(
+        plan_due_with(&app, WHO, t).await.unwrap(),
+        Some(Bound::Home)
+    );
+    assert_eq!(phase_at(t).await.unwrap().0, Phase::Start);
+
+    // A kilometre on: on the way.
+    let t = step("2026-12-07T14:33:00Z");
+    store_position(&pool, WHO, fix((51.5390, -0.1400), t), Some(8.0))
+        .await
+        .unwrap();
+    plan_due_with(&app, WHO, t).await.unwrap();
+    assert_eq!(phase_at(t).await.unwrap().0, Phase::Way);
+
+    // At the station: the next trains, from its platform.
+    let t = step("2026-12-07T14:40:00Z");
+    store_position(&pool, WHO, fix(STATION, t), Some(8.0))
+        .await
+        .unwrap();
+    plan_due_with(&app, WHO, t).await.unwrap();
+    let (p, catches) = phase_at(t).await.unwrap();
+    assert_eq!(p, Phase::Station);
+    let first = catches.first().expect("a train to catch").clone();
+
+    // Underground: no new fix. The train has gone, so aboard it, and the
+    // card keeps that train.
+    let t = first.departs + chrono::Duration::minutes(1);
+    plan_due_with(&app, WHO, t).await.unwrap();
+    let (p, catches) = phase_at(t).await.unwrap();
+    assert_eq!(p, Phase::Aboard);
+    assert_eq!(catches, std::slice::from_ref(&first));
+
+    // Seen at home: over.
+    let t = first.arrives + chrono::Duration::minutes(5);
+    store_position(&pool, WHO, fix(FAR_HOME, t), Some(8.0))
+        .await
+        .unwrap();
+    plan_due_with(&app, WHO, t).await.unwrap();
+    assert_eq!(phase_at(t).await, None);
 }

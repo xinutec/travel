@@ -81,6 +81,24 @@ pub const SHOWN_FOR: Duration = Duration::minutes(5);
 /// a leave-by a minute away is no use.
 const READY: Duration = Duration::minutes(5);
 
+/// At the station: a fresh position within this of it. A big interchange
+/// (King's Cross) spreads its entrances that far.
+const AT_STATION_M: f64 = 250.0;
+
+/// From the station's door to the platform.
+const TO_PLATFORM: Duration = Duration::minutes(2);
+
+/// A commute under way goes on only while the loop kept planning it: a gap
+/// longer than this (the server down, the phone silent above ground) ends it.
+const GOES_ON: Duration = Duration::minutes(15);
+
+/// No commute takes longer than this from leaving.
+const LONGEST: Duration = Duration::hours(2);
+
+/// Aboard, the card stays until this after the train's arrival, unless the
+/// owner is seen at the other end first.
+const AFTER_ARRIVAL: Duration = Duration::minutes(15);
+
 /// How many trains the card offers.
 const CATCHES: usize = 3;
 
@@ -130,11 +148,48 @@ pub struct Catch {
     pub live: bool,
 }
 
+/// How far along the commute the owner is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Phase {
+    /// Still where it starts: when to leave.
+    Start,
+    /// Left, walking to the station: which train they will be in time for.
+    Way,
+    /// At the station: the next trains, live when the board reaches them.
+    Station,
+    /// On a train: when it gets there.
+    Aboard,
+}
+
+impl Phase {
+    fn as_str(self) -> &'static str {
+        match self {
+            Phase::Start => "start",
+            Phase::Way => "way",
+            Phase::Station => "station",
+            Phase::Aboard => "aboard",
+        }
+    }
+
+    fn parse(s: &str) -> Option<Phase> {
+        Some(match s {
+            "start" => Phase::Start,
+            "way" => Phase::Way,
+            "station" => Phase::Station,
+            "aboard" => Phase::Aboard,
+            _ => return None,
+        })
+    }
+}
+
 /// The commute as the card shows it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Commute {
     pub bound: Bound,
+    pub phase: Phase,
     pub station: String,
     pub walk: StationWalk,
     /// Soonest there first.
@@ -202,6 +257,83 @@ pub fn catches(
     out
 }
 
+/// Where the owner is, as the last fresh position says.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Here {
+    /// A position within the last half hour.
+    pub fresh: bool,
+    pub at_start: bool,
+    pub at_end: bool,
+    /// Metres to the day's station, when both are known and the position is
+    /// fresh.
+    pub to_station_m: Option<f64>,
+    /// When the position was taken.
+    pub seen_at: Option<DateTime<Utc>>,
+}
+
+/// The last plan, as the loop kept it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Before {
+    pub phase: Phase,
+    pub planned_at: DateTime<Utc>,
+    pub left_at: Option<DateTime<Utc>>,
+    /// The train the plan put first.
+    pub first: Option<Catch>,
+}
+
+/// How far along the commute the owner is now, or `None` when there is no
+/// commute to show: not its hours at the start, arrived, or not under way.
+/// Leaving the start begins it; it goes on while the loop keeps planning it.
+pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>) -> Option<Phase> {
+    if here.at_end {
+        return None;
+    }
+    if here.at_start {
+        return due.then_some(Phase::Start);
+    }
+    // Under way only after a plan, recently, and not for ever.
+    let b = before.filter(|b| now - b.planned_at <= GOES_ON)?;
+    if b.left_at.is_some_and(|left| now - left > LONGEST) {
+        return None;
+    }
+    let near = here.to_station_m.is_some_and(|m| m <= AT_STATION_M);
+    let gone = b.first.as_ref().is_some_and(|c| now >= c.departs);
+    // Seen at the station after the train left. Underground the phone has no
+    // fix, so the last one, at the entrance, stays fresh for a while: it says
+    // nothing about after the departure.
+    let still_there = near
+        && b.first
+            .as_ref()
+            .is_some_and(|c| here.seen_at.is_some_and(|t| t >= c.departs));
+    match b.phase {
+        Phase::Aboard => {
+            let landed = b
+                .first
+                .as_ref()
+                .is_none_or(|c| now > c.arrives + AFTER_ARRIVAL);
+            (!landed).then_some(Phase::Aboard)
+        }
+        // The train has gone and the owner was not seen at the station since:
+        // on it.
+        Phase::Station if gone && !still_there => Some(Phase::Aboard),
+        _ if near => Some(Phase::Station),
+        Phase::Station if !here.fresh => Some(Phase::Station),
+        _ => Some(Phase::Way),
+    }
+}
+
+/// How long the rest of the walk takes, from `to_station_m` of a walk whose
+/// whole is `whole_m` and `walk` minutes: the same pace, never less than a
+/// fifth or more than a fifth over.
+pub fn walk_left(walk: &StationWalk, to_station_m: f64, whole_m: f64) -> Duration {
+    let share = if whole_m > 0.0 {
+        (to_station_m / whole_m).clamp(0.2, 1.2)
+    } else {
+        1.0
+    };
+    Duration::seconds((walk.p80_min * 60.0 * share).round() as i64)
+}
+
 /// The walk from health's journeys, when health has measured it.
 pub fn walk_of(j: &health_api::v1::Journeys) -> Option<StationWalk> {
     let w = j.walking.as_ref()?;
@@ -213,11 +345,15 @@ pub fn walk_of(j: &health_api::v1::Journeys) -> Option<StationWalk> {
     })
 }
 
-/// What the loop keeps between minutes, each way: the day's station and the
-/// walk.
+/// What the loop keeps between minutes, each way: the day's station and
+/// where it is, the walk, and the last plan.
 struct Kept {
     station: Option<(String, String, NaiveDate)>,
+    station_at: Option<Geo>,
     walk: Option<(StationWalk, DateTime<Utc>)>,
+    before: Option<Before>,
+    /// The last plan whole, for what an aboard card goes on showing.
+    plan: Option<Commute>,
 }
 
 async fn kept(pool: &MySqlPool, user: &str, bound: Bound) -> Result<Kept> {
@@ -225,35 +361,61 @@ async fn kept(pool: &MySqlPool, user: &str, bound: Bound) -> Result<Kept> {
         Option<String>,
         Option<String>,
         Option<NaiveDate>,
+        Option<f64>,
+        Option<f64>,
+        Option<String>,
+        Option<chrono::NaiveDateTime>,
+        Option<String>,
+        Option<chrono::NaiveDateTime>,
         Option<String>,
         Option<chrono::NaiveDateTime>,
     );
     let row: Option<KeptRow> = sqlx::query_as(
-        "SELECT station, station_name, station_day, walk, walk_at FROM commute \
-         WHERE user_id = ? AND bound = ?",
+        "SELECT station, station_name, station_day, station_lat, station_lon, walk, walk_at, \
+         phase, left_at, plan, planned_at FROM commute WHERE user_id = ? AND bound = ?",
     )
     .bind(user)
     .bind(bound.as_str())
     .fetch_optional(pool)
     .await?;
-    let Some((station, name, day, walk, walk_at)) = row else {
+    let Some((station, name, day, lat, lon, walk, walk_at, phase, left_at, plan, planned_at)) = row
+    else {
         return Ok(Kept {
             station: None,
+            station_at: None,
             walk: None,
+            before: None,
+            plan: None,
         });
     };
+    let plan: Option<Commute> = plan.and_then(|p| serde_json::from_str(&p).ok());
+    let before = phase
+        .as_deref()
+        .and_then(Phase::parse)
+        .zip(planned_at)
+        .map(|(phase, at)| Before {
+            phase,
+            planned_at: at.and_utc(),
+            left_at: left_at.map(|t| t.and_utc()),
+            first: plan.as_ref().and_then(|p| p.catches.first().cloned()),
+        });
     Ok(Kept {
         station: station.zip(name).zip(day).map(|((s, n), d)| (s, n, d)),
+        station_at: lat.zip(lon).map(|(lat, lon)| Geo { lat, lon }),
         walk: walk
             .and_then(|w| serde_json::from_str(&w).ok())
             .zip(walk_at.map(|t| t.and_utc())),
+        before,
+        plan,
     })
 }
 
-/// Forgets `bound`'s plan; the day's station and the walk stay.
+/// Forgets `bound`'s plan and how far along it was; the day's station and
+/// the walk stay.
 pub async fn clear(pool: &MySqlPool, user: &str, bound: Bound) -> Result<()> {
     sqlx::query(
-        "UPDATE commute SET plan = NULL, planned_at = NULL WHERE user_id = ? AND bound = ?",
+        "UPDATE commute SET plan = NULL, planned_at = NULL, phase = NULL, left_at = NULL \
+         WHERE user_id = ? AND bound = ?",
     )
     .bind(user)
     .bind(bound.as_str())
@@ -282,8 +444,8 @@ fn latlon(g: Geo) -> String {
     format!("{:.6},{:.6}", g.lat, g.lon)
 }
 
-/// Plans each way that is due and starts where the owner is; forgets the
-/// plan of each that is not. Returns the way planned, if one was.
+/// Plans each way whose commute is due or under way; forgets the plan of
+/// each that is neither. Returns the way planned, if one was.
 pub async fn plan_due_with(
     app: &AppState,
     user: &str,
@@ -301,29 +463,71 @@ pub async fn plan_due_with(
 async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) -> Result<bool> {
     let from = saved::get(&app.pool, user, bound.from()).await?;
     let to = saved::get(&app.pool, user, bound.to()).await?;
-    let pos = crate::leave::position(&app.pool, user).await?;
     let (Some(from), Some(to)) = (from, to) else {
         return Ok(false);
     };
-    let there = pos.is_some_and(|p| {
-        now - p.taken <= crate::leave::FRESH_NEAR && metres(p.at, from.geo()) <= AT_PLACE_M
-    });
-    if !due(bound, now) || !there {
+    let pos = crate::leave::position(&app.pool, user)
+        .await?
+        .filter(|p| now - p.taken <= crate::leave::FRESH_NEAR);
+    let kept = kept(&app.pool, user, bound).await?;
+    let today = now.with_timezone(&London).date_naive();
+    let station_at = kept
+        .station
+        .as_ref()
+        .filter(|(_, _, day)| *day == today)
+        .and(kept.station_at);
+    let here = Here {
+        fresh: pos.is_some(),
+        at_start: pos.is_some_and(|p| metres(p.at, from.geo()) <= AT_PLACE_M),
+        at_end: pos.is_some_and(|p| metres(p.at, to.geo()) <= AT_PLACE_M),
+        to_station_m: pos.zip(station_at).map(|(p, s)| metres(p.at, s)),
+        seen_at: pos.map(|p| p.taken),
+    };
+    let Some(now_phase) = phase(kept.before.as_ref(), here, due(bound, now), now) else {
         clear(&app.pool, user, bound).await?;
         return Ok(false);
+    };
+    // Left when first not at the start.
+    let left_at = match now_phase {
+        Phase::Start => None,
+        _ => Some(kept.before.as_ref().and_then(|b| b.left_at).unwrap_or(now)),
+    };
+
+    // Aboard: the train is chosen; the card goes on saying when it arrives.
+    if now_phase == Phase::Aboard {
+        let Some(mut plan) = kept.plan.clone() else {
+            clear(&app.pool, user, bound).await?;
+            return Ok(false);
+        };
+        if plan.phase != Phase::Aboard {
+            plan.catches.truncate(1);
+            plan.phase = Phase::Aboard;
+        }
+        plan.planned_at = now;
+        sqlx::query(
+            "UPDATE commute SET phase = ?, left_at = ?, plan = ?, planned_at = ? \
+             WHERE user_id = ? AND bound = ?",
+        )
+        .bind(Phase::Aboard.as_str())
+        .bind(left_at.map(|t| t.naive_utc()))
+        .bind(serde_json::to_string(&plan)?)
+        .bind(now.naive_utc())
+        .bind(user)
+        .bind(bound.as_str())
+        .execute(&app.pool)
+        .await?;
+        return Ok(true);
     }
+
     let tfl = Tfl {
         http: &app.http,
         base: &app.cfg.tfl_base_url,
     };
-    let kept = kept(&app.pool, user, bound).await?;
-    let today = now.with_timezone(&London).date_naive();
-
-    // The day's station, from the planner's way from where the owner is; its
-    // walk stands in until health has measured the owner's own.
+    // The day's station, from the planner's way from the start; its walk
+    // stands in until health has measured the owner's own.
     let mut planner_walk = None;
-    let (station, station_name) = match kept.station {
-        Some((s, n, day)) if day == today => (s, n),
+    let (station, station_name, station_at) = match (&kept.station, station_at) {
+        (Some((s, n, day)), at) if *day == today => (s.clone(), n.clone(), at),
         _ => {
             let ways = tfl
                 .plan(&latlon(from.geo()), &latlon(to.geo()), now)
@@ -332,7 +536,11 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
                 return Ok(false);
             };
             planner_walk = Some(first.walk_before);
-            (first.first.stop.clone(), first.first.stop_name.clone())
+            (
+                first.first.stop.clone(),
+                first.first.stop_name.clone(),
+                first.first.at,
+            )
         }
     };
 
@@ -374,8 +582,18 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
         }
     };
 
-    // No leave-by sooner than `READY` from now.
-    let on_platform = now + READY + Duration::seconds((walk.p80_min * 60.0).round() as i64);
+    // When the owner can be on the platform: from the start, ready first
+    // (no leave-by sooner than `READY` from now) and the whole walk; on the
+    // way, the rest of it; at the station, its door to the platform.
+    let on_platform = now
+        + match now_phase {
+            Phase::Start => READY + Duration::seconds((walk.p80_min * 60.0).round() as i64),
+            Phase::Way => match (here.to_station_m, station_at) {
+                (Some(m), Some(s)) => walk_left(&walk, m, metres(from.geo(), s)),
+                _ => TO_PLATFORM,
+            },
+            Phase::Station | Phase::Aboard => TO_PLATFORM,
+        };
     let routes = tfl.plan(&station, &latlon(to.geo()), on_platform).await?;
     let arrivals = tfl.arrivals(&station).await?;
     let mut lines: Vec<String> = routes.iter().map(|r| r.first.line.clone()).collect();
@@ -384,6 +602,7 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
     let troubles = tfl.troubles(&lines).await?;
     let commute = Commute {
         bound,
+        phase: now_phase,
         station: station_name.clone(),
         walk: walk.clone(),
         catches: catches(&routes, &arrivals, on_platform, &walk),
@@ -391,16 +610,21 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
         planned_at: now,
     };
     sqlx::query(
-        "REPLACE INTO commute (user_id, bound, station, station_name, station_day, walk, walk_at, \
-         plan, planned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "REPLACE INTO commute (user_id, bound, station, station_name, station_day, station_lat, \
+         station_lon, walk, walk_at, phase, left_at, plan, planned_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(user)
     .bind(bound.as_str())
     .bind(&station)
     .bind(&station_name)
     .bind(today)
+    .bind(station_at.map(|g| g.lat))
+    .bind(station_at.map(|g| g.lon))
     .bind(serde_json::to_string(&walk)?)
     .bind(walk_at.naive_utc())
+    .bind(now_phase.as_str())
+    .bind(left_at.map(|t| t.naive_utc()))
     .bind(serde_json::to_string(&commute)?)
     .bind(now.naive_utc())
     .execute(&app.pool)

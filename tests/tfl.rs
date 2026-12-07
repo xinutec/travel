@@ -25,6 +25,8 @@ fn a_route_is_its_first_ride_in_london_time_read_as_utc() {
     assert_eq!(first.first.direction, "outbound");
     assert_eq!(first.first.stop, "940GZZLUFYR");
     assert_eq!(first.first.stop_name, "Finchley Road");
+    let at = first.first.at.expect("the station's position");
+    assert!((at.lat - 51.5473).abs() < 0.001 && (at.lon + 0.1804).abs() < 0.001);
     // December: London is on UTC.
     assert_eq!(first.first.departs, utc("2026-12-07T14:47:00Z"));
     assert_eq!(first.arrives, utc("2026-12-07T14:58:00Z"));

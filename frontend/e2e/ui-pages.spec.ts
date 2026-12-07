@@ -697,6 +697,7 @@ test('trips — the morning commute says when to leave for which train @ phone w
   await mockApi(page);
   const morning: Commute = {
     bound: 'work',
+    phase: 'start',
     station: 'Example Park',
     walk: { median_min: 12, p80_min: 14, n: 59, source: 'health' },
     catches: [
@@ -746,6 +747,7 @@ test('trips — the evening commute says when to leave work and when you are hom
   await mockApi(page);
   const evening: Commute = {
     bound: 'home',
+    phase: 'start',
     station: 'Example Cross',
     // Before health has measured the walk: TfL's, and the card says so.
     walk: { median_min: 9, p80_min: 11, n: 0, source: 'planner' },
@@ -772,5 +774,51 @@ test('trips — the evening commute says when to leave work and when you are hom
     'Walk to Example Cross: 9–11 min · TfL’s estimate',
   );
   await page.screenshot({ path: testInfo.outputPath('evening.png'), fullPage: true });
+  await expectCleanLayout(page, testInfo);
+});
+
+// Under way: at the station the card names the next train; once the train
+// has gone with the owner, it says when they will be home.
+test('trips — the commute follows you to the station and onto the train @ phone width', async ({
+  page,
+}, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-09T19:20:00Z') });
+  await mockApi(page);
+  const train = {
+    line: 'Metropolitan',
+    towards: 'Uxbridge',
+    leave_by: '2099-03-09T19:12:00Z',
+    departs: '2099-03-09T19:23:00Z',
+    arrives: '2099-03-09T20:05:00Z',
+    changes: 0,
+    live: true,
+  };
+  let now: Commute = {
+    bound: 'home',
+    phase: 'station',
+    station: 'Example Cross',
+    walk: { median_min: 9, p80_min: 11, n: 80, source: 'health' },
+    catches: [train, { ...train, departs: '2099-03-09T19:27:00Z', arrives: '2099-03-09T20:09:00Z' }],
+    troubles: [],
+    planned_at: '2099-03-09T19:19:00Z',
+  };
+  await page.route('**/api/commute', (r) => r.fulfill({ json: now }));
+  await page.goto('/');
+  const card = page.locator('app-commute-card');
+  await expect(card.locator('.kicker')).toHaveText('At Example Cross');
+  await expect(card.locator('.headline')).toContainText('The Metropolitan at');
+  await expect(card.locator('.sub')).toContainText('towards Uxbridge · home at');
+  await expect(card.locator('.other')).toHaveCount(1);
+  // The walk is behind them.
+  await expect(card.locator('.why')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('at-station.png'), fullPage: true });
+  await expectCleanLayout(page, testInfo);
+
+  now = { ...now, phase: 'aboard', catches: [train] };
+  await page.reload();
+  await expect(card.locator('.kicker')).toHaveText('On the Metropolitan');
+  await expect(card.locator('.headline')).toContainText('Home at');
+  await expect(card.locator('.sub')).toHaveText('towards Uxbridge');
+  await page.screenshot({ path: testInfo.outputPath('aboard.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
 });

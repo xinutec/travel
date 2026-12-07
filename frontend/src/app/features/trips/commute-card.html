@@ -2,25 +2,49 @@
   <mat-card-content>
     <div class="kicker">{{ kicker() }}</div>
     @if (first(); as c) {
-      <div class="headline">
-        <b class="tnum">{{ leave(c) }}</b> for the {{ c.line }} at <b class="tnum">{{ clock(c.departs) }}</b>
-      </div>
+      @switch (commute().phase) {
+        @case ('aboard') {
+          <div class="headline">
+            {{ arrival() }} <b class="tnum">{{ clock(c.arrives) }}</b>
+          </div>
+        }
+        @case ('station') {
+          <div class="headline">
+            The {{ c.line }} at <b class="tnum">{{ clock(c.departs) }}</b>
+          </div>
+        }
+        @case ('way') {
+          <div class="headline">
+            In time for the {{ c.line }} at <b class="tnum">{{ clock(c.departs) }}</b>
+          </div>
+        }
+        @default {
+          <div class="headline">
+            <b class="tnum">{{ leave(c) }}</b> for the {{ c.line }} at <b class="tnum">{{ clock(c.departs) }}</b>
+          </div>
+        }
+      }
       <div class="sub tnum">
         @if (c.towards) {
-          towards {{ c.towards }} ·
+          towards {{ c.towards }}
         }
-        {{ there(c) }}
-        @if (c.changes) {
-          · {{ c.changes }} {{ c.changes === 1 ? 'change' : 'changes' }}
-        }
-        @if (!c.live) {
-          · timetable
+        @if (commute().phase !== 'aboard') {
+          @if (c.towards) {
+            ·
+          }
+          {{ there(c) }}
+          @if (c.changes) {
+            · {{ c.changes }} {{ c.changes === 1 ? 'change' : 'changes' }}
+          }
+          @if (!c.live) {
+            · timetable
+          }
         }
       </div>
-      @for (o of others(); track o.departs) {
-        <div class="other tnum">
-          or the {{ o.line }} at {{ clock(o.departs) }}, {{ there(o) }}
-        </div>
+      @if (commute().phase !== 'aboard') {
+        @for (o of others(); track o.departs) {
+          <div class="other tnum">or the {{ o.line }} at {{ clock(o.departs) }}, {{ there(o) }}</div>
+        }
       }
     } @else {
       <div class="headline">No train to catch from {{ commute().station }} just now</div>
@@ -28,6 +52,8 @@
     @for (t of commute().troubles; track t.line) {
       <div class="trouble">{{ t.line }}: {{ t.status }}</div>
     }
-    <div class="why">{{ walk() }}</div>
+    @if (commute().phase === 'start' || commute().phase === 'way') {
+      <div class="why">{{ walk() }}</div>
+    }
   </mat-card-content>
 </mat-card>

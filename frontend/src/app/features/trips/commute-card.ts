@@ -27,8 +27,23 @@ export class CommuteCard {
 
   readonly clock = (iso: string) => CLOCK.format(new Date(iso));
 
-  /** The card's kicker, by way. */
-  readonly kicker = computed(() => (this.commute().bound === 'work' ? 'This morning' : 'Going home'));
+  /** The card's kicker: which way at the start, then how far along. */
+  readonly kicker = computed(() => {
+    const c = this.commute();
+    switch (c.phase) {
+      case 'way':
+        return `On the way to ${c.station}`;
+      case 'station':
+        return `At ${c.station}`;
+      case 'aboard':
+        return `On the ${this.first()?.line ?? 'train'}`;
+      default:
+        return c.bound === 'work' ? 'This morning' : 'Going home';
+    }
+  });
+
+  /** Aboard: "Home at", "At work at". */
+  readonly arrival = computed(() => (this.commute().bound === 'work' ? 'At work at' : 'Home at'));
 
   /** "at work 09:05", "home at 20:05". */
   readonly there = (c: Catch): string =>

@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use crate::itinerary::Geo;
+
 const USER_AGENT: &str = "travel-itinerary/0.1 (self-hosted)";
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -34,6 +36,8 @@ pub struct Boarding {
     /// The station's NaPTAN id: "940GZZLUFYR".
     pub stop: String,
     pub stop_name: String,
+    /// Where the station is, to tell when the owner is there.
+    pub at: Option<Geo>,
     /// When the timetable has it leave.
     pub departs: DateTime<Utc>,
 }
@@ -112,6 +116,12 @@ pub fn routes(answer: &Value) -> Vec<Route> {
                     stop_name: text(first, &["departurePoint", "commonName"])?
                         .trim_end_matches(" Underground Station")
                         .to_string(),
+                    at: first.get("departurePoint").and_then(|p| {
+                        Some(Geo {
+                            lat: p.get("lat")?.as_f64()?,
+                            lon: p.get("lon")?.as_f64()?,
+                        })
+                    }),
                     departs: london(text(first, &["departureTime"])?)?,
                 },
                 arrives: london(text(j, &["arrivalDateTime"])?)?,

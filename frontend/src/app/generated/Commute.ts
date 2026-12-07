@@ -2,12 +2,13 @@
 import type { Bound } from "./Bound";
 import type { Catch } from "./Catch";
 import type { LineStatus } from "./LineStatus";
+import type { Phase } from "./Phase";
 import type { StationWalk } from "./StationWalk";
 
 /**
  * The commute as the card shows it.
  */
-export type Commute = { bound: Bound, station: string, walk: StationWalk, 
+export type Commute = { bound: Bound, phase: Phase, station: string, walk: StationWalk, 
 /**
  * Soonest there first.
  */
