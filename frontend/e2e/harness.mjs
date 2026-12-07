@@ -16,7 +16,9 @@ export default {
   api: {
     '/api/gmail': { linked: true, last_sync_at: null, last_error: null, messages: 1, syncing: null },
     '/api/alerts': { sends: false, subscribe: null },
-    '/api/home': null,
+    '/api/saved/home': null,
+    '/api/saved/work': null,
+    '/api/morning': null,
     '/api/unread': [],
     '/api/itinerary': [
       {

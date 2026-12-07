@@ -102,6 +102,7 @@ pub fn router(state: AppState) -> Router {
         .route("/pin/{role}", axum::routing::put(saved::pin))
         .route("/places", get(saved::search))
         .route("/itinerary", get(api::itinerary))
+        .route("/morning", get(api::morning))
         .route("/unread", get(api::unread))
         .route("/messages/{id}/pdfs", get(pdfs::list))
         .route("/messages/{id}/pdfs/{index}", get(pdfs::one))

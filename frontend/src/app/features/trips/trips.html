@@ -10,6 +10,9 @@
     </mat-card>
   }
 
+  @if (morningShown(); as m) {
+    <app-morning-card [morning]="m" [now]="now()" />
+  }
   <app-next-up [legs]="loaded()" [now]="now()" [live]="!!answer()" />
 
   @if (offline() && lastSeenAt) {

@@ -1,0 +1,234 @@
+//! Transport for London's open API (api.tfl.gov.uk, no key needed): the
+//! journey planner, live departures at a station, and line status. The
+//! morning plan (`morning.rs`) reads all three. Parsing is apart from the
+//! calls, so it is tested on recorded answers.
+
+use anyhow::{Context, Result, bail};
+use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
+use chrono_tz::Europe::London;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ts_rs::TS;
+
+const USER_AGENT: &str = "travel-itinerary/0.1 (self-hosted)";
+const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The modes a London morning is planned over: rail that TfL tracks live,
+/// and the walks between.
+const MODES: &str = "tube,overground,elizabeth-line,dlr,walking";
+
+pub struct Tfl<'a> {
+    pub http: &'a reqwest::Client,
+    pub base: &'a str,
+}
+
+/// The first ride of a route: where it is boarded, on which line, which way.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Boarding {
+    /// TfL's line id: "metropolitan".
+    pub line: String,
+    /// As people say it: "Metropolitan".
+    pub line_name: String,
+    /// "inbound" or "outbound", as live departures say it.
+    pub direction: String,
+    /// The station's NaPTAN id: "940GZZLUFYR".
+    pub stop: String,
+    pub stop_name: String,
+    /// When the timetable has it leave.
+    pub departs: DateTime<Utc>,
+}
+
+/// One way the planner offers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Route {
+    pub first: Boarding,
+    pub arrives: DateTime<Utc>,
+    /// Rides after the first.
+    pub changes: usize,
+    /// The planner's own walk before the first ride, in minutes.
+    pub walk_before: i64,
+}
+
+/// A train due at a station.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Arrival {
+    pub line: String,
+    pub direction: String,
+    pub towards: String,
+    pub expected: DateTime<Utc>,
+}
+
+/// A line not running as it should.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LineStatus {
+    /// "Metropolitan".
+    pub line: String,
+    /// TfL's words: "Minor Delays", "Part Suspended".
+    pub status: String,
+    /// TfL's explanation, when it gives one.
+    pub reason: Option<String>,
+}
+
+/// TfL's planner times are London wall times without an offset.
+fn london(s: &str) -> Option<DateTime<Utc>> {
+    let wall = NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").ok()?;
+    London
+        .from_local_datetime(&wall)
+        .earliest()
+        .map(|t| t.with_timezone(&Utc))
+}
+
+fn text<'a>(v: &'a Value, path: &[&str]) -> Option<&'a str> {
+    path.iter().try_fold(v, |v, k| v.get(*k))?.as_str()
+}
+
+/// The planner's journeys, each by its first ride. A journey with no ride
+/// (walking all the way) is not a route to catch.
+pub fn routes(answer: &Value) -> Vec<Route> {
+    let journeys = answer.get("journeys").and_then(Value::as_array);
+    journeys
+        .into_iter()
+        .flatten()
+        .filter_map(|j| {
+            let legs = j.get("legs")?.as_array()?;
+            let rides: Vec<&Value> = legs
+                .iter()
+                .filter(|l| text(l, &["mode", "id"]) != Some("walking"))
+                .collect();
+            let first = rides.first()?;
+            let walk_before = legs
+                .iter()
+                .take_while(|l| text(l, &["mode", "id"]) == Some("walking"))
+                .filter_map(|l| l.get("duration").and_then(Value::as_i64))
+                .sum();
+            let option = first.get("routeOptions")?.as_array()?.first()?;
+            Some(Route {
+                first: Boarding {
+                    line: text(option, &["lineIdentifier", "id"])?.to_string(),
+                    line_name: text(option, &["lineIdentifier", "name"])?.to_string(),
+                    direction: text(option, &["direction"])?.to_lowercase(),
+                    stop: text(first, &["departurePoint", "naptanId"])?.to_string(),
+                    stop_name: text(first, &["departurePoint", "commonName"])?
+                        .trim_end_matches(" Underground Station")
+                        .to_string(),
+                    departs: london(text(first, &["departureTime"])?)?,
+                },
+                arrives: london(text(j, &["arrivalDateTime"])?)?,
+                changes: rides.len() - 1,
+                walk_before,
+            })
+        })
+        .collect()
+}
+
+/// Live departures at a station, soonest first.
+pub fn arrivals(answer: &Value) -> Vec<Arrival> {
+    let mut out: Vec<Arrival> = answer
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            Some(Arrival {
+                line: text(a, &["lineId"])?.to_string(),
+                direction: text(a, &["direction"])?.to_lowercase(),
+                towards: text(a, &["towards"]).unwrap_or_default().to_string(),
+                expected: DateTime::parse_from_rfc3339(text(a, &["expectedArrival"])?)
+                    .ok()?
+                    .with_timezone(&Utc),
+            })
+        })
+        .collect();
+    out.sort_by_key(|a| a.expected);
+    out
+}
+
+/// TfL's "Good Service".
+const GOOD_SERVICE: i64 = 10;
+
+/// The lines in `answer` not on Good Service.
+pub fn troubles(answer: &Value) -> Vec<LineStatus> {
+    answer
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|line| {
+            let name = text(line, &["name"]).unwrap_or_default().to_string();
+            line.get("lineStatuses")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|s| s.get("statusSeverity").and_then(Value::as_i64) != Some(GOOD_SERVICE))
+                .map(move |s| LineStatus {
+                    line: name.clone(),
+                    status: text(s, &["statusSeverityDescription"])
+                        .unwrap_or_default()
+                        .to_string(),
+                    reason: text(s, &["reason"]).map(str::to_string),
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+impl Tfl<'_> {
+    async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value> {
+        let url = format!("{}{path}", self.base.trim_end_matches('/'));
+        let resp = self
+            .http
+            .get(&url)
+            .query(query)
+            .header(reqwest::header::USER_AGENT, USER_AGENT)
+            .timeout(TIMEOUT)
+            .send()
+            .await
+            .with_context(|| format!("TfL {path}"))?;
+        let status = resp.status();
+        let body = resp.text().await.context("TfL body")?;
+        if !status.is_success() {
+            bail!(
+                "TfL {path}: {status}: {}",
+                body.chars().take(200).collect::<String>()
+            );
+        }
+        serde_json::from_str(&body).with_context(|| format!("TfL {path}: not JSON"))
+    }
+
+    /// Ways from `from` to `to` (a NaPTAN id, or `lat,lon`), leaving at `at`.
+    pub async fn plan(&self, from: &str, to: &str, at: DateTime<Utc>) -> Result<Vec<Route>> {
+        let local = at.with_timezone(&London);
+        let answer = self
+            .get(
+                &format!("/Journey/JourneyResults/{from}/to/{to}"),
+                &[
+                    ("mode", MODES.into()),
+                    ("date", local.format("%Y%m%d").to_string()),
+                    ("time", local.format("%H%M").to_string()),
+                    ("timeIs", "Departing".into()),
+                ],
+            )
+            .await?;
+        Ok(routes(&answer))
+    }
+
+    /// What is due at `stop` now.
+    pub async fn arrivals(&self, stop: &str) -> Result<Vec<Arrival>> {
+        Ok(arrivals(
+            &self
+                .get(&format!("/StopPoint/{stop}/Arrivals"), &[])
+                .await?,
+        ))
+    }
+
+    /// Which of `lines` (TfL ids) are not on Good Service.
+    pub async fn troubles(&self, lines: &[String]) -> Result<Vec<LineStatus>> {
+        if lines.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(troubles(
+            &self
+                .get(&format!("/Line/{}/Status", lines.join(",")), &[])
+                .await?,
+        ))
+    }
+}

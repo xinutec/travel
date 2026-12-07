@@ -25,3 +25,6 @@ export type { Unread } from './generated/Unread';
 export type { When } from './generated/When';
 export type { Role } from './generated/Role';
 export type { SavedPlace } from './generated/SavedPlace';
+export type { Catch } from './generated/Catch';
+export type { LineStatus } from './generated/LineStatus';
+export type { Morning } from './generated/Morning';

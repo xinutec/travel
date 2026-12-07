@@ -1,0 +1,41 @@
+.morning {
+  margin-bottom: 1rem;
+  border-color: var(--mat-sys-primary);
+}
+
+.kicker {
+  font: var(--mat-sys-label-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.headline {
+  font: var(--mat-sys-title-medium);
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.sub,
+.other {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.other {
+  margin-top: 0.25rem;
+}
+
+.trouble {
+  margin-top: 0.25rem;
+  font: var(--mat-sys-body-medium);
+  font-weight: 500;
+  color: var(--mat-sys-error);
+}
+
+.why {
+  margin-top: 0.25rem;
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}

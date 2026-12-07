@@ -53,14 +53,14 @@ pub fn due(leg: &Leg, last: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
     last.is_none_or(|l| now - l >= every)
 }
 
-struct Row {
+struct Followed {
     run: Option<Run>,
     /// The boarding country's run, when the one followed is another's.
     board: Option<Run>,
     checked_at: DateTime<Utc>,
 }
 
-async fn row(pool: &MySqlPool, user: &str, key: &str) -> Result<Option<Row>> {
+async fn row(pool: &MySqlPool, user: &str, key: &str) -> Result<Option<Followed>> {
     type Cols = (
         Option<String>,
         Option<String>,
@@ -82,7 +82,7 @@ async fn row(pool: &MySqlPool, user: &str, key: &str) -> Result<Option<Row>> {
             stop_id: stop.unwrap_or_default(),
         })
     };
-    Ok(r.map(|(trip, stop, btrip, bstop, at)| Row {
+    Ok(r.map(|(trip, stop, btrip, bstop, at)| Followed {
         run: run(trip, stop),
         board: run(btrip, bstop),
         checked_at: at.and_utc(),
@@ -344,6 +344,9 @@ pub async fn periodic(app: AppState) {
         }
         if let Err(e) = crate::homeward::plan_due_with(&app, &owner, now, &legs).await {
             tracing::warn!("planning the way home failed: {e:#}");
+        }
+        if let Err(e) = crate::morning::plan_due_with(&app, &owner, now).await {
+            tracing::warn!("planning the morning failed: {e:#}");
         }
         if let Some(cfg) = &app.cfg.ntfy {
             let to = Ntfy {

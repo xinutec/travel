@@ -1,0 +1,59 @@
+//! TfL's answers, as recorded at Finchley Road (Metropolitan and Jubilee) on a
+//! December afternoon: routes by their first ride, live departures soonest
+//! first, and only the lines not on Good Service.
+
+use chrono::{DateTime, Utc};
+use serde_json::Value;
+use travel::tfl::{arrivals, routes, troubles};
+
+fn fixture(name: &str) -> Value {
+    let text = std::fs::read_to_string(format!("tests/fixtures/tfl/{name}")).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+fn utc(s: &str) -> DateTime<Utc> {
+    DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+}
+
+#[test]
+fn a_route_is_its_first_ride_in_london_time_read_as_utc() {
+    let r = routes(&fixture("from_station.json"));
+    assert_eq!(r.len(), 3);
+    let first = &r[0];
+    assert_eq!(first.first.line, "metropolitan");
+    assert_eq!(first.first.line_name, "Metropolitan");
+    assert_eq!(first.first.direction, "outbound");
+    assert_eq!(first.first.stop, "940GZZLUFYR");
+    assert_eq!(first.first.stop_name, "Finchley Road");
+    // December: London is on UTC.
+    assert_eq!(first.first.departs, utc("2026-12-07T14:47:00Z"));
+    assert_eq!(first.arrives, utc("2026-12-07T14:58:00Z"));
+    assert_eq!((first.changes, first.walk_before), (0, 0));
+}
+
+#[test]
+fn the_walk_before_the_first_ride_is_the_planners() {
+    let r = routes(&fixture("journey.json"));
+    assert_eq!(r[0].first.line, "jubilee");
+    assert_eq!(r[0].walk_before, 6);
+}
+
+#[test]
+fn departures_come_soonest_first_with_their_direction() {
+    let a = arrivals(&fixture("arrivals.json"));
+    assert!(a.windows(2).all(|w| w[0].expected <= w[1].expected));
+    assert!(
+        a.iter().any(|x| x.line == "metropolitan"
+            && x.direction == "outbound"
+            && x.towards == "Aldgate")
+    );
+}
+
+#[test]
+fn only_lines_not_on_good_service_are_troubles() {
+    assert!(troubles(&fixture("status.json")).is_empty());
+    let t = troubles(&fixture("status_all.json"));
+    let lines: Vec<&str> = t.iter().map(|s| s.line.as_str()).collect();
+    assert_eq!(lines, ["Central", "District", "Victoria"]);
+    assert_eq!(t[0].status, "Minor Delays");
+}

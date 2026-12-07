@@ -1,5 +1,5 @@
 //! Health's internal API (`health-api` holds the types): the owner's
-//! position, read each minute. The token names travel; health decides whose
+//! position, read each minute, and how long their journeys take. The token names travel; health decides whose
 //! data it reads.
 
 use anyhow::{Context, Result};
@@ -29,6 +29,29 @@ impl Health<'_> {
             .json()
             .await
             .context("health's position")
+    }
+}
+
+impl Health<'_> {
+    /// What health's days say about going from `from` to `to` by train.
+    pub async fn journeys(&self, from: Geo, to: Geo) -> Result<v1::Journeys> {
+        let q = [
+            ("fromLat", from.lat.to_string()),
+            ("fromLon", from.lon.to_string()),
+            ("toLat", to.lat.to_string()),
+            ("toLon", to.lon.to_string()),
+        ];
+        self.http
+            .get(format!("{}{}", self.cfg.url, v1::JOURNEYS))
+            .query(&q)
+            .header(v1::TOKEN_HEADER, &self.cfg.token)
+            .timeout(std::time::Duration::from_secs(30))
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await
+            .context("health's journeys")
     }
 }
 

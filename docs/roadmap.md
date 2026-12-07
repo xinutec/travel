@@ -28,9 +28,11 @@ departure); a strip per travel day with its changes; live status for trains
 from Transitous, the boarding country's feed for the departure
 ([`design/status.md`](design/status.md)); alerts through ntfy for delays,
 platforms, cancellations and the time to leave; when to leave and how, from
-where the owner is (OwnTracks, through health's proxy), and the walk between
+where the owner is (OwnTracks, read from health), and the walk between
 two stations; the way home after a journey's last train, to a home set in
-Settings; the mail nothing was found in, by sender.
+Settings; the working morning, home to a work set in Settings by TfL's live
+trains, timed by the owner's own walk from health; the mail nothing was
+found in, by sender.
 
 ### 1. Complete the view
 

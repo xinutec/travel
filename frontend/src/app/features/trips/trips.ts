@@ -15,10 +15,11 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { Dialogs } from '@xinutec/ui-scaffold';
 
-import { Call, GmailStatus, Kind, Leg, When } from '../../models';
+import { Call, GmailStatus, Kind, Leg, Morning, When } from '../../models';
 import { keep, kept } from '../../kept';
 import { LoadState } from '../../shared/load-state';
 import { DayStrip } from './day-strip';
+import { MorningCard } from './morning-card';
 import { NextUp } from './next-up';
 import { TicketSheet } from './ticket-sheet';
 import { arrivesAt, clockIn, clockOf, dayKey, dayOf, isCancelled, isPast, isStale, minutesLate } from '../../when';
@@ -101,6 +102,7 @@ const ICON: Record<Kind, string> = {
     LoadState,
     NextUp,
     DayStrip,
+    MorningCard,
   ],
   templateUrl: './trips.html',
   styleUrl: './trips.scss',
@@ -108,6 +110,11 @@ const ICON: Record<Kind, string> = {
 export class Trips {
   readonly legs = httpResource<Leg[]>(() => '/api/itinerary', { defaultValue: [] });
   readonly status = httpResource<GmailStatus>(() => '/api/gmail');
+  /** The working morning, while the server plans one; live, never kept offline. */
+  readonly morning = httpResource<Morning | null>(() => '/api/morning', { defaultValue: null });
+  /** The morning to show: none offline, where the request fails (and a failed
+   *  resource's value throws). */
+  readonly morningShown = computed(() => (this.morning.hasValue() ? this.morning.value() : null));
   readonly showPast = signal(false);
 
   /** The reader's now, a minute at a time, so the countdown moves. */
@@ -178,6 +185,7 @@ export class Trips {
       if (doc.visibilityState !== 'visible' || Date.now() - asked < REFRESH_MS) return;
       asked = Date.now();
       this.legs.reload();
+      this.morning.reload();
     };
     const tick = setInterval(() => {
       this.now.set(new Date());

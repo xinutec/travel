@@ -31,10 +31,11 @@ async fn healthz_ok() {
 }
 
 /// Every API path, as the router mounts it. A new endpoint goes here too.
-const API: [(&str, &str); 11] = [
+const API: [(&str, &str); 12] = [
     ("GET", "/api/me"),
     ("GET", "/api/gmail"),
     ("GET", "/api/alerts"),
+    ("GET", "/api/morning"),
     ("GET", "/api/saved/home"),
     ("PUT", "/api/saved/work"),
     ("DELETE", "/api/saved/home"),

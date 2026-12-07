@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { AlertsStatus, GmailStatus, Leave, Leg, Pdf, SavedPlace, Unread, When } from '../src/app/models';
+import type { AlertsStatus, GmailStatus, Leave, Leg, Morning, Pdf, SavedPlace, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -179,6 +179,7 @@ async function mockApi(
   await page.route('**/api/alerts', (r) => r.fulfill({ json: alerts }));
   await page.route('**/api/saved/*', (r) => r.fulfill({ json: null satisfies SavedPlace | null }));
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: LEGS }));
+  await page.route('**/api/morning', (r) => r.fulfill({ json: null satisfies Morning | null }));
   await page.route('**/api/unread', (r) => r.fulfill({ json: UNREAD }));
 }
 
@@ -686,5 +687,51 @@ test('trips — on board, the card says where and when the train arrives', async
   await expect(card).toContainText('platform 10');
   await expect(card).not.toContainText('Next');
   await card.screenshot({ path: testInfo.outputPath('onboard.png') });
+  await expectCleanLayout(page, testInfo);
+});
+
+// A working morning at home: when to leave for which train, the others after
+// it, a line in trouble, and whose walk times it.
+test('trips — the working morning says when to leave for which train @ phone width', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-09T08:00:00Z') });
+  await mockApi(page);
+  const morning: Morning = {
+    station: 'Example Park',
+    walk: { median_min: 12, p80_min: 14, n: 59, source: 'health' },
+    catches: [
+      {
+        line: 'Metropolitan',
+        towards: 'Aldgate',
+        leave_by: '2099-03-09T08:10:00Z',
+        departs: '2099-03-09T08:24:00Z',
+        arrives: '2099-03-09T09:05:00Z',
+        changes: 0,
+        live: true,
+      },
+      {
+        line: 'Jubilee',
+        towards: 'Stratford',
+        leave_by: '2099-03-09T08:13:00Z',
+        departs: '2099-03-09T08:27:00Z',
+        arrives: '2099-03-09T09:12:00Z',
+        changes: 1,
+        live: true,
+      },
+    ],
+    troubles: [{ line: 'Jubilee', status: 'Minor Delays', reason: null }],
+    planned_at: '2099-03-09T07:59:00Z',
+  };
+  await page.route('**/api/morning', (r) => r.fulfill({ json: morning }));
+  await page.goto('/');
+  const card = page.locator('app-morning-card');
+  await expect(card.locator('.headline')).toContainText('Leave by');
+  await expect(card.locator('.headline')).toContainText('for the Metropolitan at');
+  await expect(card.locator('.sub')).toContainText('towards Aldgate · at work');
+  await expect(card.locator('.other')).toContainText('or the Jubilee at');
+  await expect(card.locator('.trouble')).toHaveText('Jubilee: Minor Delays');
+  await expect(card.locator('.why')).toHaveText(
+    'Walk to Example Park: 12 min most days, 14 at most · your last 59 walks',
+  );
+  await page.screenshot({ path: testInfo.outputPath('morning.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
 });

@@ -25,6 +25,8 @@ pub struct Config {
     pub extractor: String,
     /// The Transitous server live status reads (`status/transitous.rs`).
     pub transitous_base_url: String,
+    /// TfL's open API (`tfl.rs`), for the working morning.
+    pub tfl_base_url: String,
     /// Where alerts about the owner's trains go (`alerts.rs`); unset, none are sent.
     pub ntfy: Option<NtfyConfig>,
     /// Health's internal API, where the owner's position is read each minute
@@ -61,6 +63,7 @@ pub struct GmailConfig {
 pub const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 pub const GMAIL_BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me/";
 pub const TRANSITOUS_BASE_URL: &str = "https://api.transitous.org";
+pub const TFL_BASE_URL: &str = "https://api.tfl.gov.uk";
 
 /// Where Debian's `libkitinerary-bin` installs it on amd64.
 pub const EXTRACTOR: &str = "/usr/lib/x86_64-linux-gnu/libexec/kf6/kitinerary-extractor";
@@ -154,6 +157,7 @@ impl Config {
             gmail_base_url: env_or("GMAIL_BASE_URL", GMAIL_BASE_URL),
             extractor: env_or("KITINERARY_EXTRACTOR", EXTRACTOR),
             transitous_base_url: env_or("TRANSITOUS_BASE_URL", TRANSITOUS_BASE_URL),
+            tfl_base_url: env_or("TFL_BASE_URL", TFL_BASE_URL),
             ntfy: ntfy_from(
                 env_opt("NTFY_URL"),
                 env_opt("NTFY_TOKEN"),

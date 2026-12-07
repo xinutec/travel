@@ -152,6 +152,17 @@ pub async fn itinerary(
     ))
 }
 
+/// GET /api/morning → the working morning the loop last planned, or `null`
+/// (not a working morning, not at home, or no work set).
+pub async fn morning(
+    State(app): State<AppState>,
+    AuthUser(user): AuthUser,
+) -> Result<Json<Option<crate::morning::Morning>>, AppError> {
+    Ok(Json(
+        crate::morning::shown(&app.pool, &user.user_id, chrono::Utc::now()).await?,
+    ))
+}
+
 /// What a stored extraction yields. It was checked to be a JSON array when
 /// written, so one that no longer reads is a fault to report, not an empty trip.
 fn stored_legs(json: &str, id: u64) -> Result<Vec<Leg>, AppError> {
@@ -181,7 +192,7 @@ pub async fn unread(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Unread>>, AppError> {
-    type Row = (
+    type UnreadRow = (
         u64,
         String,
         NaiveDateTime,
@@ -190,7 +201,7 @@ pub async fn unread(
         Option<String>,
         Option<String>,
     );
-    let rows: Vec<Row> = sqlx::query_as(
+    let rows: Vec<UnreadRow> = sqlx::query_as(
         "SELECT id, gmail_id, received_at, sender, subject, extracted, extract_error \
          FROM source_message WHERE user_id = ? ORDER BY received_at DESC",
     )
