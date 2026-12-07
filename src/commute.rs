@@ -527,7 +527,9 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
     // stands in until health has measured the owner's own.
     let mut planner_walk = None;
     let (station, station_name, station_at) = match (&kept.station, station_at) {
-        (Some((s, n, day)), at) if *day == today => (s.clone(), n.clone(), at),
+        // Kept for today, and where it is known (a station kept before its
+        // position was is looked up again).
+        (Some((s, n, day)), Some(at)) if *day == today => (s.clone(), n.clone(), Some(at)),
         _ => {
             let ways = tfl
                 .plan(&latlon(from.geo()), &latlon(to.geo()), now)
