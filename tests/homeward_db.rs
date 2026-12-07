@@ -10,7 +10,7 @@ use axum::Router;
 use axum::routing::get;
 use chrono::{DateTime, Duration, Utc};
 use travel::config::Config;
-use travel::home::Home;
+use travel::saved::{Role, SavedPlace};
 use travel::state::AppState;
 
 const OWNER: &str = "homeward-owner";
@@ -46,10 +46,11 @@ async fn the_way_home_is_planned_on_board_and_shown_until_the_servers_limit() {
     .execute(&pool)
     .await
     .unwrap();
-    travel::home::set(
+    travel::saved::set(
         &pool,
         OWNER,
-        &Home {
+        Role::Home,
+        &SavedPlace {
             label: "Example Road".into(),
             lat: 51.556,
             lon: -0.2796,

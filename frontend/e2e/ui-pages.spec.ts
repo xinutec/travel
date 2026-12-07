@@ -7,7 +7,7 @@ import {
 } from '@xinutec/ui-harness';
 import { routesFrom, screens } from '@xinutec/ui-harness/routes';
 
-import type { AlertsStatus, GmailStatus, Home, Leave, Leg, Pdf, Unread, When } from '../src/app/models';
+import type { AlertsStatus, GmailStatus, Leave, Leg, Pdf, SavedPlace, Unread, When } from '../src/app/models';
 
 /**
  * Phone-width layout checks for travel (412px). Every screen: no text
@@ -177,7 +177,7 @@ async function mockApi(
 ): Promise<void> {
   await page.route('**/api/gmail', (r) => r.fulfill({ json: status }));
   await page.route('**/api/alerts', (r) => r.fulfill({ json: alerts }));
-  await page.route('**/api/home', (r) => r.fulfill({ json: null satisfies Home | null }));
+  await page.route('**/api/saved/*', (r) => r.fulfill({ json: null satisfies SavedPlace | null }));
   await page.route('**/api/itinerary', (r) => r.fulfill({ json: LEGS }));
   await page.route('**/api/unread', (r) => r.fulfill({ json: UNREAD }));
 }
@@ -266,61 +266,75 @@ test('settings — alerts point at the topic to subscribe to @ phone width', asy
   await expectCleanLayout(page, testInfo);
 });
 
-test('settings — home is searched, picked and shown @ phone width', async ({ page }, testInfo) => {
-  await mockApi(page);
-  let home: Home | null = null;
-  const camden = { label: '1 Example Road, Camden, Greater London', lat: 51.54, lon: -0.14 } satisfies Home;
-  await page.route('**/api/home', async (r) => {
+/** One of the owner's places, as the server keeps it: GET reads, PUT sets. */
+async function mockSaved(page: Page, which: 'home' | 'work', start: SavedPlace | null) {
+  const kept = { place: start };
+  await page.route(`**/api/saved/${which}`, async (r) => {
     if (r.request().method() === 'PUT') {
-      home = r.request().postDataJSON() as Home;
+      kept.place = r.request().postDataJSON() as SavedPlace;
       return r.fulfill({ status: 204 });
     }
-    return r.fulfill({ json: home });
+    return r.fulfill({ json: kept.place satisfies SavedPlace | null });
   });
+  return kept;
+}
+
+const card = (page: Page, which: 'home' | 'work') => page.locator(`app-saved-place-card[which="${which}"]`);
+
+test('settings — work is searched, picked and shown @ phone width', async ({ page }, testInfo) => {
+  await mockApi(page);
+  const work = await mockSaved(page, 'work', null);
+  const office = { label: '2 Example Square, Camden, Greater London', lat: 51.54, lon: -0.14 } satisfies SavedPlace;
   await page.route('**/api/places?*', (r) =>
-    r.fulfill({ json: [camden, { ...camden, label: '1 Example Road, Leeds' }] satisfies Home[] }),
+    r.fulfill({ json: [office, { ...office, label: '2 Example Square, Leeds' }] satisfies SavedPlace[] }),
   );
   await page.goto('/settings');
-  await page.getByLabel('Address').fill('1 Example Road');
-  await page.getByRole('button', { name: 'Search' }).click();
-  await page.screenshot({ path: testInfo.outputPath('home-search.png'), fullPage: true });
+  const w = card(page, 'work');
+  await w.getByLabel('Address').fill('2 Example Square');
+  await w.getByRole('button', { name: 'Search' }).click();
+  await page.screenshot({ path: testInfo.outputPath('work-search.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
-  await page.getByRole('button', { name: camden.label }).click();
-  await expect(page.getByText(camden.label)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
-  expect(home).toEqual(camden);
+  await w.getByRole('button', { name: office.label }).click();
+  await expect(w.getByText(office.label)).toBeVisible();
+  await expect(w.getByRole('button', { name: 'Change' })).toBeVisible();
+  expect(work.place).toEqual(office);
+  // Home was not touched, and still asks to be set.
+  await expect(card(page, 'home').getByLabel('Address')).toBeVisible();
 });
 
 test('settings — home can be set to where the phone is now', async ({ page }) => {
   await mockApi(page);
-  let home: Home | null = null;
-  const pinned = { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 } satisfies Home;
-  await page.route('**/api/pin-home', (r) => {
-    home = pinned;
-    return r.fulfill({ json: pinned satisfies Home });
+  const home = await mockSaved(page, 'home', null);
+  const pinned = { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 } satisfies SavedPlace;
+  await page.route('**/api/pin/home', (r) => {
+    home.place = pinned;
+    return r.fulfill({ json: pinned satisfies SavedPlace });
   });
-  await page.route('**/api/home', (r) => r.fulfill({ json: home satisfies Home | null }));
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Set to where I am now' }).click();
-  await expect(page.getByText('Example Road, Brent')).toBeVisible();
+  await card(page, 'home').getByRole('button', { name: 'Set to where I am now' }).click();
+  await expect(card(page, 'home').getByText('Example Road, Brent')).toBeVisible();
 });
 
-test('settings — home can be renamed, its place kept', async ({ page }) => {
+test('settings — home and work, both set, are shown @ phone width', async ({ page }, testInfo) => {
   await mockApi(page);
-  let home: Home | null = { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 };
-  await page.route('**/api/home', async (r) => {
-    if (r.request().method() === 'PUT') {
-      home = r.request().postDataJSON() as Home;
-      return r.fulfill({ status: 204 });
-    }
-    return r.fulfill({ json: home satisfies Home | null });
-  });
+  await mockSaved(page, 'home', { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 });
+  await mockSaved(page, 'work', { label: '2 Example Square, Camden', lat: 51.54, lon: -0.14 });
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Rename' }).click();
-  await page.getByLabel('Name').fill('59 Example Road');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('59 Example Road')).toBeVisible();
-  expect(home).toEqual({ label: '59 Example Road', lat: 51.55, lon: -0.29 });
+  await expect(card(page, 'work').getByText('Weekday mornings are planned to here.')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('home-and-work.png'), fullPage: true });
+  await expectCleanLayout(page, testInfo);
+});
+
+test('settings — a place can be renamed, its position kept', async ({ page }) => {
+  await mockApi(page);
+  const home = await mockSaved(page, 'home', { label: 'Example Road, Brent', lat: 51.55, lon: -0.29 });
+  await page.goto('/settings');
+  const h = card(page, 'home');
+  await h.getByRole('button', { name: 'Rename' }).click();
+  await h.getByLabel('Name').fill('59 Example Road');
+  await h.getByRole('button', { name: 'Save' }).click();
+  await expect(h.getByText('59 Example Road')).toBeVisible();
+  expect(home.place).toEqual({ label: '59 Example Road', lat: 51.55, lon: -0.29 });
 });
 
 test('settings — no alerts says so @ phone width', async ({ page }, testInfo) => {

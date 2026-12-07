@@ -436,7 +436,8 @@ impl Transitous<'_> {
         .await
     }
 
-    /// Places matching `text`, for picking a home (`home::places` reads it).
+    /// Places matching `text`, for picking a saved place (`saved::places` reads
+    /// it).
     /// `near` ranks places close to it first.
     pub async fn geocode(&self, text: &str, near: Option<Geo>) -> Result<Value> {
         let mut q = vec![("text", text.to_string())];

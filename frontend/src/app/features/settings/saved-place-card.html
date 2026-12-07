@@ -1,0 +1,66 @@
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-card-title>{{ text().title }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <app-load-state
+      [loading]="place.isLoading() && !place.hasValue()"
+      [failed]="!!place.error()"
+      [failedText]="text().failed"
+      (retry)="place.reload()"
+    />
+
+    @if (place.hasValue()) {
+      @let h = place.value();
+      @if (h && renaming()) {
+        <form class="search" (submit)="$event.preventDefault(); rename(h, name.value)">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Name</mat-label>
+            <input matInput #name [value]="h.label" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="busy()">Save</button>
+          <button mat-button type="button" (click)="renaming.set(false)">Cancel</button>
+        </form>
+      } @else if (h && !picking()) {
+        <p>{{ h.label }}</p>
+        <p class="hint">{{ text().set }}</p>
+        <div class="actions">
+          <button mat-stroked-button (click)="picking.set(true)" [disabled]="busy()">Change</button>
+          <button mat-button (click)="renaming.set(true)" [disabled]="busy()">Rename</button>
+          <button mat-button (click)="clear()" [disabled]="busy()">Clear</button>
+        </div>
+      } @else {
+        <p class="hint">{{ text().unset }}</p>
+        <form class="search" (submit)="$event.preventDefault(); search(q.value)">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Address</mat-label>
+            <input matInput #q autocomplete="street-address" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="busy()">Search</button>
+        </form>
+        <p class="hint">{{ text().here }}</p>
+        <button mat-stroked-button (click)="pinHere()" [disabled]="busy()">Set to where I am now</button>
+        @if (found(); as places) {
+          @if (places.length) {
+            <div class="places">
+              @for (p of places; track p.label) {
+                <button mat-stroked-button class="place" (click)="pick(p)" [disabled]="busy()">
+                  {{ p.label }}
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="hint">Nothing found for that.</p>
+          }
+        }
+        @if (h) {
+          <button mat-button (click)="picking.set(false); found.set(null)">Keep {{ h.label }}</button>
+        }
+      }
+    }
+
+    @if (problem(); as p) {
+      <p class="hint error">{{ p }}</p>
+    }
+  </mat-card-content>
+</mat-card>

@@ -119,9 +119,11 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   the line thinned to 80 points. The next train carries it, so it is kept
   offline; the card shows it between trains with a small sketch (no map
   tiles), and the change's margin counts the routed walk.
-- **The way home.** Home is set in Settings: an address searched (Transitous's
-  geocoder, ranked near the phone), or the phone's own position pinned, and
-  named as the owner likes (`src/home.rs`). After a journey's last train the
+- **The owner's places.** Home and work are set in Settings, never inferred:
+  an address searched (Transitous's geocoder, ranked near the phone), or the
+  phone's own position pinned, and named as the owner likes (`src/saved.rs`).
+  Health infers both too, but an office move counts here the day it is set.
+- **The way home.** After a journey's last train the
   way home is planned (`src/homeward.rs`): on board from the arrival station,
   then every ten minutes from where the owner is, until home or three hours
   after arriving; the soonest way, fewer changes winning a close race, and by

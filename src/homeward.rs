@@ -92,13 +92,10 @@ pub async fn plan_due_with(
     now: DateTime<Utc>,
     legs: &[crate::itinerary::Leg],
 ) -> Result<usize> {
-    let Some(home) = crate::home::get(&app.pool, user).await? else {
+    let Some(home) = crate::saved::get(&app.pool, user, crate::saved::Role::Home).await? else {
         return Ok(0);
     };
-    let home = Geo {
-        lat: home.lat,
-        lon: home.lon,
-    };
+    let home = home.geo();
     let pos = crate::leave::position(&app.pool, user).await?;
     let planned: HashMap<String, NaiveDateTime> =
         sqlx::query_as("SELECT leg_key, planned_at FROM leg_home WHERE user_id = ?")

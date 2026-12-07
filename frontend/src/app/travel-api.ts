@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { Home } from './models';
+import { Role, SavedPlace } from './models';
 
 /** The writes; reads are `httpResource`s in the screens that show them. */
 @Injectable({ providedIn: 'root' })
@@ -14,21 +14,21 @@ export class TravelApi {
     return this.http.post<void>('/api/gmail/sync', null);
   }
 
-  /** Places to pick a home from: an address searched on the server. */
-  places(q: string): Observable<Home[]> {
-    return this.http.get<Home[]>('/api/places', { params: { q } });
+  /** Places to pick from: an address searched on the server. */
+  places(q: string): Observable<SavedPlace[]> {
+    return this.http.get<SavedPlace[]>('/api/places', { params: { q } });
   }
 
-  setHome(home: Home): Observable<void> {
-    return this.http.put<void>('/api/home', home);
+  setSaved(role: Role, place: SavedPlace): Observable<void> {
+    return this.http.put<void>(`/api/saved/${role}`, place);
   }
 
-  /** Home where the phone is now (its OwnTracks position). */
-  homeHere(): Observable<Home> {
-    return this.http.put<Home>('/api/pin-home', null);
+  /** The place is where the phone is now (its OwnTracks position). */
+  pin(role: Role): Observable<SavedPlace> {
+    return this.http.put<SavedPlace>(`/api/pin/${role}`, null);
   }
 
-  clearHome(): Observable<void> {
-    return this.http.delete<void>('/api/home');
+  clearSaved(role: Role): Observable<void> {
+    return this.http.delete<void>(`/api/saved/${role}`);
   }
 }

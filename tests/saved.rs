@@ -1,7 +1,7 @@
-//! Places to pick a home from, as Transitous's geocoder names them (a public
+//! Places to pick from, as Transitous's geocoder names them (a public
 //! address: 10 Downing Street).
 
-use travel::home::places;
+use travel::saved::places;
 
 const DOWNING: &str = include_str!("fixtures/transitous/geocode_downing.json");
 

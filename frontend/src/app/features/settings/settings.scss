@@ -22,29 +22,7 @@ mat-card + mat-card {
   margin-top: 1rem;
 }
 
-.actions,
-.search {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.search mat-form-field {
-  flex: 1 1 12rem;
-}
-
-.places {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-}
-
-.place {
-  justify-content: flex-start;
-  text-align: start;
-  height: auto;
-  min-height: 2.5rem;
-  white-space: normal;
+app-saved-place-card {
+  display: block;
+  margin-top: 1rem;
 }

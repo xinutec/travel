@@ -75,72 +75,8 @@
     </mat-card-content>
   </mat-card>
 
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Home</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <app-load-state
-        [loading]="home.isLoading() && !home.hasValue()"
-        [failed]="!!home.error()"
-        failedText="Could not load home."
-        (retry)="home.reload()"
-      />
-
-      @if (home.hasValue()) {
-        @let h = home.value();
-        @if (h && renaming()) {
-          <form class="search" (submit)="$event.preventDefault(); rename(h, name.value)">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Name</mat-label>
-              <input matInput #name [value]="h.label" />
-            </mat-form-field>
-            <button mat-stroked-button type="submit" [disabled]="homeBusy()">Save</button>
-            <button mat-button type="button" (click)="renaming.set(false)">Cancel</button>
-          </form>
-        } @else if (h && !picking()) {
-          <p>{{ h.label }}</p>
-          <p class="hint">After a journey's last train, the way home is planned to here.</p>
-          <div class="actions">
-            <button mat-stroked-button (click)="picking.set(true)" [disabled]="homeBusy()">Change</button>
-            <button mat-button (click)="renaming.set(true)" [disabled]="homeBusy()">Rename</button>
-            <button mat-button (click)="clearHome()" [disabled]="homeBusy()">Clear</button>
-          </div>
-        } @else {
-          <p class="hint">Set home, and after a journey's last train the way home is planned.</p>
-          <form class="search" (submit)="$event.preventDefault(); search(q.value)">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Address</mat-label>
-              <input matInput #q autocomplete="street-address" />
-            </mat-form-field>
-            <button mat-stroked-button type="submit" [disabled]="homeBusy()">Search</button>
-          </form>
-          <p class="hint">At home? Set it to where your phone is now, to the metre.</p>
-          <button mat-stroked-button (click)="homeHere()" [disabled]="homeBusy()">Set to where I am now</button>
-          @if (found(); as places) {
-            @if (places.length) {
-              <div class="places">
-                @for (p of places; track p.label) {
-                  <button mat-stroked-button class="place" (click)="pick(p)" [disabled]="homeBusy()">
-                    {{ p.label }}
-                  </button>
-                }
-              </div>
-            } @else {
-              <p class="hint">Nothing found for that.</p>
-            }
-          }
-          @if (h) {
-            <button mat-button (click)="picking.set(false); found.set(null)">Keep {{ h.label }}</button>
-          }
-        }
-      }
-
-      @if (homeProblem(); as p) {
-        <p class="hint error">{{ p }}</p>
-      }
-    </mat-card-content>
-  </mat-card>
+  <app-saved-place-card which="home" />
+  <app-saved-place-card which="work" />
 
   <p class="hint build tnum">Build {{ build.sha }}</p>
 </section>
