@@ -138,11 +138,19 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   (`walking`, p80 to time leaving, median shown), asked every six hours,
   TfL's estimate until health has one. From the moment the owner would be
   on the platform, leaving no sooner than five minutes from now (the lift, a
-  coat: health's walk starts at the door), TfL plans the fastest ways on; each catches the live train
-  on its line and direction nearest its timetabled one, and arrives later or
-  sooner by the same difference. The card shows the soonest three, when to
-  leave for the first, and any line on them not on Good Service; a plan more
-  than five minutes old is not shown (the owner left).
+  coat: health's walk starts at the door), TfL plans the fastest ways on;
+  each catches the live train on its line and direction nearest its
+  timetabled one, and arrives later or sooner by the same difference. The
+  card shows the soonest three, when to leave for the first, and any line on
+  them not on Good Service.
+  Leaving starts the commute, and the loop follows it while it keeps
+  planning: on the way (the rest of the walk by the distance left), at the
+  station (within 250 m: its door to the platform, so the live board
+  reaches the trains), and aboard once the first train has gone and no fix
+  has put the owner at the station since (underground there is none). Then
+  the card says when that train arrives, until the owner is seen at the end
+  or a quarter of an hour after. It ends there, after two hours, or when the
+  loop has not planned it for fifteen minutes.
 - **One pass a minute.** The loop builds the itinerary once per tick and
   hands it to every step (live status, leave plan and alert, walks, the way
   home), so they read the same legs; what a step writes the others see next
