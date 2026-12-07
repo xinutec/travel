@@ -80,7 +80,8 @@ fn without_a_live_board_the_timetable_stands() {
 
 mod under_way {
     use super::*;
-    use travel::commute::{Before, Catch, Here, Phase, phase, walk_left};
+    use health_api::v1::Doing;
+    use travel::commute::{Before, Catch, HealthNow, Here, Phase, boarded, phase, walk_left};
 
     fn train(departs: &str, arrives: &str) -> Catch {
         Catch {
@@ -109,6 +110,8 @@ mod under_way {
         at_end: false,
         to_station_m: Some(600.0),
         seen_at: None,
+        beyond_station: false,
+        health: None,
     };
 
     #[test]
@@ -216,5 +219,107 @@ mod under_way {
         // Never under a fifth, nor over a fifth more.
         assert_eq!(walk_left(&w, 10.0, 1000.0), Duration::minutes(2));
         assert_eq!(walk_left(&w, 5000.0, 1000.0), Duration::minutes(12));
+    }
+
+    fn told(doing: Doing, since: &str, until: &str) -> Option<HealthNow> {
+        Some(HealthNow {
+            doing,
+            since: utc(since),
+            until: utc(until),
+        })
+    }
+
+    #[test]
+    fn health_seeing_a_train_is_aboard_without_a_fix_at_the_station() {
+        // On the way; health has the Metropolitan from 18:53, a minute old.
+        let b = before(Phase::Way, "2026-12-07T18:54:00Z");
+        let here = Here {
+            health: told(Doing::Train, "2026-12-07T18:53:00Z", "2026-12-07T18:54:30Z"),
+            ..AWAY
+        };
+        assert_eq!(
+            phase(Some(&b), here, true, utc("2026-12-07T18:55:00Z")),
+            Some(Phase::Aboard)
+        );
+        // The same, but health is ten minutes behind: not believed.
+        let stale = Here {
+            health: told(Doing::Train, "2026-12-07T18:43:00Z", "2026-12-07T18:45:00Z"),
+            ..AWAY
+        };
+        assert_eq!(
+            phase(Some(&b), stale, true, utc("2026-12-07T18:55:00Z")),
+            Some(Phase::Way)
+        );
+    }
+
+    #[test]
+    fn well_past_the_station_after_a_train_left_is_aboard() {
+        let b = before(Phase::Way, "2026-12-07T18:54:00Z");
+        let past = Here {
+            beyond_station: true,
+            ..AWAY
+        };
+        // After the 18:52: on it.
+        assert_eq!(
+            phase(Some(&b), past, true, utc("2026-12-07T18:55:00Z")),
+            Some(Phase::Aboard)
+        );
+        // Before any train has left, past the station is a walk elsewhere.
+        assert_eq!(
+            phase(Some(&b), past, true, utc("2026-12-07T18:50:00Z")),
+            Some(Phase::Way)
+        );
+    }
+
+    #[test]
+    fn health_seeing_the_walk_begun_ends_the_start_inside_its_radius() {
+        let inside = Here {
+            at_start: true,
+            health: told(
+                Doing::Walking,
+                "2026-12-07T18:40:00Z",
+                "2026-12-07T18:42:00Z",
+            ),
+            ..AWAY
+        };
+        let now = utc("2026-12-07T18:42:30Z");
+        let b = before(Phase::Start, "2026-12-07T18:41:00Z");
+        assert_eq!(phase(Some(&b), inside, true, now), Some(Phase::Way));
+        // Only from a plan at the start: a walk about the office is no commute.
+        assert_eq!(phase(None, inside, true, now), None);
+    }
+
+    #[test]
+    fn the_train_boarded_is_the_last_to_leave_by_the_ride_beginning() {
+        let trains = [
+            train("2026-12-07T18:52:00Z", "2026-12-07T19:26:00Z"),
+            train("2026-12-07T18:55:00Z", "2026-12-07T19:31:00Z"),
+            train("2026-12-07T18:59:00Z", "2026-12-07T19:33:00Z"),
+        ];
+        let on = |at: &str| boarded(&trains, utc(at)).map(|c| c.departs);
+        assert_eq!(
+            on("2026-12-07T18:55:30Z"),
+            Some(utc("2026-12-07T18:55:00Z"))
+        );
+        // The ride's first fix a minute early still names its train.
+        assert_eq!(
+            on("2026-12-07T18:58:10Z"),
+            Some(utc("2026-12-07T18:59:00Z"))
+        );
+        // Before any: the first.
+        assert_eq!(
+            on("2026-12-07T18:40:00Z"),
+            Some(utc("2026-12-07T18:52:00Z"))
+        );
+    }
+
+    #[test]
+    fn the_train_ridden_is_the_one_leaving_nearest_when_the_ride_began() {
+        // The recorded Finchley Road answer: 14:47, 14:49, 14:53.
+        let r = routes(&fixture("from_station.json"));
+        let c = travel::commute::ridden(&r, utc("2026-12-07T14:49:40Z")).unwrap();
+        assert_eq!(c.departs, utc("2026-12-07T14:49:00Z"));
+        assert_eq!(c.arrives, utc("2026-12-07T15:02:00Z"));
+        assert_eq!(c.line, "Metropolitan");
     }
 }

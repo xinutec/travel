@@ -33,6 +33,21 @@ impl Health<'_> {
 }
 
 impl Health<'_> {
+    /// What the owner is doing, as health's decoded day says it, observed
+    /// up to `until`; `None` when health has nothing for today.
+    pub async fn now(&self) -> Result<Option<v1::Now>> {
+        self.http
+            .get(format!("{}{}", self.cfg.url, v1::NOW))
+            .header(v1::TOKEN_HEADER, &self.cfg.token)
+            .timeout(std::time::Duration::from_secs(10))
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await
+            .context("health's now")
+    }
+
     /// What health's days say about going from `from` to `to` by train.
     pub async fn journeys(&self, from: Geo, to: Geo) -> Result<v1::Journeys> {
         let q = [

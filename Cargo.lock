@@ -654,7 +654,7 @@ dependencies = [
 [[package]]
 name = "health-api"
 version = "0.1.0"
-source = "git+https://github.com/xinutec/health?rev=8bf8f94a4f23b7b7d16140c8de387482bf715da4#8bf8f94a4f23b7b7d16140c8de387482bf715da4"
+source = "git+https://github.com/xinutec/health?rev=0680123c96134aa6973d35a0041efe381a3e1217#0680123c96134aa6973d35a0041efe381a3e1217"
 dependencies = [
  "serde",
 ]

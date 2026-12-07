@@ -99,6 +99,14 @@ const LONGEST: Duration = Duration::hours(2);
 /// owner is seen at the other end first.
 const AFTER_ARRIVAL: Duration = Duration::minutes(15);
 
+/// Health's account of now counts while it is no further behind than this.
+const HEALTH_FRESH: Duration = Duration::minutes(5);
+
+/// Past the station: a fix this much farther from the start than the
+/// station is, after a train has left, is on it (no walk goes that way
+/// first).
+const BEYOND_M: f64 = 500.0;
+
 /// How many trains the card offers.
 const CATCHES: usize = 3;
 
@@ -269,6 +277,19 @@ pub struct Here {
     pub to_station_m: Option<f64>,
     /// When the position was taken.
     pub seen_at: Option<DateTime<Utc>>,
+    /// A fresh fix well past the station, seen from the start.
+    pub beyond_station: bool,
+    /// What health's decoded day says the owner is doing.
+    pub health: Option<HealthNow>,
+}
+
+/// Health's account of now (`/internal/v1/now`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HealthNow {
+    pub doing: health_api::v1::Doing,
+    pub since: DateTime<Utc>,
+    /// Observed up to.
+    pub until: DateTime<Utc>,
 }
 
 /// The last plan, as the loop kept it.
@@ -285,11 +306,23 @@ pub struct Before {
 /// commute to show: not its hours at the start, arrived, or not under way.
 /// Leaving the start begins it; it goes on while the loop keeps planning it.
 pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>) -> Option<Phase> {
+    use health_api::v1::Doing;
     if here.at_end {
         return None;
     }
-    if here.at_start {
+    // Health's account, when it is recent: it sees leaving and boarding from
+    // the shape of the fixes, before a radius does and underground.
+    let told = here.health.filter(|h| now - h.until <= HEALTH_FRESH);
+    let on_train = told.is_some_and(|h| h.doing == Doing::Train);
+    let moving =
+        told.is_some_and(|h| matches!(h.doing, Doing::Walking | Doing::Train | Doing::Driving));
+    if here.at_start && !moving {
         return due.then_some(Phase::Start);
+    }
+    // Moving within the start's radius begins the commute only from a plan
+    // there: health may call any walk a walk.
+    if here.at_start && before.is_none() {
+        return None;
     }
     // Under way only after a plan, recently, and not for ever.
     let b = before.filter(|b| now - b.planned_at <= GOES_ON)?;
@@ -313,13 +346,46 @@ pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>)
                 .is_none_or(|c| now > c.arrives + AFTER_ARRIVAL);
             (!landed).then_some(Phase::Aboard)
         }
+        // Health says a train: on it.
+        _ if on_train => Some(Phase::Aboard),
         // The train has gone and the owner was not seen at the station since:
         // on it.
         Phase::Station if gone && !still_there => Some(Phase::Aboard),
+        // Seen well past the station after a train left: on it, though no
+        // fix ever put the owner at the station (underground to the platform).
+        Phase::Way if gone && here.beyond_station => Some(Phase::Aboard),
         _ if near => Some(Phase::Station),
         Phase::Station if !here.fresh => Some(Phase::Station),
         _ => Some(Phase::Way),
     }
+}
+
+/// The train boarded at `at`: the last of `catches` to leave by then (a
+/// minute's grace either way for the ride's first fix), else the first.
+pub fn boarded(catches: &[Catch], at: DateTime<Utc>) -> Option<Catch> {
+    catches
+        .iter()
+        .filter(|c| c.departs <= at + Duration::minutes(1))
+        .max_by_key(|c| c.departs)
+        .or(catches.first())
+        .cloned()
+}
+
+/// The train of `routes` a ride that began at `began` is on: the one leaving
+/// nearest then, by the timetable.
+pub fn ridden(routes: &[Route], began: DateTime<Utc>) -> Option<Catch> {
+    let r = routes
+        .iter()
+        .min_by_key(|r| (r.first.departs - began).num_seconds().abs())?;
+    Some(Catch {
+        line: r.first.line_name.clone(),
+        towards: None,
+        leave_by: r.first.departs,
+        departs: r.first.departs,
+        arrives: r.arrives,
+        changes: u32::try_from(r.changes).unwrap_or(u32::MAX),
+        live: false,
+    })
 }
 
 /// How long the rest of the walk takes, from `to_station_m` of a walk whose
@@ -476,12 +542,38 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
         .as_ref()
         .filter(|(_, _, day)| *day == today)
         .and(kept.station_at);
+    let health = match &app.cfg.health {
+        Some(cfg) => {
+            let h = crate::health::Health {
+                http: &app.http,
+                cfg,
+            };
+            match h.now().await {
+                Ok(n) => n.and_then(|n| {
+                    Some(HealthNow {
+                        doing: n.doing,
+                        since: DateTime::from_timestamp(n.since, 0)?,
+                        until: DateTime::from_timestamp(n.until, 0)?,
+                    })
+                }),
+                Err(e) => {
+                    tracing::warn!("health's now not read: {e:#}");
+                    None
+                }
+            }
+        }
+        None => None,
+    };
     let here = Here {
         fresh: pos.is_some(),
         at_start: pos.is_some_and(|p| metres(p.at, from.geo()) <= AT_PLACE_M),
         at_end: pos.is_some_and(|p| metres(p.at, to.geo()) <= AT_PLACE_M),
         to_station_m: pos.zip(station_at).map(|(p, s)| metres(p.at, s)),
         seen_at: pos.map(|p| p.taken),
+        beyond_station: pos
+            .zip(station_at)
+            .is_some_and(|(p, s)| metres(p.at, from.geo()) > metres(s, from.geo()) + BEYOND_M),
+        health,
     };
     let Some(now_phase) = phase(kept.before.as_ref(), here, due(bound, now), now) else {
         clear(&app.pool, user, bound).await?;
@@ -500,7 +592,34 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
             return Ok(false);
         };
         if plan.phase != Phase::Aboard {
-            plan.catches.truncate(1);
+            // The train boarded. Health saw the ride begin: the train on its
+            // line from the day's station nearest then, as TfL times it (the
+            // plan's trains may all be later: it was made from a fix already
+            // aboard). Else the last of the plan's to have left by now.
+            let ride = here
+                .health
+                .filter(|h| h.doing == health_api::v1::Doing::Train);
+            let from_station = match (ride, &kept.station) {
+                (Some(h), Some((stop, _, _))) => {
+                    let tfl = Tfl {
+                        http: &app.http,
+                        base: &app.cfg.tfl_base_url,
+                    };
+                    let around = h.since - Duration::minutes(3);
+                    match tfl.plan(stop, &latlon(to.geo()), around).await {
+                        Ok(routes) => ridden(&routes, h.since),
+                        Err(e) => {
+                            tracing::warn!("the train boarded not looked up: {e:#}");
+                            None
+                        }
+                    }
+                }
+                _ => None,
+            };
+            plan.catches = from_station
+                .or_else(|| boarded(&plan.catches, ride.map_or(now, |h| h.since)))
+                .into_iter()
+                .collect();
             plan.phase = Phase::Aboard;
         }
         plan.planned_at = now;

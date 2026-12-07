@@ -146,11 +146,17 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   Leaving starts the commute, and the loop follows it while it keeps
   planning: on the way (the rest of the walk by the distance left), at the
   station (within 250 m: its door to the platform, so the live board
-  reaches the trains), and aboard once the first train has gone and no fix
-  has put the owner at the station since (underground there is none). Then
-  the card says when that train arrives, until the owner is seen at the end
-  or a quarter of an hour after. It ends there, after two hours, or when the
-  loop has not planned it for fifteen minutes.
+  reaches the trains), and aboard. Health's account of now
+  (`/internal/v1/now`, when no more than five minutes behind) comes first:
+  it sees the walk begin before a radius does, and a train underground;
+  aboard, the train is TfL's from the station nearest when the ride began.
+  Without it, aboard is the first train gone with no fix at the station
+  since, or a fix well past the station after a train left. The card then
+  says when that train arrives, until the owner is seen at the end or a
+  quarter of an hour after. It ends there, after two hours, or when the loop
+  has not planned it for fifteen minutes. A phone without signal (a station,
+  a tunnel) uploads its fixes late, in a batch: the loop catches up when
+  they arrive, and cannot sooner.
 - **One pass a minute.** The loop builds the itinerary once per tick and
   hands it to every step (live status, leave plan and alert, walks, the way
   home), so they read the same legs; what a step writes the others see next
