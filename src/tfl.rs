@@ -35,6 +35,8 @@ pub struct Boarding {
     pub direction: String,
     /// The station's NaPTAN id: "940GZZLUFYR".
     pub stop: String,
+    /// Where the ride is left: a train must go at least this far.
+    pub alights: String,
     pub stop_name: String,
     /// Where the station is, to tell when the owner is there.
     pub at: Option<Geo>,
@@ -59,7 +61,54 @@ pub struct Arrival {
     pub line: String,
     pub direction: String,
     pub towards: String,
+    /// The NaPTAN id of where the train ends, when the board knows.
+    pub destination: Option<String>,
     pub expected: DateTime<Utc>,
+}
+
+/// The order a line calls at its stations, one way, branch by branch.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StopOrder(pub Vec<Vec<String>>);
+
+impl StopOrder {
+    /// Whether a train from `from` ending at `end` calls at `to`: on some
+    /// branch, `from` comes before `to` and `end` is not before `to`. `None`
+    /// when no branch has all three.
+    pub fn reaches(&self, from: &str, to: &str, end: &str) -> Option<bool> {
+        let at = |b: &[String], s: &str| b.iter().position(|x| x == s);
+        let mut known = false;
+        for branch in &self.0 {
+            let (Some(f), Some(t), Some(e)) = (at(branch, from), at(branch, to), at(branch, end))
+            else {
+                continue;
+            };
+            if f < t && t <= e {
+                return Some(true);
+            }
+            known = true;
+        }
+        known.then_some(false)
+    }
+}
+
+/// A line's stop order, from its route sequence.
+pub fn stop_order(answer: &Value) -> StopOrder {
+    StopOrder(
+        answer
+            .get("orderedLineRoutes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|r| {
+                let ids = r.get("naptanIds")?.as_array()?;
+                Some(
+                    ids.iter()
+                        .filter_map(|i| Some(i.as_str()?.to_string()))
+                        .collect(),
+                )
+            })
+            .collect(),
+    )
 }
 
 /// A line not running as it should.
@@ -127,6 +176,7 @@ pub fn routes(answer: &Value) -> Vec<Route> {
                     line_name: text(option, &["lineIdentifier", "name"])?.to_string(),
                     direction: text(option, &["direction"])?.to_lowercase(),
                     stop: text(first, &["departurePoint", "naptanId"])?.to_string(),
+                    alights: text(first, &["arrivalPoint", "naptanId"])?.to_string(),
                     stop_name: text(first, &["departurePoint", "commonName"])?
                         .trim_end_matches(" Underground Station")
                         .to_string(),
@@ -196,6 +246,7 @@ pub fn arrivals(answer: &Value) -> Vec<Arrival> {
                     towards
                 }
                 .to_string(),
+                destination: text(a, &["destinationNaptanId"]).map(str::to_string),
                 expected: DateTime::parse_from_rfc3339(text(a, &["expectedArrival"])?)
                     .ok()?
                     .with_timezone(&Utc),
@@ -282,6 +333,15 @@ impl Tfl<'_> {
         Ok(arrivals(
             &self
                 .get(&format!("/StopPoint/{stop}/Arrivals"), &[])
+                .await?,
+        ))
+    }
+
+    /// The order `line` calls at its stations going `direction`.
+    pub async fn stop_order(&self, line: &str, direction: &str) -> Result<StopOrder> {
+        Ok(stop_order(
+            &self
+                .get(&format!("/Line/{line}/Route/Sequence/{direction}"), &[])
                 .await?,
         ))
     }

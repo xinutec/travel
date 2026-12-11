@@ -2,8 +2,8 @@
 //! the platform, timed by the owner's own walk.
 
 use chrono::{DateTime, Duration, Utc};
-use travel::commute::{Bound, StationWalk, WalkSource, catches, due};
-use travel::tfl::{arrivals, routes};
+use travel::commute::{Bound, StationWalk, StopOrders, WalkSource, catches, due};
+use travel::tfl::{arrivals, routes, stop_order};
 
 fn utc(s: &str) -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
@@ -44,7 +44,7 @@ fn each_route_catches_its_own_live_train_and_moves_to_the_office_by_it() {
     let r = routes(&fixture("from_station.json"));
     let a = arrivals(&fixture("arrivals.json"));
     let on_platform = utc("2026-12-07T14:46:00Z");
-    let c = catches(&r, &a, on_platform, &walk(14.0));
+    let c = catches(&r, &a, &StopOrders::new(), on_platform, &walk(14.0));
     // Three planned trains (14:47, 14:49, 14:53), three live ones.
     let departs: Vec<String> = c
         .iter()
@@ -61,10 +61,42 @@ fn each_route_catches_its_own_live_train_and_moves_to_the_office_by_it() {
 }
 
 #[test]
+fn a_train_that_ends_short_of_the_ride_is_not_the_routes() {
+    // The planner's 14:47 Met to King's Cross, as if timetabled at 15:10.
+    let mut r = routes(&fixture("from_station.json"));
+    r.truncate(1);
+    let shift = utc("2026-12-07T15:10:00Z") - r[0].first.departs;
+    r[0].first.departs += shift;
+    r[0].arrives += shift;
+    let a = arrivals(&fixture("arrivals.json"));
+    let on_platform = utc("2026-12-07T15:05:00Z");
+    // Without the line's stop order, the nearest is the 15:09:55 to Baker Street.
+    let blind = catches(&r, &a, &StopOrders::new(), on_platform, &walk(14.0));
+    assert_eq!(blind[0].departs, utc("2026-12-07T15:09:55Z"));
+    let orders = StopOrders::from([(
+        ("metropolitan".into(), "outbound".into()),
+        stop_order(&fixture("sequence_metropolitan.json")),
+    )]);
+    let c = catches(&r, &a, &orders, on_platform, &walk(14.0));
+    assert_ne!(c[0].departs, utc("2026-12-07T15:09:55Z"));
+    assert_eq!(
+        c[0].towards.as_deref(),
+        None,
+        "the next has no end on the board"
+    );
+}
+
+#[test]
 fn a_train_gone_before_the_platform_is_reached_is_not_offered() {
     let r = routes(&fixture("from_station.json"));
     let a = arrivals(&fixture("arrivals.json"));
-    let c = catches(&r, &a, utc("2026-12-07T14:50:00Z"), &walk(14.0));
+    let c = catches(
+        &r,
+        &a,
+        &StopOrders::new(),
+        utc("2026-12-07T14:50:00Z"),
+        &walk(14.0),
+    );
     assert!(c.iter().all(|c| c.departs >= utc("2026-12-07T14:50:00Z")));
     assert!(!c.is_empty());
 }
@@ -72,7 +104,13 @@ fn a_train_gone_before_the_platform_is_reached_is_not_offered() {
 #[test]
 fn without_a_live_board_the_timetable_stands() {
     let r = routes(&fixture("from_station.json"));
-    let c = catches(&r, &[], utc("2026-12-07T14:46:00Z"), &walk(14.0));
+    let c = catches(
+        &r,
+        &[],
+        &StopOrders::new(),
+        utc("2026-12-07T14:46:00Z"),
+        &walk(14.0),
+    );
     assert_eq!(c.len(), 3);
     assert!(c.iter().all(|c| !c.live));
     assert_eq!(c[0].departs, utc("2026-12-07T14:47:00Z"));

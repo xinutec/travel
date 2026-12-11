@@ -4,7 +4,7 @@
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use travel::tfl::{arrivals, routes, troubles, unpointed};
+use travel::tfl::{arrivals, routes, stop_order, troubles, unpointed};
 
 fn fixture(name: &str) -> Value {
     let text = std::fs::read_to_string(format!("tests/fixtures/tfl/{name}")).unwrap();
@@ -25,6 +25,7 @@ fn a_route_is_its_first_ride_in_london_time_read_as_utc() {
     assert_eq!(first.first.direction, "outbound");
     assert_eq!(first.first.stop, "940GZZLUFYR");
     assert_eq!(first.first.stop_name, "Finchley Road");
+    assert_eq!(first.first.alights, "940GZZLUKSX");
     let at = first.first.at.expect("the station's position");
     assert!((at.lat - 51.5473).abs() < 0.001 && (at.lon + 0.1804).abs() < 0.001);
     // December: London is on UTC.
@@ -119,6 +120,43 @@ fn a_train_with_no_direction_goes_the_way_of_its_side() {
     assert_eq!(at("2026-12-11T11:50:00Z").direction, "outbound");
     // A side no train names is not guessed.
     assert!(a.iter().all(|x| x.expected != utc("2026-12-11T11:52:00Z")));
+}
+
+#[test]
+fn a_departure_says_where_it_ends_when_the_board_knows() {
+    let a = arrivals(&fixture("arrivals.json"));
+    let ends = |t: &str| {
+        a.iter()
+            .find(|x| x.expected == utc(t) && x.line == "metropolitan")
+            .map(|x| x.destination.clone())
+    };
+    assert_eq!(
+        ends("2026-12-07T15:09:55Z"),
+        Some(Some("940GZZLUBST".into()))
+    );
+    assert_eq!(ends("2026-12-07T15:11:55Z"), Some(None));
+}
+
+// Stations by NaPTAN id: Finchley Road, Baker Street, King's Cross St.
+// Pancras, Aldgate; Bond Street, North Greenwich on the Jubilee.
+const FYR: &str = "940GZZLUFYR";
+const BST: &str = "940GZZLUBST";
+const KSX: &str = "940GZZLUKSX";
+const ALD: &str = "940GZZLUALD";
+
+#[test]
+fn a_train_reaches_a_station_only_if_it_ends_there_or_beyond() {
+    let met = stop_order(&fixture("sequence_metropolitan.json"));
+    assert_eq!(met.0.len(), 4, "one order per branch");
+    assert_eq!(met.reaches(FYR, KSX, ALD), Some(true));
+    assert_eq!(met.reaches(FYR, KSX, KSX), Some(true));
+    // Turned at Baker Street: short of King's Cross, but far enough for it.
+    assert_eq!(met.reaches(FYR, KSX, BST), Some(false));
+    assert_eq!(met.reaches(FYR, BST, BST), Some(true));
+    // An end the line does not call at cannot be told.
+    assert_eq!(met.reaches(FYR, KSX, "940GZZLUXXX"), None);
+    let jub = stop_order(&fixture("sequence_jubilee.json"));
+    assert_eq!(jub.reaches(FYR, "940GZZLUBND", "940GZZLUNGW"), Some(true));
 }
 
 #[test]

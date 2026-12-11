@@ -26,6 +26,7 @@ const FROM_HOME: &str = include_str!("fixtures/tfl/journey.json");
 const FROM_STATION: &str = include_str!("fixtures/tfl/from_station.json");
 const ARRIVALS: &str = include_str!("fixtures/tfl/arrivals.json");
 const STATUS: &str = include_str!("fixtures/tfl/status_all.json");
+const MET_ORDER: &str = include_str!("fixtures/tfl/sequence_metropolitan.json");
 
 const HOME: SavedPlace = SavedPlace {
     label: String::new(),
@@ -42,6 +43,19 @@ fn utc(s: &str) -> DateTime<Utc> {
 struct Asked {
     from_place: AtomicUsize,
     from_station: AtomicUsize,
+    stop_order: AtomicUsize,
+}
+
+async fn stop_order(
+    State(asked): State<Arc<Asked>>,
+    Path((line, _direction)): Path<(String, String)>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    asked.stop_order.fetch_add(1, Ordering::SeqCst);
+    match line.as_str() {
+        "metropolitan" => ([("content-type", "application/json")], MET_ORDER).into_response(),
+        _ => axum::http::StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 async fn journey(
@@ -84,6 +98,7 @@ async fn stand_ins() -> (String, Arc<Asked>) {
         .route("/Journey/JourneyResults/{from}/to/{to}", get(journey))
         .route("/StopPoint/{stop}/Arrivals", get(json(ARRIVALS)))
         .route("/Line/{lines}/Status", get(json(STATUS)))
+        .route("/Line/{line}/Route/Sequence/{direction}", get(stop_order))
         .route(JOURNEYS, get(health_journeys))
         .with_state(Arc::clone(&asked));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -179,6 +194,8 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     );
     assert_eq!(asked.from_place.load(Ordering::SeqCst), 1);
     assert_eq!(asked.from_station.load(Ordering::SeqCst), 2);
+    // The Met's stop order is read once for the day.
+    assert_eq!(asked.stop_order.load(Ordering::SeqCst), 1);
 
     // Out of the door: on the way, still planned.
     let away = at(51.52, -0.15, later);

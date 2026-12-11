@@ -140,9 +140,12 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   on the platform, leaving no sooner than five minutes from now (the lift, a
   coat: health's walk starts at the door), TfL plans the fastest ways on;
   each catches the live train on its line and direction nearest its
-  timetabled one, and arrives later or sooner by the same difference. The
-  card shows the soonest three, when to leave for the first, and any line on
-  them not on Good Service.
+  timetabled one, and arrives later or sooner by the same difference. A
+  train with no direction on the board takes its platform side's ("Southbound"),
+  and one the board says ends short of where the ride is left (by the line's
+  stop order, read once a day) is not that route's. The card shows the
+  soonest three, when to leave for the first, and any line on them not on
+  Good Service, in TfL's words when it gives a reason.
   Leaving starts the commute, and the loop follows it while it keeps
   planning: on the way (the rest of the walk by the distance left), at the
   station (within 250 m: its door to the platform, so the live board

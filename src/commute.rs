@@ -6,6 +6,8 @@
 //! catch. The card shows what the loop last kept; the server decides, as for
 //! leave times.
 
+use std::collections::HashMap;
+
 use anyhow::Result;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Timelike, Utc, Weekday};
 use chrono_tz::Europe::London;
@@ -17,7 +19,7 @@ use crate::itinerary::Geo;
 use crate::saved::{self, Role};
 use crate::state::AppState;
 use crate::status::transitous::metres;
-use crate::tfl::{Arrival, LineStatus, Route, Tfl};
+use crate::tfl::{Arrival, LineStatus, Route, StopOrder, Tfl};
 
 /// Where the commute is bound, and so where it starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -208,6 +210,18 @@ pub struct Commute {
     pub planned_at: DateTime<Utc>,
 }
 
+/// Whether `a` goes as far as `r`'s first ride is taken: not when its line's
+/// stop order says it ends before; yes when that cannot be told.
+fn goes_far_enough(orders: &StopOrders, r: &Route, a: &Arrival) -> bool {
+    let (Some(end), Some(order)) = (
+        &a.destination,
+        orders.get(&(a.line.clone(), a.direction.clone())),
+    ) else {
+        return true;
+    };
+    order.reaches(&r.first.stop, &r.first.alights, end) != Some(false)
+}
+
 /// Whether `now` is in `bound`'s hours: Monday to Friday, London time.
 pub fn due(bound: Bound, now: DateTime<Utc>) -> bool {
     let local = now.with_timezone(&London);
@@ -215,13 +229,19 @@ pub fn due(bound: Bound, now: DateTime<Utc>) -> bool {
     !matches!(local.weekday(), Weekday::Sat | Weekday::Sun) && (from..until).contains(&local.hour())
 }
 
+/// Each line's stop order, by line id and direction.
+pub type StopOrders = HashMap<(String, String), StopOrder>;
+
 /// The trains worth catching from the platform at `on_platform`: for each
 /// route, the live train on its line and direction nearest its timetabled one
 /// (the timetable's when the board has none), moved to the office by the same
-/// difference. Soonest there first; fewer changes win a tie.
+/// difference. A train the board says ends short of where the ride is left is
+/// not that route's; one whose end is unknown may be. Soonest there first;
+/// fewer changes win a tie.
 pub fn catches(
     routes: &[Route],
     arrivals: &[Arrival],
+    orders: &StopOrders,
     on_platform: DateTime<Utc>,
     walk: &StationWalk,
 ) -> Vec<Catch> {
@@ -237,6 +257,7 @@ pub fn catches(
                     a.line == r.first.line
                         && a.direction == r.first.direction
                         && a.expected >= on_platform
+                        && goes_far_enough(orders, r, a)
                 })
                 .min_by_key(|a| (a.expected - r.first.departs).num_seconds().abs());
             let (departs, towards, live) = match board {
@@ -526,6 +547,38 @@ pub async fn plan_due_with(
     Ok(planned)
 }
 
+/// The stop order of each first ride's line and direction, kept for the day.
+/// One TfL could not give is left out: its trains are not told apart.
+async fn stop_orders(
+    app: &AppState,
+    tfl: &Tfl<'_>,
+    routes: &[Route],
+    day: NaiveDate,
+) -> StopOrders {
+    let mut out = StopOrders::new();
+    for r in routes {
+        let key = (r.first.line.clone(), r.first.direction.clone());
+        if out.contains_key(&key) {
+            continue;
+        }
+        let order = match app.stop_order(&key, day) {
+            Some(o) => o,
+            None => match tfl.stop_order(&key.0, &key.1).await {
+                Ok(o) => {
+                    app.keep_stop_order(key.clone(), day, o.clone());
+                    o
+                }
+                Err(e) => {
+                    tracing::warn!("TfL's stop order not read: {e:#}");
+                    continue;
+                }
+            },
+        };
+        out.insert(key, order);
+    }
+    out
+}
+
 async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) -> Result<bool> {
     let from = saved::get(&app.pool, user, bound.from()).await?;
     let to = saved::get(&app.pool, user, bound.to()).await?;
@@ -721,12 +774,13 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
     lines.sort();
     lines.dedup();
     let troubles = tfl.troubles(&lines).await?;
+    let orders = stop_orders(app, &tfl, &routes, today).await;
     let commute = Commute {
         bound,
         phase: now_phase,
         station: station_name.clone(),
         walk: walk.clone(),
-        catches: catches(&routes, &arrivals, on_platform, &walk),
+        catches: catches(&routes, &arrivals, &orders, on_platform, &walk),
         troubles,
         planned_at: now,
     };
