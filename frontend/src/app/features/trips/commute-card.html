@@ -50,7 +50,8 @@
       <div class="headline">No train to catch from {{ commute().station }} just now</div>
     }
     @for (t of commute().troubles; track t.line) {
-      <div class="trouble">{{ t.line }}: {{ t.status }}</div>
+      <!-- TfL's reason names the line, the stretch and the rest of the line. -->
+      <div class="trouble">{{ t.reason ?? t.line + ': ' + t.status }}</div>
     }
     @if (commute().phase === 'start' || commute().phase === 'way') {
       <div class="why">{{ walk() }}</div>

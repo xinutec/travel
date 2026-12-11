@@ -146,17 +146,56 @@ pub fn routes(answer: &Value) -> Vec<Route> {
         .collect()
 }
 
-/// Live departures at a station, soonest first.
+/// The bound a platform serves: "Southbound" in "Southbound - Platform 5".
+fn bound(a: &Value) -> Option<&str> {
+    text(a, &["platformName"])?.split(" - ").next()
+}
+
+/// What TfL says when the board does not know where a train goes.
+const UNKNOWN_TOWARDS: &str = "Check Front of Train";
+
+/// Live departures at a station, soonest first. A train the board gives no
+/// direction takes the direction of the others leaving from its side
+/// ("Southbound"): on the same line, else on any.
 pub fn arrivals(answer: &Value) -> Vec<Arrival> {
-    let mut out: Vec<Arrival> = answer
-        .as_array()
-        .into_iter()
-        .flatten()
+    let all: Vec<&Value> = answer.as_array().into_iter().flatten().collect();
+    let known: Vec<(&str, &str, String)> = all
+        .iter()
         .filter_map(|a| {
+            Some((
+                text(a, &["lineId"])?,
+                bound(a)?,
+                text(a, &["direction"])?.to_lowercase(),
+            ))
+        })
+        .collect();
+    let side = |line: &str, side: &str| {
+        let on = |same_line: bool| {
+            known
+                .iter()
+                .find(|(l, b, _)| *b == side && (!same_line || *l == line))
+                .map(|(_, _, d)| d.clone())
+        };
+        on(true).or_else(|| on(false))
+    };
+    let mut out: Vec<Arrival> = all
+        .iter()
+        .filter_map(|a| {
+            let line = text(a, &["lineId"])?;
+            let direction = match text(a, &["direction"]) {
+                Some(d) => d.to_lowercase(),
+                None => side(line, bound(a)?)?,
+            };
+            let towards = text(a, &["towards"]).unwrap_or_default();
             Some(Arrival {
-                line: text(a, &["lineId"])?.to_string(),
-                direction: text(a, &["direction"])?.to_lowercase(),
-                towards: text(a, &["towards"]).unwrap_or_default().to_string(),
+                line: line.to_string(),
+                direction,
+                towards: if towards == UNKNOWN_TOWARDS {
+                    ""
+                } else {
+                    towards
+                }
+                .to_string(),
                 expected: DateTime::parse_from_rfc3339(text(a, &["expectedArrival"])?)
                     .ok()?
                     .with_timezone(&Utc),

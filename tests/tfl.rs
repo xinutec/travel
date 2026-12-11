@@ -51,6 +51,76 @@ fn departures_come_soonest_first_with_their_direction() {
     );
 }
 
+/// A board where some trains have no direction, as Wembley Park shows them.
+fn undirected() -> Value {
+    let train = |line: &str, dir: Option<&str>, platform: &str, towards: &str, at: &str| {
+        serde_json::json!({
+            "lineId": line, "direction": dir, "platformName": platform,
+            "towards": towards, "expectedArrival": at,
+        })
+    };
+    Value::Array(vec![
+        train(
+            "metropolitan",
+            Some("outbound"),
+            "Southbound - Platform 5",
+            "Aldgate",
+            "2026-12-11T11:45:48Z",
+        ),
+        train(
+            "metropolitan",
+            None,
+            "Southbound - Platform 6",
+            "Check Front of Train",
+            "2026-12-11T11:40:48Z",
+        ),
+        train(
+            "metropolitan",
+            Some("inbound"),
+            "Northbound - Platform 2",
+            "Uxbridge",
+            "2026-12-11T11:35:47Z",
+        ),
+        train(
+            "jubilee",
+            Some("outbound"),
+            "Southbound - Platform 4",
+            "Stratford",
+            "2026-12-11T11:35:48Z",
+        ),
+        train(
+            "hammersmith-city",
+            None,
+            "Southbound - Platform 5",
+            "Check Front of Train",
+            "2026-12-11T11:50:00Z",
+        ),
+        train(
+            "metropolitan",
+            None,
+            "Westbound - Platform 9",
+            "Check Front of Train",
+            "2026-12-11T11:52:00Z",
+        ),
+    ])
+}
+
+#[test]
+fn a_train_with_no_direction_goes_the_way_of_its_side() {
+    let a = arrivals(&undirected());
+    let at = |t: &str| a.iter().find(|x| x.expected == utc(t)).expect(t);
+    // Southbound on the Met is outbound there; the unknown destination is blank.
+    let met = at("2026-12-11T11:40:48Z");
+    assert_eq!(
+        (met.direction.as_str(), met.towards.as_str()),
+        ("outbound", "")
+    );
+    // No Hammersmith & City train has a direction: another line's side tells.
+    assert_eq!(at("2026-12-11T11:50:00Z").direction, "outbound");
+    // A side no train names is not guessed.
+    assert!(a.iter().all(|x| x.expected != utc("2026-12-11T11:52:00Z")));
+}
+
 #[test]
 fn only_lines_not_on_good_service_are_troubles() {
     assert!(troubles(&fixture("status.json")).is_empty());

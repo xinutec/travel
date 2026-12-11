@@ -822,3 +822,43 @@ test('trips — the commute follows you to the station and onto the train @ phon
   await page.screenshot({ path: testInfo.outputPath('aboard.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
 });
+
+// A line in trouble somewhere else: the card says where, in TfL's words.
+test('trips — the commute card says where a line is in trouble', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date('2099-03-09T09:00:00Z') });
+  await mockApi(page);
+  const commute: Commute = {
+    bound: 'work',
+    phase: 'start',
+    station: 'Somewhere Park',
+    walk: { median_min: 12, p80_min: 13, n: 40, source: 'health' },
+    catches: [
+      {
+        line: 'Metropolitan',
+        towards: 'Aldgate',
+        leave_by: '2099-03-09T09:20:00Z',
+        departs: '2099-03-09T09:34:00Z',
+        arrives: '2099-03-09T10:02:00Z',
+        changes: 0,
+        live: true,
+      },
+    ],
+    troubles: [
+      {
+        line: 'Metropolitan',
+        status: 'Severe Delays',
+        reason:
+          'Metropolitan Line: Severe delays between Far Hill and Farther Junction due to train cancellations. GOOD SERVICE on the rest of the line.',
+      },
+      { line: 'Jubilee', status: 'Minor Delays', reason: null },
+    ],
+    planned_at: '2099-03-09T08:59:00Z',
+  };
+  await page.route('**/api/commute', (r) => r.fulfill({ json: commute }));
+  await page.goto('/');
+  const card = page.locator('app-commute-card');
+  await expect(card.locator('.trouble').first()).toContainText('GOOD SERVICE on the rest of the line');
+  await expect(card.locator('.trouble').nth(1)).toHaveText('Jubilee: Minor Delays');
+  await card.screenshot({ path: testInfo.outputPath('commute-trouble.png') });
+  await expectCleanLayout(page, testInfo);
+});
