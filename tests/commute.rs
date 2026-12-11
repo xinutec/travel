@@ -119,7 +119,9 @@ fn without_a_live_board_the_timetable_stands() {
 mod under_way {
     use super::*;
     use health_api::v1::Doing;
-    use travel::commute::{Before, Catch, HealthNow, Here, Phase, boarded, phase, walk_left};
+    use travel::commute::{
+        Before, Catch, HealthNow, Here, Phase, boarded, phase, ride_began, walk_left,
+    };
 
     fn train(departs: &str, arrives: &str) -> Catch {
         Catch {
@@ -307,6 +309,37 @@ mod under_way {
             phase(Some(&b), past, true, utc("2026-12-07T18:50:00Z")),
             Some(Phase::Way)
         );
+    }
+
+    #[test]
+    fn at_the_station_then_well_past_it_is_aboard_a_train_sooner_than_planned() {
+        // Planned for the 18:52, the owner ran for one before it.
+        let b = before(Phase::Station, "2026-12-07T18:46:00Z");
+        let past = Here {
+            beyond_station: true,
+            ..AWAY
+        };
+        let now = utc("2026-12-07T18:48:00Z");
+        assert_eq!(phase(Some(&b), past, true, now), Some(Phase::Aboard));
+        // None of the plan's trains has left: the ride began at the last
+        // plan made at the station, to look up in the timetable.
+        let planned = [train("2026-12-07T18:52:00Z", "2026-12-07T19:26:00Z")];
+        assert_eq!(
+            ride_began(None, Some(&b), &planned, now),
+            Some(utc("2026-12-07T18:46:00Z"))
+        );
+        // Once the plan's train has left, it is that one.
+        let later = utc("2026-12-07T18:53:00Z");
+        assert_eq!(ride_began(None, Some(&b), &planned, later), None);
+        // Health's account of the ride beats both.
+        let seen = told(Doing::Train, "2026-12-07T18:47:00Z", "2026-12-07T18:48:00Z");
+        assert_eq!(
+            ride_began(seen.as_ref(), Some(&b), &planned, later),
+            Some(utc("2026-12-07T18:47:00Z"))
+        );
+        // On the way, a plan says nothing of a ride.
+        let way = before(Phase::Way, "2026-12-07T18:46:00Z");
+        assert_eq!(ride_began(None, Some(&way), &planned, now), None);
     }
 
     #[test]

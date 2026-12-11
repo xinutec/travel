@@ -375,6 +375,9 @@ pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>)
         // Seen well past the station after a train left: on it, though no
         // fix ever put the owner at the station (underground to the platform).
         Phase::Way if gone && here.beyond_station => Some(Phase::Aboard),
+        // At the station, then well past it: on a train, whichever it was
+        // (one sooner than planned, caught at a run).
+        Phase::Station if here.beyond_station => Some(Phase::Aboard),
         _ if near => Some(Phase::Station),
         Phase::Station if !here.fresh => Some(Phase::Station),
         _ => Some(Phase::Way),
@@ -390,6 +393,30 @@ pub fn boarded(catches: &[Catch], at: DateTime<Utc>) -> Option<Catch> {
         .max_by_key(|c| c.departs)
         .or(catches.first())
         .cloned()
+}
+
+/// When a ride on a train the plan does not have began, to look it up in
+/// TfL's timetable: when health saw it begin; else, when none of `catches`
+/// had left by `now` (the owner ran for a sooner one), the last plan made
+/// with the owner at the station. `None`: the plan's train it is.
+pub fn ride_began(
+    health: Option<&HealthNow>,
+    before: Option<&Before>,
+    catches: &[Catch],
+    now: DateTime<Utc>,
+) -> Option<DateTime<Utc>> {
+    use health_api::v1::Doing;
+    let none_left = catches
+        .iter()
+        .all(|c| c.departs > now + Duration::minutes(1));
+    health
+        .filter(|h| h.doing == Doing::Train)
+        .map(|h| h.since)
+        .or_else(|| {
+            before
+                .filter(|b| none_left && b.phase == Phase::Station)
+                .map(|b| b.planned_at)
+        })
 }
 
 /// The train of `routes` a ride that began at `began` is on: the one leaving
@@ -645,22 +672,26 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
             return Ok(false);
         };
         if plan.phase != Phase::Aboard {
-            // The train boarded. Health saw the ride begin: the train on its
-            // line from the day's station nearest then, as TfL times it (the
-            // plan's trains may all be later: it was made from a fix already
-            // aboard). Else the last of the plan's to have left by now.
-            let ride = here
-                .health
-                .filter(|h| h.doing == health_api::v1::Doing::Train);
-            let from_station = match (ride, &kept.station) {
-                (Some(h), Some((stop, _, _))) => {
+            // The train boarded: the one from the day's station nearest when
+            // the ride began, as TfL times it (the plan's trains may all be
+            // later: it was made from a fix already aboard, or the owner ran
+            // for one it had given up). Else the last of the plan's to have
+            // left by now.
+            let began = ride_began(
+                here.health.as_ref(),
+                kept.before.as_ref(),
+                &plan.catches,
+                now,
+            );
+            let from_station = match (began, &kept.station) {
+                (Some(began), Some((stop, _, _))) => {
                     let tfl = Tfl {
                         http: &app.http,
                         base: &app.cfg.tfl_base_url,
                     };
-                    let around = h.since - Duration::minutes(3);
+                    let around = began - Duration::minutes(3);
                     match tfl.plan(stop, &latlon(to.geo()), around).await {
-                        Ok(routes) => ridden(&routes, h.since),
+                        Ok(routes) => ridden(&routes, began),
                         Err(e) => {
                             tracing::warn!("the train boarded not looked up: {e:#}");
                             None
@@ -670,7 +701,7 @@ async fn plan_one(app: &AppState, user: &str, bound: Bound, now: DateTime<Utc>) 
                 _ => None,
             };
             plan.catches = from_station
-                .or_else(|| boarded(&plan.catches, ride.map_or(now, |h| h.since)))
+                .or_else(|| boarded(&plan.catches, began.unwrap_or(now)))
                 .into_iter()
                 .collect();
             plan.phase = Phase::Aboard;
