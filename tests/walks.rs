@@ -40,7 +40,9 @@ fn train(n: &str, from: &str, to: &str, dep: &str, arr: &str) -> travel::itinera
             "arrivalStation": {"@type": "TrainStation", "name": to},
             "departureTime": {"@type": "QDateTime", "@value": dep},
             "arrivalTime": {"@type": "QDateTime", "@value": arr}}}]);
-    let mut leg = legs(&one.to_string(), 1).unwrap().remove(0);
+    let mut leg = legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0);
     for p in [leg.from.as_mut(), leg.to.as_mut()].into_iter().flatten() {
         p.geo = Some(Geo {
             lat: 48.88,

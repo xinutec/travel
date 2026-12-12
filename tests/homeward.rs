@@ -22,7 +22,9 @@ fn train(n: &str, dep: &str, arr: &str) -> Leg {
                 "geo": {"latitude": 51.5308, "longitude": -0.1238}},
             "departureTime": {"@type": "QDateTime", "@value": dep},
             "arrivalTime": {"@type": "QDateTime", "@value": arr}}}]);
-    legs(&one.to_string(), 1).unwrap().remove(0)
+    legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0)
 }
 
 #[test]

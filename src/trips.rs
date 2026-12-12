@@ -12,7 +12,7 @@ use crate::status::Status;
 
 /// Every leg, merged, without status.
 pub async fn legs(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
-    let rows: Vec<(u64, String, NaiveDateTime)> = sqlx::query_as(
+    let rows: Vec<(crate::ids::SourceMessageId, String, NaiveDateTime)> = sqlx::query_as(
         "SELECT id, extracted, received_at FROM source_message \
          WHERE user_id = ? AND extracted IS NOT NULL AND extracted <> '[]'",
     )
@@ -29,7 +29,7 @@ pub async fn legs(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
         );
     }
     // Tickets fetched from links in the mail, cited by the message they came from.
-    let docs: Vec<(u64, String, NaiveDateTime)> = sqlx::query_as(
+    let docs: Vec<(crate::ids::SourceMessageId, String, NaiveDateTime)> = sqlx::query_as(
         "SELECT message_id, extracted, fetched_at FROM document \
          WHERE user_id = ? AND extracted IS NOT NULL AND extracted <> '[]'",
     )

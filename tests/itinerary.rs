@@ -9,7 +9,7 @@ const FIXTURE: &str = include_str!("fixtures/two_documents_one_ice.json");
 
 #[test]
 fn the_same_leg_from_two_documents_is_one_leg() {
-    let all = merge(legs(FIXTURE, 7).unwrap());
+    let all = merge(legs(FIXTURE, travel::ids::SourceMessageId(7)).unwrap());
     assert_eq!(all.len(), 2, "{all:#?}");
 
     let out = &all[0];
@@ -43,14 +43,20 @@ fn the_same_leg_from_two_documents_is_one_leg() {
 
 #[test]
 fn legs_from_two_messages_keep_both_sources() {
-    let mut all = legs(FIXTURE, 1).unwrap();
-    all.extend(legs(FIXTURE, 2).unwrap());
+    let mut all = legs(FIXTURE, travel::ids::SourceMessageId(1)).unwrap();
+    all.extend(legs(FIXTURE, travel::ids::SourceMessageId(2)).unwrap());
     let merged = merge(all);
     assert_eq!(merged.len(), 2);
     for leg in merged {
         let mut m = leg.messages.clone();
         m.sort_unstable();
-        assert_eq!(m, vec![1, 2]);
+        assert_eq!(
+            m,
+            vec![
+                travel::ids::SourceMessageId(1),
+                travel::ids::SourceMessageId(2)
+            ]
+        );
     }
 }
 
@@ -58,10 +64,10 @@ fn legs_from_two_messages_keep_both_sources() {
 fn different_train_numbers_never_merge() {
     let other = FIXTURE.replace("ICE 9998", "ICE 1111");
     let all = merge(
-        legs(&other, 1)
+        legs(&other, travel::ids::SourceMessageId(1))
             .unwrap()
             .into_iter()
-            .chain(legs(FIXTURE, 2).unwrap())
+            .chain(legs(FIXTURE, travel::ids::SourceMessageId(2)).unwrap())
             .collect(),
     );
     let ices: Vec<_> = all
@@ -88,8 +94,12 @@ fn an_offset_is_its_own_wall_time() {
 
 #[test]
 fn nothing_found_is_no_legs_and_garbage_is_an_error() {
-    assert!(legs("[]", 1).unwrap().is_empty());
-    assert!(legs("not json", 1).is_err());
+    assert!(
+        legs("[]", travel::ids::SourceMessageId(1))
+            .unwrap()
+            .is_empty()
+    );
+    assert!(legs("not json", travel::ids::SourceMessageId(1)).is_err());
 }
 
 /// One reservation as kitinerary prints it, wrapped in its array.
@@ -107,7 +117,7 @@ fn a_ticket_that_is_not_a_reservation_is_shown_on_its_day() {
         "validFrom": "2030-03-07T08:48:00",
         "validUntil": "2030-03-07T09:48:00"
     }));
-    let all = merge(legs(&t, 1).unwrap());
+    let all = merge(legs(&t, travel::ids::SourceMessageId(1)).unwrap());
     assert_eq!(all.len(), 1);
     assert_eq!(all[0].kind, Kind::Ticket);
     assert_eq!(all[0].name.as_deref(), Some("City Single Ticket"));
@@ -131,7 +141,7 @@ fn a_departure_day_without_a_time_dates_the_leg_and_merges_with_the_timed_copy()
             "arrivalStation": {"@type": "TrainStation", "name": "FRPNO", "identifier": "benerail:FRPNO"}
         }
     }));
-    let alone = merge(legs(&dayonly, 1).unwrap());
+    let alone = merge(legs(&dayonly, travel::ids::SourceMessageId(1)).unwrap());
     assert_eq!(alone[0].starts.local.as_deref(), Some("2030-02-26"));
 
     let timed = one(serde_json::json!({
@@ -145,10 +155,10 @@ fn a_departure_day_without_a_time_dates_the_leg_and_merges_with_the_timed_copy()
         }
     }));
     let both = merge(
-        legs(&dayonly, 1)
+        legs(&dayonly, travel::ids::SourceMessageId(1))
             .unwrap()
             .into_iter()
-            .chain(legs(&timed, 2).unwrap())
+            .chain(legs(&timed, travel::ids::SourceMessageId(2)).unwrap())
             .collect(),
     );
     assert_eq!(both.len(), 1, "{both:#?}");
@@ -169,10 +179,10 @@ fn a_cancellation_marks_the_leg_it_cancels() {
         1,
     );
     let all = merge(
-        legs(confirmed, 1)
+        legs(confirmed, travel::ids::SourceMessageId(1))
             .unwrap()
             .into_iter()
-            .chain(legs(&cancelled, 2).unwrap())
+            .chain(legs(&cancelled, travel::ids::SourceMessageId(2)).unwrap())
             .collect(),
     );
     let tgv: Vec<_> = all
@@ -192,7 +202,11 @@ fn a_cancellation_marks_the_leg_it_cancels() {
 fn markup_that_is_not_a_reservation_yields_nothing() {
     // Booking.com's "Review your stay" comes back as an EmailMessage.
     let t = one(serde_json::json!({"@type": "EmailMessage", "description": "Review your stay"}));
-    assert!(legs(&t, 1).unwrap().is_empty());
+    assert!(
+        legs(&t, travel::ids::SourceMessageId(1))
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -209,14 +223,14 @@ fn a_station_left_as_its_code_reads_as_the_station() {
             "arrivalStation": {"@type": "TrainStation", "name": "FRPNO", "identifier": "benerail:FRPNO"}
         }
     }));
-    let l = &legs(&t, 1).unwrap()[0];
+    let l = &legs(&t, travel::ids::SourceMessageId(1)).unwrap()[0];
     assert_eq!(l.from.as_ref().unwrap().name, "St Pancras");
     assert_eq!(l.to.as_ref().unwrap().name, "Gare du Nord");
 
     // A real name is kept, even when the code is known.
     let mut named: serde_json::Value = serde_json::from_str(&t).unwrap();
     named[0]["reservationFor"]["departureStation"]["name"] = "London St Pancras Int'l".into();
-    let l = &legs(&named.to_string(), 1).unwrap()[0];
+    let l = &legs(&named.to_string(), travel::ids::SourceMessageId(1)).unwrap()[0];
     assert_eq!(l.from.as_ref().unwrap().name, "London St Pancras Int'l");
 }
 
@@ -228,10 +242,10 @@ fn a_ticket_keeps_its_barcode_and_a_copy_seen_twice_shows_it_once() {
         binary: true,
     };
     let all = merge(
-        legs(FIXTURE, 1)
+        legs(FIXTURE, travel::ids::SourceMessageId(1))
             .unwrap()
             .into_iter()
-            .chain(legs(FIXTURE, 2).unwrap())
+            .chain(legs(FIXTURE, travel::ids::SourceMessageId(2)).unwrap())
             .collect(),
     );
     assert_eq!(all[0].tickets.len(), 1);
@@ -251,7 +265,7 @@ fn a_bare_ticket_carries_its_own_barcode() {
         "ticketToken": "qrcodebin:AAEC",
         "validFrom": "2030-03-07T08:48:00"
     }));
-    let all = merge(legs(&t, 1).unwrap());
+    let all = merge(legs(&t, travel::ids::SourceMessageId(1)).unwrap());
     assert_eq!(all[0].tickets[0].format, TokenFormat::Qr);
     assert!(all[0].tickets[0].binary);
 }
@@ -263,11 +277,22 @@ fn a_ticket_issued_again_shows_the_newest_code_only() {
         |code: &str| FIXTURE.replace("aztecCode:TESTTGV0000000001", &format!("aztecCode:{code}"));
     let at = |h| Utc.with_ymd_and_hms(2030, 3, 1, h, 0, 0).unwrap();
     let all = merge(
-        travel::itinerary::legs_issued(&with("TESTTGV-FIRST"), 1, at(9))
-            .unwrap()
-            .into_iter()
-            .chain(travel::itinerary::legs_issued(&with("TESTTGV-AGAIN"), 2, at(10)).unwrap())
-            .collect(),
+        travel::itinerary::legs_issued(
+            &with("TESTTGV-FIRST"),
+            travel::ids::SourceMessageId(1),
+            at(9),
+        )
+        .unwrap()
+        .into_iter()
+        .chain(
+            travel::itinerary::legs_issued(
+                &with("TESTTGV-AGAIN"),
+                travel::ids::SourceMessageId(2),
+                at(10),
+            )
+            .unwrap(),
+        )
+        .collect(),
     );
     let codes: Vec<_> = all[0].tickets.iter().map(|t| t.payload.as_str()).collect();
     assert_eq!(codes, ["TESTTGV-AGAIN"]);
@@ -278,10 +303,10 @@ fn a_train_named_by_its_number_alone_is_the_same_train() {
     // A reminder says "8999" where the ticket says "TGV INOUI 8999".
     let short = FIXTURE.replace("\"ICE 9998\"", "\"9998\"");
     let all = merge(
-        legs(&short, 1)
+        legs(&short, travel::ids::SourceMessageId(1))
             .unwrap()
             .into_iter()
-            .chain(legs(FIXTURE, 2).unwrap())
+            .chain(legs(FIXTURE, travel::ids::SourceMessageId(2)).unwrap())
             .collect(),
     );
     assert_eq!(all.len(), 2, "{all:#?}");
@@ -308,7 +333,7 @@ fn a_station_written_in_capitals_reads_in_normal_case() {
             "departureTime": "2030-03-07T15:55:00"
         }
     }));
-    let l = &legs(&t, 1).unwrap()[0];
+    let l = &legs(&t, travel::ids::SourceMessageId(1)).unwrap()[0];
     assert_eq!(l.from.as_ref().unwrap().name, "Paris Est");
     assert_eq!(
         l.to.as_ref().unwrap().name,
@@ -331,8 +356,8 @@ fn a_train_named_by_number_alone_is_called_by_its_operator_too() {
             "departureStation": {"@type": "TrainStation", "name": "Paris Gare du Nord"},
             "arrivalStation": {"@type": "TrainStation", "name": "London St Pancras"},
             "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T17:06:00+01:00", "timezone": "Europe/Paris"}}}]);
-    let mut all = legs(&email.to_string(), 1).unwrap();
-    all.extend(legs(&pass.to_string(), 2).unwrap());
+    let mut all = legs(&email.to_string(), travel::ids::SourceMessageId(1)).unwrap();
+    all.extend(legs(&pass.to_string(), travel::ids::SourceMessageId(2)).unwrap());
     let merged = merge(all);
     assert_eq!(merged.len(), 1);
     assert_eq!(merged[0].name.as_deref(), Some("Eurostar 9999"));
@@ -347,6 +372,6 @@ fn a_train_named_by_number_alone_is_called_by_its_operator_too() {
         "reservationFor": {"@type": "TrainTrip", "trainNumber": "ICE 9999", "provider": {"@type": "Organization", "name": "DB AG"},
             "departureStation": {"@type": "TrainStation", "name": "A"}, "arrivalStation": {"@type": "TrainStation", "name": "B"},
             "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T12:08:00+01:00"}}}]);
-    let ice = merge(legs(&ice.to_string(), 3).unwrap());
+    let ice = merge(legs(&ice.to_string(), travel::ids::SourceMessageId(3)).unwrap());
     assert_eq!(ice[0].name.as_deref(), Some("ICE 9999"));
 }

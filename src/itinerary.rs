@@ -109,7 +109,7 @@ pub struct Leg {
     pub home_way: Option<crate::leave::Leave>,
     /// The stored messages it was read from.
     #[ts(type = "Array<number>")]
-    pub messages: Vec<u64>,
+    pub messages: Vec<crate::ids::SourceMessageId>,
     /// How it is running, when it has been looked up (`status.rs`).
     pub status: Option<crate::status::Status>,
     /// When the message it was read from arrived.
@@ -345,7 +345,7 @@ fn tokens(ticket: Option<&Value>) -> Vec<Token> {
 }
 
 /// One JSON-LD reservation as a leg; `None` for what is not a reservation.
-pub fn leg(r: &Value, message: u64) -> Option<Leg> {
+pub fn leg(r: &Value, message: crate::ids::SourceMessageId) -> Option<Leg> {
     let ty = r.get("@type")?.as_str()?;
     let f = r.get("reservationFor").unwrap_or(&Value::Null);
     let ticket = r.get("reservedTicket");
@@ -456,7 +456,10 @@ pub fn leg(r: &Value, message: u64) -> Option<Leg> {
 /// Every leg in one message's extraction. A stored result is checked to be a
 /// JSON array when it is written (`extract.rs`), so one that no longer reads is
 /// an error to report, not an empty trip.
-pub fn legs(extracted: &str, message: u64) -> Result<Vec<Leg>, serde_json::Error> {
+pub fn legs(
+    extracted: &str,
+    message: crate::ids::SourceMessageId,
+) -> Result<Vec<Leg>, serde_json::Error> {
     Ok(serde_json::from_str::<Vec<Value>>(extracted)?
         .iter()
         .filter_map(|r| leg(r, message))
@@ -467,7 +470,7 @@ pub fn legs(extracted: &str, message: u64) -> Result<Vec<Leg>, serde_json::Error
 /// newer statement of a booking replace an older one.
 pub fn legs_issued(
     extracted: &str,
-    message: u64,
+    message: crate::ids::SourceMessageId,
     issued: DateTime<Utc>,
 ) -> Result<Vec<Leg>, serde_json::Error> {
     let mut found = legs(extracted, message)?;

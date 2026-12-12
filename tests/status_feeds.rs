@@ -37,7 +37,9 @@ fn ice() -> Leg {
             "arrivalTime": {"@type": "QDateTime", "@value": "2026-12-06T14:51:00+01:00", "timezone": "Europe/Paris"}
         }
     }]);
-    legs(&one.to_string(), 1).unwrap().remove(0)
+    legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0)
 }
 
 fn sncf() -> Run {

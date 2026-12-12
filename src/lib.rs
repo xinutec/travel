@@ -16,6 +16,7 @@ pub mod gmail;
 pub mod health;
 pub mod homeward;
 pub mod html;
+pub mod ids;
 pub mod itinerary;
 pub mod leave;
 pub mod nextcloud;

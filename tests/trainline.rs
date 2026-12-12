@@ -49,12 +49,19 @@ fn with_notes(bookings: &[String], notes: &[(String, u32)]) -> Vec<Leg> {
     let booked_at = Utc.with_ymd_and_hms(2030, 2, 1, 9, 0, 0).unwrap();
     let mut all = Vec::new();
     for (n, b) in bookings.iter().enumerate() {
-        all.extend(legs_issued(b, n as u64 + 1, booked_at).unwrap());
+        all.extend(legs_issued(b, travel::ids::SourceMessageId(n as u64 + 1), booked_at).unwrap());
     }
     for (n, (html, hour)) in notes.iter().enumerate() {
         let found = read_delay(html).expect("the note reads");
         let at = Utc.with_ymd_and_hms(2030, 3, 7, *hour, 0, 0).unwrap();
-        all.extend(legs_issued(&json!([found]).to_string(), 90 + n as u64, at).unwrap());
+        all.extend(
+            legs_issued(
+                &json!([found]).to_string(),
+                travel::ids::SourceMessageId(90 + n as u64),
+                at,
+            )
+            .unwrap(),
+        );
     }
     merge(all)
 }

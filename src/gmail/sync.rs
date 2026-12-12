@@ -68,7 +68,11 @@ async fn known(pool: &MySqlPool, user_id: &str, gmail_id: &str) -> Result<bool> 
 }
 
 /// Stores a message verbatim; its row id.
-pub async fn store(pool: &MySqlPool, user_id: &str, m: &super::Message) -> Result<u64> {
+pub async fn store(
+    pool: &MySqlPool,
+    user_id: &str,
+    m: &super::Message,
+) -> Result<crate::ids::SourceMessageId> {
     let (sender, subject) = sender_and_subject(&m.raw);
     let r = sqlx::query(
         "INSERT INTO source_message (user_id, gmail_id, received_at, sender, subject, raw) \
@@ -82,12 +86,17 @@ pub async fn store(pool: &MySqlPool, user_id: &str, m: &super::Message) -> Resul
     .bind(&m.raw)
     .execute(pool)
     .await?;
-    Ok(r.last_insert_id())
+    Ok(crate::ids::SourceMessageId(r.last_insert_id()))
 }
 
 /// Runs the extractor over one stored message and records the answer, or why
 /// there is none.
-pub async fn extract_one(pool: &MySqlPool, binary: &str, version: &str, id: u64) -> Result<bool> {
+pub async fn extract_one(
+    pool: &MySqlPool,
+    binary: &str,
+    version: &str,
+    id: crate::ids::SourceMessageId,
+) -> Result<bool> {
     let (raw, received, sender, subject): (Vec<u8>, chrono::NaiveDateTime, String, String) =
         sqlx::query_as("SELECT raw, received_at, sender, subject FROM source_message WHERE id = ?")
             .bind(id)
@@ -168,7 +177,11 @@ pub async fn readers(binary: &str) -> Result<String> {
 /// Every message of this user the current extractor has not read: new ones,
 /// all of them after an upgrade, and any whose reading failed — a timeout or a
 /// killed process is no verdict on the message, so it is tried again.
-pub async fn stale(pool: &MySqlPool, user_id: &str, version: &str) -> Result<Vec<u64>> {
+pub async fn stale(
+    pool: &MySqlPool,
+    user_id: &str,
+    version: &str,
+) -> Result<Vec<crate::ids::SourceMessageId>> {
     Ok(sqlx::query_scalar(
         "SELECT id FROM source_message WHERE user_id = ? \
          AND (extracted IS NULL OR extractor_version IS NULL OR extractor_version <> ?) \

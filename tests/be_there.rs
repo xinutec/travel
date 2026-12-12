@@ -25,7 +25,9 @@ fn eurostar() -> Leg {
             "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T14:51:00+01:00", "timezone": "Europe/Paris"}
         }
     }]);
-    let leg = legs(&one.to_string(), 1).unwrap().remove(0);
+    let leg = legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0);
     assert_eq!(leg.provider.as_deref(), Some("Eurostar"));
     assert_eq!(leg.starts.zone.as_deref(), Some("Europe/London"));
     leg

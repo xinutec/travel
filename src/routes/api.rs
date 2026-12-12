@@ -165,7 +165,7 @@ pub async fn commute(
 
 /// What a stored extraction yields. It was checked to be a JSON array when
 /// written, so one that no longer reads is a fault to report, not an empty trip.
-fn stored_legs(json: &str, id: u64) -> Result<Vec<Leg>, AppError> {
+fn stored_legs(json: &str, id: crate::ids::SourceMessageId) -> Result<Vec<Leg>, AppError> {
     itinerary::legs(json, id)
         .map_err(|e| AppError::Other(anyhow::anyhow!("stored extraction of message {id}: {e}")))
 }
@@ -174,8 +174,7 @@ fn stored_legs(json: &str, id: u64) -> Result<Vec<Leg>, AppError> {
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct Unread {
-    #[ts(type = "number")]
-    pub id: u64,
+    pub id: crate::ids::SourceMessageId,
     pub gmail_id: String,
     #[ts(type = "string")]
     pub received_at: chrono::DateTime<chrono::Utc>,
@@ -193,7 +192,7 @@ pub async fn unread(
     AuthUser(user): AuthUser,
 ) -> Result<Json<Vec<Unread>>, AppError> {
     type UnreadRow = (
-        u64,
+        crate::ids::SourceMessageId,
         String,
         NaiveDateTime,
         String,
@@ -209,7 +208,7 @@ pub async fn unread(
     .fetch_all(&app.pool)
     .await?;
     // A message whose ticket came through a link it holds is understood too.
-    let with_documents: Vec<u64> = sqlx::query_scalar(
+    let with_documents: Vec<crate::ids::SourceMessageId> = sqlx::query_scalar(
         "SELECT DISTINCT message_id FROM document WHERE user_id = ? \
          AND extracted IS NOT NULL AND extracted <> '[]'",
     )

@@ -9,7 +9,11 @@ const RETURN: &str = include_str!("fixtures/eurostar_return.html");
 
 fn as_legs(html: &str) -> Vec<travel::itinerary::Leg> {
     let found = read(html).expect("read");
-    legs(&serde_json::to_string(&found).unwrap(), 1).unwrap()
+    legs(
+        &serde_json::to_string(&found).unwrap(),
+        travel::ids::SourceMessageId(1),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -94,7 +98,7 @@ fn an_exchange_replaces_the_trip_it_was_exchanged_from() {
     let all = merge(
         legs_issued(
             &booked,
-            1,
+            travel::ids::SourceMessageId(1),
             Utc.with_ymd_and_hms(2030, 1, 1, 9, 0, 0).unwrap(),
         )
         .unwrap()
@@ -102,7 +106,7 @@ fn an_exchange_replaces_the_trip_it_was_exchanged_from() {
         .chain(
             legs_issued(
                 &exchanged,
-                2,
+                travel::ids::SourceMessageId(2),
                 Utc.with_ymd_and_hms(2030, 2, 1, 9, 0, 0).unwrap(),
             )
             .unwrap(),
@@ -140,7 +144,7 @@ fn the_operators_own_advice_lands_on_the_leg_it_is_for_even_on_a_day_trip() {
         .replace("19:57", "20:30");
     let booking = serde_json::to_string(&read(&day_trip).unwrap()).unwrap();
     let t = |h| Utc.with_ymd_and_hms(2030, 3, 1, h, 0, 0).unwrap();
-    let mut all = legs_issued(&booking, 1, t(9)).unwrap();
+    let mut all = legs_issued(&booking, travel::ids::SourceMessageId(1), t(9)).unwrap();
     for (n, (to, from, time)) in [
         ("Brussels-Midi", "London St Pancras Int'l", "06:46"),
         ("London St Pancras Int'l", "Brussels-Midi", "18:27"),
@@ -150,7 +154,9 @@ fn the_operators_own_advice_lands_on_the_leg_it_is_for_even_on_a_day_trip() {
     {
         let (subject, html) = essential(to, "7 March 2030", from, time);
         let advice = serde_json::to_string(&read_message(&subject, &html).unwrap()).unwrap();
-        all.extend(legs_issued(&advice, 10 + n as u64, t(10)).unwrap());
+        all.extend(
+            legs_issued(&advice, travel::ids::SourceMessageId(10 + n as u64), t(10)).unwrap(),
+        );
     }
     let merged = merge(all);
     assert_eq!(merged.len(), 2, "advice is no trip of its own: {merged:#?}");
@@ -171,7 +177,7 @@ fn the_newer_of_two_advices_for_one_trip_wins() {
     use travel::eurostar::read_message;
     let booking = serde_json::to_string(&read(RETURN).unwrap()).unwrap();
     let t = |h| Utc.with_ymd_and_hms(2030, 3, 1, h, 0, 0).unwrap();
-    let mut all = legs_issued(&booking, 1, t(8)).unwrap();
+    let mut all = legs_issued(&booking, travel::ids::SourceMessageId(1), t(8)).unwrap();
     for (n, (time, at)) in [("06:46", 9), ("06:51", 11)].into_iter().enumerate() {
         let (s, h) = essential(
             "Brussels-Midi",
@@ -181,7 +187,7 @@ fn the_newer_of_two_advices_for_one_trip_wins() {
         );
         let s = s.replace("TESTDT", "TESTZZ");
         let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
-        all.extend(legs_issued(&a, 20 + n as u64, t(at)).unwrap());
+        all.extend(legs_issued(&a, travel::ids::SourceMessageId(20 + n as u64), t(at)).unwrap());
     }
     let merged = merge(all);
     assert_eq!(
@@ -200,7 +206,7 @@ fn advice_with_no_booking_to_attach_to_shows_nothing() {
         "06:46",
     );
     let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
-    assert!(merge(legs(&a, 1).unwrap()).is_empty());
+    assert!(merge(legs(&a, travel::ids::SourceMessageId(1)).unwrap()).is_empty());
 }
 
 #[test]
@@ -253,13 +259,15 @@ fn booked_and_delayed(mails: &[(String, String, u32)]) -> Vec<travel::itinerary:
     let t = |h| Utc.with_ymd_and_hms(2030, 3, 7, h, 0, 0).unwrap();
     let mut all = legs_issued(
         &booking,
-        1,
+        travel::ids::SourceMessageId(1),
         Utc.with_ymd_and_hms(2030, 2, 1, 9, 0, 0).unwrap(),
     )
     .unwrap();
     for (n, (s, h, at)) in mails.iter().enumerate() {
         let found = serde_json::to_string(&read_message(s, h).unwrap()).unwrap();
-        all.extend(legs_issued(&found, 30 + n as u64, t(*at)).unwrap());
+        all.extend(
+            legs_issued(&found, travel::ids::SourceMessageId(30 + n as u64), t(*at)).unwrap(),
+        );
     }
     merge(all)
 }
@@ -332,7 +340,7 @@ fn a_delay_for_a_trip_not_booked_shows_nothing() {
     use travel::eurostar::read_message;
     let (s, h) = delay("08:31", None);
     let a = serde_json::to_string(&read_message(&s, &h).unwrap()).unwrap();
-    assert!(merge(legs(&a, 1).unwrap()).is_empty());
+    assert!(merge(legs(&a, travel::ids::SourceMessageId(1)).unwrap()).is_empty());
 }
 
 #[test]

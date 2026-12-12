@@ -56,7 +56,12 @@ fn a_confirmation_is_the_departure_with_its_zone_and_the_train_when_named() {
         &confirmation(Some(("OUIGO", "7999"))),
     )
     .unwrap();
-    let l = &legs_issued(&serde_json::to_string(&found).unwrap(), 1, Utc::now()).unwrap()[0];
+    let l = &legs_issued(
+        &serde_json::to_string(&found).unwrap(),
+        travel::ids::SourceMessageId(1),
+        Utc::now(),
+    )
+    .unwrap()[0];
     assert_eq!(l.reference.as_deref(), Some("TESTSN"));
     assert_eq!(l.name.as_deref(), Some("OUIGO 7999"));
     assert_eq!(l.starts.local.as_deref(), Some("2030-03-07T12:11"));
@@ -79,7 +84,12 @@ fn a_reminder_is_each_leg_with_its_train_coach_and_seat_and_nothing_after_the_re
         1,
         "the times after the reference are not a leg: {found:#?}"
     );
-    let l = &legs_issued(&serde_json::to_string(&found).unwrap(), 2, Utc::now()).unwrap()[0];
+    let l = &legs_issued(
+        &serde_json::to_string(&found).unwrap(),
+        travel::ids::SourceMessageId(2),
+        Utc::now(),
+    )
+    .unwrap()[0];
     assert_eq!(l.name.as_deref(), Some("8999"));
     assert_eq!(l.ends.local.as_deref(), Some("2030-03-07T17:04"));
     assert_eq!(l.seat.as_deref(), Some("Coach 8, seat 86"));
@@ -100,7 +110,7 @@ fn the_confirmation_and_the_reminder_are_one_leg() {
         all.extend(
             legs_issued(
                 &serde_json::to_string(&found).unwrap(),
-                n as u64,
+                travel::ids::SourceMessageId(n as u64),
                 at(9 + n as u32),
             )
             .unwrap(),

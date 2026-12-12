@@ -42,7 +42,7 @@ pub async fn fetch(
     app: &AppState,
     version: &str,
     user: &str,
-    message_id: u64,
+    message_id: crate::ids::SourceMessageId,
     links: &[String],
     now: DateTime<Utc>,
 ) -> Result<usize> {
@@ -146,7 +146,7 @@ pub async fn read_stale(
 /// Follows the links in the owner's stored messages that have any (Eurostar's
 /// ticket emails), then reads what is held. Returns how many were fetched.
 pub async fn sweep(app: &AppState, version: &str, user: &str) -> Result<usize> {
-    let rows: Vec<(u64, String, String, Vec<u8>)> = sqlx::query_as(
+    let rows: Vec<(crate::ids::SourceMessageId, String, String, Vec<u8>)> = sqlx::query_as(
         "SELECT id, sender, subject, raw FROM source_message WHERE user_id = ? \
          AND subject LIKE 'Your Eurostar tickets%'",
     )

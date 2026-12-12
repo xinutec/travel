@@ -38,7 +38,9 @@ fn booked() -> Leg {
             "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T18:34:00+01:00", "timezone": "Europe/Berlin"}
         }
     }]);
-    legs(&one.to_string(), 1).unwrap().remove(0)
+    legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0)
 }
 
 fn json(s: &str) -> Value {
@@ -247,7 +249,9 @@ fn eurostar() -> Leg {
             "arrivalTime": {"@type": "QDateTime", "@value": "2030-03-07T14:51:00+01:00", "timezone": "Europe/Paris"}
         }
     }]);
-    legs(&one.to_string(), 1).unwrap().remove(0)
+    legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0)
 }
 
 #[test]

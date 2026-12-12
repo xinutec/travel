@@ -124,7 +124,9 @@ mod journeys {
                 "departureTime": {"@type": "QDateTime", "@value": dep},
                 "arrivalTime": {"@type": "QDateTime", "@value": arr}}
         }]);
-        legs(&one.to_string(), 1).unwrap().remove(0)
+        legs(&one.to_string(), travel::ids::SourceMessageId(1))
+            .unwrap()
+            .remove(0)
     }
 
     #[test]

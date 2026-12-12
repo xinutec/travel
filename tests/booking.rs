@@ -27,9 +27,12 @@ fn email(newer: bool, checkin: &str, checkout: &str) -> String {
 
 fn stay(html: &str) -> travel::itinerary::Leg {
     let found = read(SUBJECT, html).expect("reads");
-    legs(&serde_json::to_string(&[found]).unwrap(), 1)
-        .unwrap()
-        .remove(0)
+    legs(
+        &serde_json::to_string(&[found]).unwrap(),
+        travel::ids::SourceMessageId(1),
+    )
+    .unwrap()
+    .remove(0)
 }
 
 #[test]

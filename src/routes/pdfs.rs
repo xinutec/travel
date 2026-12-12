@@ -24,7 +24,11 @@ pub struct Pdf {
     pub bytes: u32,
 }
 
-async fn raw(app: &AppState, user: &str, id: u64) -> Result<Vec<u8>, AppError> {
+async fn raw(
+    app: &AppState,
+    user: &str,
+    id: crate::ids::SourceMessageId,
+) -> Result<Vec<u8>, AppError> {
     sqlx::query_scalar("SELECT raw FROM source_message WHERE id = ? AND user_id = ?")
         .bind(id)
         .bind(user)
@@ -59,7 +63,7 @@ pub fn attached(raw: &[u8]) -> Vec<(Option<String>, Vec<u8>)> {
 pub async fn list(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(id): Path<u64>,
+    Path(id): Path<crate::ids::SourceMessageId>,
 ) -> Result<Json<Vec<Pdf>>, AppError> {
     let raw = raw(&app, &user.user_id, id).await?;
     Ok(Json(
@@ -79,7 +83,7 @@ pub async fn list(
 pub async fn one(
     State(app): State<AppState>,
     AuthUser(user): AuthUser,
-    Path((id, index)): Path<(u64, usize)>,
+    Path((id, index)): Path<(crate::ids::SourceMessageId, usize)>,
 ) -> Result<Response, AppError> {
     let raw = raw(&app, &user.user_id, id).await?;
     let (name, bytes) = attached(&raw)
