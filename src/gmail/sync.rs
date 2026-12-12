@@ -275,7 +275,6 @@ pub async fn run(
 
 /// [`run`] through the app: progress for the settings page, and a failure
 /// recorded on the account rather than only in the log.
-// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
 pub async fn run_for(app: &AppState) -> Result<Outcome> {
     let cfg = app.cfg.gmail.clone().context("Gmail is not linked")?;
     let tracker = app.clone();
@@ -311,7 +310,6 @@ fn log(result: Result<Outcome>) {
 }
 
 /// Starts a run in the background unless one is going; `false` if it was.
-// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
 pub fn spawn(app: &AppState) -> bool {
     let Some(guard) = app.begin_sync() else {
         return false;
@@ -325,7 +323,6 @@ pub fn spawn(app: &AppState) -> bool {
 }
 
 /// Every [`EVERY`], starting at boot.
-// dev-lint: allow-sqlx each message commits alone on purpose: what was fetched is kept when a later fetch fails, and the mark moves only after the last one
 pub async fn periodic(app: AppState) {
     let mut tick = tokio::time::interval(EVERY);
     loop {
