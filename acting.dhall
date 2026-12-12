@@ -21,19 +21,19 @@ in  { ceilings =
       }
     , subjects =
       [ subject "scripts/dev-db.sh" Class.OutOfScope ""
-          , subject "scripts/gen-types.sh" Class.OutOfScope ""
-          , subject
-              "scripts/gen-stations.py"
-              Class.OutOfScope
-              "a person runs it to regenerate a committed data file from Wikidata"
-          , subject
-              "scripts/sync-denylist.py"
-              Class.OutOfScope
-              "reads travel's database read-only and writes the local, untracked dev-lint denylist"
-          , subject
-              "scripts/google-auth.py"
-              Class.OutOfScope
-              "a person runs it once to link Gmail; it writes a token file and changes nothing else"
-          , subject "scripts/setup-hooks.sh" Class.OutOfScope ""
+      , subject "scripts/gen-types.sh" Class.OutOfScope ""
+      , subject
+          "scripts/gen-stations.py"
+          Class.OutOfScope
+          "a person runs it to regenerate a committed data file from Wikidata"
+      , subject
+          "scripts/sync-denylist.py"
+          Class.OutOfScope
+          "reads travel's database read-only and writes the local, untracked dev-lint denylist"
+      , subject
+          "scripts/google-auth.py"
+          Class.OutOfScope
+          "a person runs it once to link Gmail; it writes a token file and changes nothing else"
+      , subject "scripts/setup-hooks.sh" Class.OutOfScope ""
       ]
     }
