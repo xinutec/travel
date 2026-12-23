@@ -1,6 +1,6 @@
 //! Transport for London's open API (api.tfl.gov.uk, no key needed): the
 //! journey planner, live departures at a station, and line status. The
-//! commute (`commute.rs`) reads all three. Parsing is apart from the
+//! commute (`commute/`) reads all three. Parsing is apart from the
 //! calls, so it is tested on recorded answers.
 
 use anyhow::{Context, Result, bail};

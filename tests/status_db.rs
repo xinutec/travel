@@ -5,6 +5,7 @@
 mod app_config;
 mod common;
 mod gmail_link;
+mod history_rows;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -166,4 +167,19 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
         .await
         .unwrap();
     assert_eq!(stand.posted.lock().unwrap().len(), 1);
+
+    // The history has all three look-ups, the failed one too, and the one
+    // message.
+    let looked = history_rows::history(&pool, OWNER, "status").await;
+    let late: Vec<_> = looked
+        .iter()
+        .map(|(_, e)| e["status"]["departure"]["expected"].as_str())
+        .collect();
+    let at = Some("2030-03-07T15:40:00Z");
+    assert_eq!(late, [at, None, at]);
+    assert!(looked[1].1["error"].as_str().unwrap().contains("502"));
+    let told = history_rows::history(&pool, OWNER, "alert").await;
+    assert_eq!(told.len(), 1);
+    assert_eq!(told[0].1["alert"]["title"], "TGV INOUI 9999 is 45 min late");
+    assert_eq!(told[0].0, looked[0].0, "the same leg");
 }

@@ -11,6 +11,7 @@ use sqlx::MySqlPool;
 use super::Status;
 use super::transitous::{Run, Transitous};
 use crate::alerts::{Ntfy, Told, changes};
+use crate::history::{self, Entry};
 use crate::itinerary::Leg;
 use crate::state::AppState;
 
@@ -99,11 +100,16 @@ async fn record(
     found: &Result<Option<Status>>,
     now: DateTime<Utc>,
 ) -> Result<()> {
-    let (status, error) = match found {
-        Ok(Some(s)) => (Some(serde_json::to_string(s)?), None),
-        Ok(None) => (None, None),
-        Err(e) => (None, Some(format!("{e:#}"))),
+    let status = found.as_ref().ok().and_then(Option::as_ref);
+    let error = found.as_ref().err().map(|e| format!("{e:#}"));
+    let entry = Entry::Status {
+        leg: key,
+        run,
+        board,
+        status,
+        error: error.as_deref(),
     };
+    history::add(pool, user, now, &entry).await;
     sqlx::query(
         "INSERT INTO leg_status (user_id, leg_key, trip_id, stop_id, board_trip_id, \
          board_stop_id, status, checked_at, error) \
@@ -119,7 +125,7 @@ async fn record(
     .bind(run.map(|r| r.stop_id.as_str()))
     .bind(board.map(|r| r.trip_id.as_str()))
     .bind(board.map(|r| r.stop_id.as_str()))
-    .bind(status)
+    .bind(status.map(serde_json::to_string).transpose()?)
     .bind(now.naive_utc())
     .bind(error)
     .execute(pool)
@@ -289,6 +295,7 @@ async fn tell(
     let (alerts, told) = changes(leg, status, &before, now);
     for alert in &alerts {
         to.send(alert).await?;
+        history::add(pool, user, now, &Entry::Alert { leg: key, alert }).await;
     }
     if told != before {
         sqlx::query("UPDATE leg_status SET notified = ? WHERE user_id = ? AND leg_key = ?")
@@ -330,8 +337,8 @@ pub async fn periodic(app: AppState) {
             }
         }
         let now = Utc::now();
-        if let Err(e) = crate::prune::plans(&app.pool, now).await {
-            tracing::warn!("old plans not pruned: {e:#}");
+        if let Err(e) = crate::prune::old(&app.pool, now).await {
+            tracing::warn!("old rows not pruned: {e:#}");
         }
         if let Err(e) = once_with(&app, &owner, now, &legs).await {
             tracing::warn!("status pass failed: {e:#}");

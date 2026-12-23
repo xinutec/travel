@@ -6,6 +6,7 @@
 mod app_config;
 mod common;
 mod gmail_link;
+mod history_rows;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -179,6 +180,14 @@ async fn the_owner_is_told_to_leave_once_at_the_planned_time() {
         );
     }
     assert_eq!(*stand.told.lock().unwrap(), ["Time to leave for RE 9999"]);
+
+    // The history says what was planned, and what was told by it.
+    let planned = history_rows::history(&pool, OWNER, "leave").await;
+    assert_eq!(planned.len(), 1);
+    assert_eq!(planned[0].1["plan"]["at"], "2026-12-06T10:04:00Z");
+    let told = history_rows::history(&pool, OWNER, "alert").await;
+    assert_eq!(told.len(), 1);
+    assert_eq!(told[0].1["alert"]["title"], "Time to leave for RE 9999");
 }
 
 #[tokio::test]

@@ -13,6 +13,7 @@ use serde_json::Value;
 use sqlx::MySqlPool;
 use ts_rs::TS;
 
+use crate::history::{self, Entry};
 use crate::itinerary::{Geo, Leg};
 use crate::state::AppState;
 use crate::status::transitous::{Transitous, metres};
@@ -393,14 +394,22 @@ pub fn fresh(by: DateTime<Utc>, taken: DateTime<Utc>, now: DateTime<Utc>) -> boo
         }
 }
 
-/// Stores "planned, and nothing to say" for a leg.
-async fn clear(pool: &MySqlPool, user: &str, key: &str, now: DateTime<Utc>) -> Result<()> {
+/// Keeps a leg's plan; none is "planned, and nothing to say".
+async fn keep(
+    pool: &MySqlPool,
+    user: &str,
+    key: &str,
+    plan: Option<&Leave>,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    history::add(pool, user, now, &Entry::Leave { leg: key, plan }).await;
     sqlx::query(
-        "INSERT INTO leg_leave (user_id, leg_key, plan, planned_at) VALUES (?, ?, NULL, ?) \
-         ON DUPLICATE KEY UPDATE plan = NULL, planned_at = VALUES(planned_at)",
+        "INSERT INTO leg_leave (user_id, leg_key, plan, planned_at) VALUES (?, ?, ?, ?) \
+         ON DUPLICATE KEY UPDATE plan = VALUES(plan), planned_at = VALUES(planned_at)",
     )
     .bind(user)
     .bind(key)
+    .bind(plan.map(serde_json::to_string).transpose()?)
     .bind(now.naive_utc())
     .execute(pool)
     .await?;
@@ -506,7 +515,7 @@ pub async fn plan_due_with(
         // At the station, up to the train itself: a plan still shown is
         // cleared, even once planning has stopped.
         if here(leg, Some(pos), now).is_some() && leg.leave.is_some() {
-            clear(&app.pool, user, &key, now).await?;
+            keep(&app.pool, user, &key, None, now).await?;
             done += 1;
             continue;
         }
@@ -524,17 +533,7 @@ pub async fn plan_due_with(
         };
         // There already, or no way arrives in time, is stored as no plan: an
         // old plan would mislead, and asking again every minute is not fair use.
-        let json = plan.as_ref().map(serde_json::to_string).transpose()?;
-        sqlx::query(
-            "INSERT INTO leg_leave (user_id, leg_key, plan, planned_at) VALUES (?, ?, ?, ?) \
-             ON DUPLICATE KEY UPDATE plan = VALUES(plan), planned_at = VALUES(planned_at)",
-        )
-        .bind(user)
-        .bind(&key)
-        .bind(json)
-        .bind(now.naive_utc())
-        .execute(&app.pool)
-        .await?;
+        keep(&app.pool, user, &key, plan.as_ref(), now).await?;
         done += 1;
     }
     Ok(done)
@@ -578,6 +577,11 @@ pub async fn tell_due_with(
             continue;
         };
         to.send(&alert).await?;
+        let entry = Entry::Alert {
+            leg: &key,
+            alert: &alert,
+        };
+        history::add(&app.pool, user, now, &entry).await;
         sqlx::query("UPDATE leg_leave SET told_for = ? WHERE user_id = ? AND leg_key = ?")
             .bind(told.map(|t| t.naive_utc()))
             .bind(user)

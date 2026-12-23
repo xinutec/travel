@@ -41,7 +41,7 @@ pub struct Told {
 }
 
 /// One message.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Alert {
     pub title: String,
     pub body: String,

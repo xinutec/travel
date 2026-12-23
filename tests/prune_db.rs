@@ -1,7 +1,8 @@
-//! Plans for legs long past go; a plan still being made stays. Needs the
-//! gate's MariaDB.
+//! Plans for legs long past go, and old history; a plan still being made
+//! stays. Needs the gate's MariaDB.
 
 mod common;
+mod history_rows;
 
 use chrono::{Duration, Utc};
 
@@ -31,7 +32,16 @@ async fn a_plan_untouched_for_a_month_goes_and_a_fresh_one_stays() {
         .execute(&pool)
         .await
         .unwrap();
-    assert_eq!(travel::prune::plans(&pool, now).await.unwrap(), 2);
+    for days in [91, 89] {
+        sqlx::query("INSERT INTO history (user_id, at, kind, subject, entry) VALUES (?, ?, 'commute', ?, '{}')")
+            .bind(OWNER)
+            .bind((now - Duration::days(days)).naive_utc())
+            .bind(days.to_string())
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    assert_eq!(travel::prune::old(&pool, now).await.unwrap(), 3);
     let left: Vec<String> = sqlx::query_scalar(
         "SELECT leg_key FROM leg_leave WHERE user_id = ? UNION ALL \
          SELECT leg_key FROM leg_home WHERE user_id = ?",
@@ -42,4 +52,7 @@ async fn a_plan_untouched_for_a_month_goes_and_a_fresh_one_stays() {
     .await
     .unwrap();
     assert_eq!(left, ["Train|NEW|2099-01-01|2"]);
+    let kept = history_rows::history(&pool, OWNER, "commute").await;
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].0, "89");
 }

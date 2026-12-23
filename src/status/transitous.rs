@@ -17,6 +17,7 @@
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Duration, Offset, SecondsFormat, TimeZone, Utc};
 use chrono_tz::Tz;
+use serde::Serialize;
 use serde_json::Value;
 
 use super::{Call, Status};
@@ -92,7 +93,7 @@ fn entry_fix(s: &Value, booked: DateTime<Utc>) -> Option<Duration> {
 }
 
 /// The run a booked train is, as Transitous names it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Run {
     pub trip_id: String,
     /// The boarding stop, as this run's feed names it.

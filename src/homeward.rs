@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use sqlx::MySqlPool;
 
+use crate::history::{self, Entry};
 use crate::itinerary::{Geo, Kind, Leg};
 use crate::leave::{FRESH_NEAR, JOURNEY_GAP, Leave, Position, THERE_M, arrives, pick_soonest};
 use crate::state::AppState;
@@ -124,6 +125,11 @@ pub async fn plan_due_with(
             let ways = client.plan_from(from, home, at).await?;
             pick_soonest(&ways, at - Duration::minutes(1), now, as_of)
         };
+        let entry = Entry::Homeward {
+            leg: &key,
+            plan: plan.as_ref(),
+        };
+        history::add(&app.pool, user, now, &entry).await;
         sqlx::query(
             "INSERT INTO leg_home (user_id, leg_key, plan, planned_at) VALUES (?, ?, ?, ?) \
              ON DUPLICATE KEY UPDATE plan = VALUES(plan), planned_at = VALUES(planned_at)",

@@ -86,7 +86,8 @@ and flights.
   with no number in its booking is matched by operator, station and minute.
 - `leg_status` keeps the last status per leg key (kind, booking, day, train
   number or departure time); a failed look-up keeps the last good status and
-  records its error.
+  records its error. Every look-up is also added to the history
+  ([overview](overview.md)).
 - `poll.rs`: hourly from a day before departure, every two minutes from three
   hours before until the expected arrival, then never.
 - `/api/itinerary` joins the stored status onto the legs; it never calls out.

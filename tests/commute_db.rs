@@ -6,6 +6,7 @@
 
 mod app_config;
 mod common;
+mod history_rows;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -335,4 +336,63 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
         .unwrap();
     plan_due_with(&app, WHO, t).await.unwrap();
     assert_eq!(phase_at(t).await, None);
+
+    // The history has every step of it, and nothing once it is over.
+    plan_due_with(&app, WHO, t).await.unwrap();
+    let steps = history_rows::history(&pool, WHO, "commute").await;
+    assert!(steps.iter().all(|(way, _)| way == "home"));
+    let phases: Vec<_> = steps
+        .iter()
+        .map(|(_, e)| e["outcome"]["planned"]["phase"].as_str())
+        .collect();
+    let on = ["start", "way", "station", "aboard"].map(Some);
+    assert_eq!(phases[..4], on);
+    assert_eq!(steps.len(), 5);
+    assert_eq!(steps[4].1["outcome"], "over");
+    // Where the owner was seen, by distance and never by coordinate.
+    assert_eq!(steps[0].1["here"]["at_start"], true);
+    let to_station = steps[2].1["here"]["to_station_m"].as_f64().unwrap();
+    assert!(to_station < 20.0, "{to_station}");
+    assert!(!steps.iter().any(|(_, e)| e.to_string().contains("51.5")));
+}
+
+#[tokio::test]
+async fn tfl_not_answering_leaves_the_last_plan_and_says_why_in_the_history() {
+    const WHO: &str = "commute-down-owner";
+    let (pool, _guard) = common::setup(WHO).await;
+    let (base, _asked) = stand_ins().await;
+    let app = |tfl_base_url: String| {
+        let cfg = Config {
+            tfl_base_url,
+            ..app_config::config()
+        };
+        AppState::new(pool.clone(), cfg, reqwest::Client::new())
+    };
+    for (role, (lat, lon)) in [(Role::Home, FAR_HOME), (Role::Work, WORK)] {
+        let place = SavedPlace {
+            label: "Example".into(),
+            lat,
+            lon,
+        };
+        travel::saved::set(&pool, WHO, role, &place).await.unwrap();
+    }
+    let t = utc("2026-12-07T14:30:00Z");
+    let (lat, lon) = WORK;
+    let pos = Position {
+        at: travel::itinerary::Geo { lat, lon },
+        taken: t,
+    };
+    store_position(&pool, WHO, pos, Some(8.0)).await.unwrap();
+    let up = app(base.clone());
+    assert_eq!(plan_due_with(&up, WHO, t).await.unwrap(), Some(Bound::Home));
+    let plan = shown(&pool, WHO, t).await.unwrap();
+
+    let down = app(format!("{base}/down"));
+    let later = t + chrono::Duration::minutes(1);
+    assert_eq!(plan_due_with(&down, WHO, later).await.unwrap(), None);
+    assert_eq!(shown(&pool, WHO, later).await.unwrap(), plan);
+    let steps = history_rows::history(&pool, WHO, "commute").await;
+    assert_eq!(steps.len(), 2);
+    let why = steps[1].1["outcome"]["failed"].as_str().unwrap();
+    assert!(why.contains("404"), "{why}");
 }

@@ -14,6 +14,7 @@ pub mod eurostar;
 pub mod extract;
 pub mod gmail;
 pub mod health;
+pub mod history;
 pub mod homeward;
 pub mod html;
 pub mod ids;
