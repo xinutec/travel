@@ -145,7 +145,9 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   and one the board says ends short of where the ride is left (by the line's
   stop order, read once a day) is not that route's. The card shows the
   soonest three, when to leave for the first, and any line on them not on
-  Good Service, in TfL's words when it gives a reason.
+  Good Service, in TfL's words when it gives a reason. Only TfL's planner is
+  needed for a plan: without its live board the timetable stands, marked so,
+  and without its line status the card says that is not known.
   Leaving starts the commute, and the loop follows it while it keeps
   planning: on the way (the rest of the walk by the distance left), at the
   station (within 250 m: its door to the platform, so the live board

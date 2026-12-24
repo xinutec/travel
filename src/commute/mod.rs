@@ -187,8 +187,8 @@ pub struct Commute {
     pub walk: StationWalk,
     /// Soonest there first.
     pub catches: Vec<Catch>,
-    /// Lines on these routes not on Good Service.
-    pub troubles: Vec<LineStatus>,
+    /// Lines on these routes not on Good Service; `None` when TfL did not say.
+    pub troubles: Option<Vec<LineStatus>>,
     #[ts(type = "string")]
     pub planned_at: DateTime<Utc>,
 }

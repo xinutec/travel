@@ -159,7 +159,9 @@ impl Planner<'_> {
         Ok(next.map(|k| Kept { left_at, ..k }))
     }
 
-    /// Before boarding: the trains to catch from the day's station.
+    /// Before boarding: the trains to catch from the day's station. Only the
+    /// planner's routes are needed: without the live board the timetable
+    /// stands, and without the lines' status the plan says it is not known.
     async fn to_catch(&self, phase: Phase, kept: &Kept, here: &Here) -> Result<Kept> {
         // The planner's walk stands in until health has measured the owner's.
         let (station, planners_walk) = match kept.station_on(self.today) {
@@ -181,19 +183,22 @@ impl Planner<'_> {
             .tfl
             .plan(&station.id, &latlon(self.way.to), on_platform)
             .await?;
-        let arrivals = self.tfl.arrivals(&station.id).await?;
         let mut lines: Vec<String> = routes.iter().map(|r| r.first.line.clone()).collect();
         lines.sort();
         lines.dedup();
-        let troubles = self.tfl.troubles(&lines).await?;
-        let orders = self.stop_orders(&routes).await;
+        let (arrivals, troubles, orders) = tokio::join!(
+            self.tfl.arrivals(&station.id),
+            self.tfl.troubles(&lines),
+            self.stop_orders(&routes),
+        );
+        let arrivals = or_unknown(arrivals).unwrap_or_default();
         let plan = Commute {
             bound: self.way.bound,
             phase,
             station: station.name.clone(),
             walk: walk.clone(),
             catches: catches(&routes, &arrivals, &orders, on_platform, walk),
-            troubles,
+            troubles: or_unknown(troubles),
             planned_at: self.now,
         };
         Ok(Kept {
@@ -317,6 +322,13 @@ impl Planner<'_> {
         }
         out
     }
+}
+
+/// `None`, logged, for an answer the plan can go without.
+fn or_unknown<T>(answer: Result<T>) -> Option<T> {
+    answer
+        .inspect_err(|e| tracing::warn!("commute planned without: {e:#}"))
+        .ok()
 }
 
 fn latlon(g: Geo) -> String {

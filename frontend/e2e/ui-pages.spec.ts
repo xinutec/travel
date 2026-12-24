@@ -861,4 +861,11 @@ test('trips — the commute card says where a line is in trouble', async ({ page
   await expect(card.locator('.trouble').nth(1)).toHaveText('Jubilee: Minor Delays');
   await card.screenshot({ path: testInfo.outputPath('commute-trouble.png') });
   await expectCleanLayout(page, testInfo);
+
+  // TfL not saying is not the same as no trouble.
+  await page.route('**/api/commute', (r) => r.fulfill({ json: { ...commute, troubles: null } satisfies Commute }));
+  await page.reload();
+  await expect(card).toContainText('line status is not available');
+  await expect(card.locator('.trouble')).toHaveCount(0);
+  await card.screenshot({ path: testInfo.outputPath('commute-status-unknown.png') });
 });

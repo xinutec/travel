@@ -101,6 +101,11 @@ async fn stand_ins() -> (String, Arc<Asked>) {
         .route("/Line/{lines}/Status", get(json(STATUS)))
         .route("/Line/{line}/Route/Sequence/{direction}", get(stop_order))
         .route(JOURNEYS, get(health_journeys))
+        // TfL with its planner up and all else down.
+        .route(
+            "/planner-only/Journey/JourneyResults/{from}/to/{to}",
+            get(journey),
+        )
         .with_state(Arc::clone(&asked));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -181,7 +186,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
             .iter()
             .all(|c| c.departs >= now + chrono::Duration::minutes(5 + 14))
     );
-    assert_eq!(m.troubles.len(), 3);
+    assert_eq!(m.troubles.map(|t| t.len()), Some(3));
 
     // A minute later the day's station is kept: the planner is asked only
     // from the station.
@@ -351,7 +356,7 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
 }
 
 #[tokio::test]
-async fn tfl_not_answering_leaves_the_last_plan_and_says_why_in_the_history() {
+async fn tfl_partly_down_is_planned_by_timetable_and_wholly_down_leaves_the_last_plan() {
     const WHO: &str = "commute-down-owner";
     let (pool, _guard) = common::setup(WHO).await;
     let (base, _asked) = stand_ins().await;
@@ -379,14 +384,26 @@ async fn tfl_not_answering_leaves_the_last_plan_and_says_why_in_the_history() {
     store_position(&pool, WHO, pos, Some(8.0)).await.unwrap();
     let up = app(base.clone());
     assert_eq!(plan_due(&up, WHO, t).await.unwrap(), Some(Bound::Home));
+    let live = shown(&pool, WHO, t).await.unwrap().expect("planned");
+    assert_eq!(live.troubles.map(|t| t.len()), Some(3));
+
+    // No live board and no line status: the timetable, and the status is
+    // said to be unknown, not good.
+    let t = t + chrono::Duration::minutes(1);
+    let partly = app(format!("{base}/planner-only"));
+    assert_eq!(plan_due(&partly, WHO, t).await.unwrap(), Some(Bound::Home));
     let plan = shown(&pool, WHO, t).await.unwrap();
+    let timetabled = plan.as_ref().expect("planned");
+    assert!(!timetabled.catches.is_empty());
+    assert!(timetabled.catches.iter().all(|c| !c.live));
+    assert_eq!(timetabled.troubles, None);
 
     let down = app(format!("{base}/down"));
     let later = t + chrono::Duration::minutes(1);
     assert_eq!(plan_due(&down, WHO, later).await.unwrap(), None);
     assert_eq!(shown(&pool, WHO, later).await.unwrap(), plan);
     let steps = history_rows::history(&pool, WHO, "commute").await;
-    assert_eq!(steps.len(), 2);
-    let why = steps[1].1["outcome"]["failed"].as_str().unwrap();
+    assert_eq!(steps.len(), 3);
+    let why = steps[2].1["outcome"]["failed"].as_str().unwrap();
     assert!(why.contains("404"), "{why}");
 }

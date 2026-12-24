@@ -53,6 +53,9 @@
       <!-- TfL's reason names the line, the stretch and the rest of the line. -->
       <div class="trouble">{{ t.reason ?? t.line + ': ' + t.status }}</div>
     }
+    @if (commute().troubles === null) {
+      <div class="other">TfL's line status is not available just now</div>
+    }
     @if (commute().phase === 'start' || commute().phase === 'way') {
       <div class="why">{{ walk() }}</div>
     }

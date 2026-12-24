@@ -14,6 +14,6 @@ export type Commute = { bound: Bound, phase: Phase, station: string, walk: Stati
  */
 catches: Array<Catch>, 
 /**
- * Lines on these routes not on Good Service.
+ * Lines on these routes not on Good Service; `None` when TfL did not say.
  */
-troubles: Array<LineStatus>, planned_at: string, };
+troubles: Array<LineStatus> | null, planned_at: string, };
