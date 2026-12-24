@@ -18,7 +18,7 @@ use chrono::{DateTime, Utc};
 use health_api::v1::{JOURNEYS, Journeys, Spread};
 use travel::commute::{Bound, Phase, WalkSource, plan_due, shown};
 use travel::config::{Config, HealthConfig};
-use travel::leave::{Position, store_position};
+use travel::position::{self, Position};
 use travel::saved::{Role, SavedPlace};
 use travel::state::AppState;
 
@@ -150,18 +150,12 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     }
     // Monday, 13:30 in London (December: UTC). At home, a fix a minute old.
     let now = utc("2026-12-07T13:30:00Z");
-    let at = |lat: f64, lon: f64, taken: DateTime<Utc>| Position {
-        at: travel::itinerary::Geo { lat, lon },
-        taken,
+    let seen = async |place: (f64, f64), taken: DateTime<Utc>| {
+        let fix = fix(place, taken);
+        position::store(&pool, OWNER, fix).await.unwrap();
     };
-    store_position(
-        &pool,
-        OWNER,
-        at(HOME.lat, HOME.lon, now - chrono::Duration::minutes(1)),
-        Some(8.0),
-    )
-    .await
-    .unwrap();
+    let home = (HOME.lat, HOME.lon);
+    seen(home, now - chrono::Duration::minutes(1)).await;
 
     assert_eq!(plan_due(&app, OWNER, now).await.unwrap(), Some(Bound::Work));
     let m = shown(&pool, OWNER, now)
@@ -200,9 +194,8 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     // The Met's stop order is read once for the day.
     assert_eq!(asked.stop_order.load(Ordering::SeqCst), 1);
 
-    // Out of the door: on the way, still planned.
-    let away = at(51.52, -0.15, later);
-    store_position(&pool, OWNER, away, Some(8.0)).await.unwrap();
+    // Out of the door, 350 m in two minutes: on the way, still planned.
+    seen((HOME.lat - 0.00315, HOME.lon), later).await;
     assert_eq!(
         plan_due(&app, OWNER, later).await.unwrap(),
         Some(Bound::Work)
@@ -219,9 +212,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
 
     // At work that evening: the way home, from its own station lookup.
     let evening = utc("2026-12-07T19:20:00Z");
-    store_position(&pool, OWNER, at(51.5308, -0.1238, evening), Some(8.0))
-        .await
-        .unwrap();
+    seen(WORK, evening).await;
     assert_eq!(
         plan_due(&app, OWNER, evening).await.unwrap(),
         Some(Bound::Home)
@@ -235,43 +226,50 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
 
     // At work in the morning: neither way.
     let morning = utc("2026-12-08T09:30:00Z");
-    store_position(&pool, OWNER, at(51.5308, -0.1238, morning), Some(8.0))
-        .await
-        .unwrap();
+    seen(WORK, morning).await;
     assert_eq!(plan_due(&app, OWNER, morning).await.unwrap(), None);
 
     // Saturday at home: none either.
     let saturday = utc("2026-12-12T09:00:00Z");
-    store_position(&pool, OWNER, at(HOME.lat, HOME.lon, saturday), Some(8.0))
-        .await
-        .unwrap();
+    seen(home, saturday).await;
     assert_eq!(plan_due(&app, OWNER, saturday).await.unwrap(), None);
 }
 
 /// Finchley Road station, where the recorded answers board.
 const STATION: (f64, f64) = (51.547264, -0.180448);
 const WORK: (f64, f64) = (51.5308, -0.1238);
+/// An office ten minutes' walk from the station.
+const OFFICE: (f64, f64) = (51.5400, -0.180448);
+/// A minute down the line.
+const DOWN_THE_LINE: (f64, f64) = (51.5520, -0.1900);
 /// Home for the way home: far from the station, so being at it is not home.
 const FAR_HOME: (f64, f64) = (51.5800, -0.2800);
 
+fn fix((lat, lon): (f64, f64), taken: DateTime<Utc>) -> Position {
+    Position {
+        at: travel::itinerary::Geo { lat, lon },
+        taken,
+        accuracy_m: Some(8.0),
+    }
+}
+
+/// Minute by minute, as the loop does it: a step skipped here would hide a
+/// rule that never fires there, as each minute plans anew.
 #[tokio::test]
-async fn the_way_home_follows_the_owner_from_work_to_the_train() {
+async fn the_way_home_is_followed_each_minute_to_the_train_and_home() {
     const WHO: &str = "commute-way-owner";
     let (pool, _guard) = common::setup(WHO).await;
     let (base, _asked) = stand_ins().await;
-    let app = AppState::new(
-        pool.clone(),
-        Config {
-            tfl_base_url: base.clone(),
-            health: Some(HealthConfig {
-                url: base,
-                token: "t".into(),
-            }),
-            ..app_config::config()
-        },
-        reqwest::Client::new(),
-    );
-    for (role, (lat, lon)) in [(Role::Home, FAR_HOME), (Role::Work, WORK)] {
+    let cfg = Config {
+        tfl_base_url: base.clone(),
+        health: Some(HealthConfig {
+            url: base,
+            token: "t".into(),
+        }),
+        ..app_config::config()
+    };
+    let app = AppState::new(pool.clone(), cfg, reqwest::Client::new());
+    for (role, (lat, lon)) in [(Role::Home, FAR_HOME), (Role::Work, OFFICE)] {
         let place = SavedPlace {
             label: "Example".into(),
             lat,
@@ -279,79 +277,70 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
         };
         travel::saved::set(&pool, WHO, role, &place).await.unwrap();
     }
-    let fix = |(lat, lon): (f64, f64), taken: DateTime<Utc>| Position {
-        at: travel::itinerary::Geo { lat, lon },
-        taken,
-    };
-    let step = |now: &'static str| utc(now);
-    let phase_at = |now: DateTime<Utc>| {
-        let pool = pool.clone();
-        async move {
-            shown(&pool, WHO, now)
-                .await
-                .unwrap()
-                .map(|c| (c.phase, c.catches))
+    // One minute after half past two: the phone's fix, if it has one, and
+    // what the card then shows.
+    let minute = async |m: i64, at: Option<(f64, f64)>| {
+        let now = utc("2026-12-07T14:30:00Z") + chrono::Duration::minutes(m);
+        if let Some(at) = at {
+            position::store(&pool, WHO, fix(at, now)).await.unwrap();
         }
+        plan_due(&app, WHO, now).await.unwrap();
+        let shown = shown(&pool, WHO, now).await.unwrap();
+        shown.map(|c| (c.phase, c.catches))
     };
 
-    // At work, on a Monday afternoon: when to leave.
-    let t = step("2026-12-07T14:30:00Z");
-    store_position(&pool, WHO, fix(WORK, t), Some(8.0))
-        .await
-        .unwrap();
-    assert_eq!(plan_due(&app, WHO, t).await.unwrap(), Some(Bound::Home));
-    assert_eq!(phase_at(t).await.unwrap().0, Phase::Start);
+    // From 14:33 a ten-minute walk: at work until 100 m off, on the way until
+    // 300 m from the station.
+    let mut phases = Vec::new();
+    for walked in 0..=10 {
+        let share = walked as f64 / 10.0;
+        let at = |from: f64, to: f64| from + (to - from) * share;
+        let place = (at(OFFICE.0, STATION.0), at(OFFICE.1, STATION.1));
+        phases.push(minute(3 + walked, Some(place)).await.unwrap().0);
+    }
+    let (start, way, station) = (Phase::Start, Phase::Way, Phase::Station);
+    assert_eq!(phases[..2], [start; 2]);
+    assert_eq!(phases[2..7], [way; 5]);
+    assert_eq!(phases[7..], [station; 4]);
 
-    // A kilometre on: on the way.
-    let t = step("2026-12-07T14:33:00Z");
-    store_position(&pool, WHO, fix((51.5390, -0.1400), t), Some(8.0))
-        .await
-        .unwrap();
-    plan_due(&app, WHO, t).await.unwrap();
-    assert_eq!(phase_at(t).await.unwrap().0, Phase::Way);
+    // On the platform the 14:47:26 is the one to catch until it is in.
+    for m in 14..=17 {
+        let (phase, catches) = minute(m, Some(STATION)).await.unwrap();
+        assert_eq!(phase, Phase::Station);
+        assert_eq!(catches[0].departs, utc("2026-12-07T14:47:26Z"), "14:{m}+30");
+    }
 
-    // At the station: the next trains, from its platform.
-    let t = step("2026-12-07T14:40:00Z");
-    store_position(&pool, WHO, fix(STATION, t), Some(8.0))
-        .await
-        .unwrap();
-    plan_due(&app, WHO, t).await.unwrap();
-    let (p, catches) = phase_at(t).await.unwrap();
-    assert_eq!(p, Phase::Station);
-    let first = catches.first().expect("a train to catch").clone();
+    // Gone with it: aboard, there as long after as that ride takes (11 min).
+    let (phase, on) = minute(18, Some(DOWN_THE_LINE)).await.unwrap();
+    assert_eq!(phase, Phase::Aboard);
+    assert_eq!(on.len(), 1);
+    let off = on[0].arrives - utc("2026-12-07T14:58:26Z");
+    assert!(off.num_seconds().abs() <= 60, "{off}");
+    // The tunnel: no fix, and the card keeps that train.
+    for m in 19..=22 {
+        assert_eq!(minute(m, None).await, Some((Phase::Aboard, on.clone())));
+    }
+    // Seen at home: over, and no more is said.
+    assert_eq!(minute(32, Some(FAR_HOME)).await, None);
+    assert_eq!(minute(33, Some(FAR_HOME)).await, None);
 
-    // Underground: no new fix. The train has gone, so aboard it, and the
-    // card keeps that train.
-    let t = first.departs + chrono::Duration::minutes(1);
-    plan_due(&app, WHO, t).await.unwrap();
-    let (p, catches) = phase_at(t).await.unwrap();
-    assert_eq!(p, Phase::Aboard);
-    assert_eq!(catches, std::slice::from_ref(&first));
-
-    // Seen at home: over.
-    let t = first.arrives + chrono::Duration::minutes(5);
-    store_position(&pool, WHO, fix(FAR_HOME, t), Some(8.0))
-        .await
-        .unwrap();
-    plan_due(&app, WHO, t).await.unwrap();
-    assert_eq!(phase_at(t).await, None);
-
-    // The history has every step of it, and nothing once it is over.
-    plan_due(&app, WHO, t).await.unwrap();
+    // The history has every minute of it, and nothing once it is over.
     let steps = history_rows::history(&pool, WHO, "commute").await;
     assert!(steps.iter().all(|(way, _)| way == "home"));
-    let phases: Vec<_> = steps
+    let mut told: Vec<_> = steps
         .iter()
         .map(|(_, e)| e["outcome"]["planned"]["phase"].as_str())
         .collect();
-    let on = ["start", "way", "station", "aboard"].map(Some);
-    assert_eq!(phases[..4], on);
-    assert_eq!(steps.len(), 5);
-    assert_eq!(steps[4].1["outcome"], "over");
+    assert_eq!(told.len(), 21);
+    told.dedup();
+    let phases = ["start", "way", "station", "aboard"].map(Some);
+    assert_eq!(told[..4], phases);
+    assert_eq!(steps[20].1["outcome"], "over");
     // Where the owner was seen, by distance and never by coordinate.
     assert_eq!(steps[0].1["here"]["at_start"], true);
-    let to_station = steps[2].1["here"]["to_station_m"].as_f64().unwrap();
+    let to_station = steps[14].1["here"]["to_station_m"].as_f64().unwrap();
     assert!(to_station < 20.0, "{to_station}");
+    assert!(steps[15].1["here"]["riding"].is_string());
     assert!(!steps.iter().any(|(_, e)| e.to_string().contains("51.5")));
 }
 
@@ -376,12 +365,7 @@ async fn tfl_partly_down_is_planned_by_timetable_and_wholly_down_leaves_the_last
         travel::saved::set(&pool, WHO, role, &place).await.unwrap();
     }
     let t = utc("2026-12-07T14:30:00Z");
-    let (lat, lon) = WORK;
-    let pos = Position {
-        at: travel::itinerary::Geo { lat, lon },
-        taken: t,
-    };
-    store_position(&pool, WHO, pos, Some(8.0)).await.unwrap();
+    position::store(&pool, WHO, fix(WORK, t)).await.unwrap();
     let up = app(base.clone());
     assert_eq!(plan_due(&up, WHO, t).await.unwrap(), Some(Bound::Home));
     let live = shown(&pool, WHO, t).await.unwrap().expect("planned");

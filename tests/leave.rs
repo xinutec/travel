@@ -111,7 +111,8 @@ mod journeys {
     use travel::be_there::{BeThere, Source};
     use travel::itinerary::Geo;
     use travel::itinerary::legs;
-    use travel::leave::{Position, due, firsts, fresh, here, plannable, target};
+    use travel::leave::{due, firsts, fresh, here, plannable, target};
+    use travel::position::Position;
 
     use super::utc;
 
@@ -154,6 +155,7 @@ mod journeys {
             Some(Position {
                 at: Geo { lat, lon },
                 taken: now - Duration::minutes(mins_ago),
+                accuracy_m: None,
             })
         };
         // 100 m away, two minutes ago: there, as of that fix.

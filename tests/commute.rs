@@ -28,7 +28,8 @@ fn to_work_is_a_weekday_morning_and_home_the_afternoon_and_evening() {
     // The 7th is a Monday, the 5th a Saturday.
     assert!(due(Bound::Work, utc("2026-12-07T08:00:00Z")));
     assert!(!due(Bound::Work, utc("2026-12-07T04:30:00Z")));
-    assert!(!due(Bound::Work, utc("2026-12-07T14:30:00Z")));
+    assert!(due(Bound::Work, utc("2026-12-07T14:30:00Z")));
+    assert!(!due(Bound::Work, utc("2026-12-07T15:00:00Z")));
     assert!(!due(Bound::Work, utc("2026-12-05T08:00:00Z")));
     // Summer: 04:30 UTC is 05:30 in London.
     assert!(due(Bound::Work, utc("2026-06-08T04:30:00Z")));
@@ -120,8 +121,10 @@ mod under_way {
     use super::*;
     use health_api::v1::Doing;
     use travel::commute::{
-        Before, Catch, HealthNow, Here, Phase, boarded, phase, ride_began, walk_left,
+        Before, Catch, HealthNow, Here, Phase, boarded, on_platform, phase, walk_left,
     };
+    use travel::itinerary::Geo;
+    use travel::position::{Position, Track};
 
     fn train(departs: &str, arrives: &str) -> Catch {
         Catch {
@@ -150,7 +153,8 @@ mod under_way {
         at_end: false,
         to_station_m: Some(600.0),
         seen_at: None,
-        beyond_station: false,
+        at_station: None,
+        riding: None,
         health: None,
     };
 
@@ -177,52 +181,61 @@ mod under_way {
     }
 
     #[test]
-    fn near_the_station_is_at_it_and_after_the_train_unseen_is_aboard() {
-        let near = Here {
+    fn at_the_station_the_owner_stays_until_they_ride_or_walk_off() {
+        let there = Here {
             to_station_m: Some(120.0),
+            at_station: Some(utc("2026-12-07T18:47:00Z")),
             ..AWAY
         };
-        let b = before(Phase::Way, "2026-12-07T18:47:00Z");
-        assert_eq!(
-            phase(Some(&b), near, true, utc("2026-12-07T18:48:00Z")),
-            Some(Phase::Station)
-        );
-        // The train has gone and the phone is silent (underground): on it.
-        let s = before(Phase::Station, "2026-12-07T18:52:00Z");
+        let way = before(Phase::Way, "2026-12-07T18:47:00Z");
+        let now = utc("2026-12-07T18:48:00Z");
+        assert_eq!(phase(Some(&way), there, true, now), Some(Phase::Station));
+        let s = before(Phase::Station, "2026-12-07T18:48:00Z");
+        let now = utc("2026-12-07T18:49:00Z");
+        assert_eq!(phase(Some(&s), there, true, now), Some(Phase::Station));
+        // Silent for long, underground: still there, as far as anyone knows.
         let silent = Here {
             fresh: false,
             to_station_m: None,
             ..AWAY
         };
-        assert_eq!(
-            phase(Some(&s), silent, true, utc("2026-12-07T18:53:00Z")),
-            Some(Phase::Aboard)
-        );
-        // Seen at the station after it left: missed it, still there.
-        let seen = Here {
-            seen_at: Some(utc("2026-12-07T18:53:00Z")),
-            ..near
+        assert_eq!(phase(Some(&s), silent, true, now), Some(Phase::Station));
+        // Walked off.
+        assert_eq!(phase(Some(&s), AWAY, true, now), Some(Phase::Way));
+        // Riding off, on whichever train and in whichever direction.
+        let off = Here {
+            riding: Some(utc("2026-12-07T18:48:10Z")),
+            ..AWAY
         };
-        assert_eq!(
-            phase(Some(&s), seen, true, utc("2026-12-07T18:53:30Z")),
-            Some(Phase::Station)
-        );
-        // The last fix is the entrance before it left, still fresh: that says
-        // nothing about after, so aboard.
-        let entrance = Here {
-            seen_at: Some(utc("2026-12-07T18:49:00Z")),
-            ..near
+        assert_eq!(phase(Some(&s), off, true, now), Some(Phase::Aboard));
+        // Riding, when the phone never said it was at the station, or even
+        // on the way: it sent the whole walk at once.
+        assert_eq!(phase(Some(&way), off, true, now), Some(Phase::Aboard));
+        let start = before(Phase::Start, "2026-12-07T18:48:00Z");
+        assert_eq!(phase(Some(&start), off, true, now), Some(Phase::Aboard));
+        // A ride that no plan led up to is not the commute.
+        assert_eq!(phase(None, off, true, now), None);
+    }
+
+    #[test]
+    fn the_platform_is_two_minutes_from_reaching_the_station_then_at_once() {
+        let w = walk(10.0);
+        let there = Here {
+            at_station: Some(utc("2026-12-07T18:47:00Z")),
+            ..AWAY
         };
-        assert_eq!(
-            phase(Some(&s), entrance, true, utc("2026-12-07T18:53:00Z")),
-            Some(Phase::Aboard)
-        );
-        // Silent before the train has gone: still at the station.
-        let early = before(Phase::Station, "2026-12-07T18:49:00Z");
-        assert_eq!(
-            phase(Some(&early), silent, true, utc("2026-12-07T18:50:00Z")),
-            Some(Phase::Station)
-        );
+        let from =
+            |phase, here: &Here, now: &str| on_platform(phase, here, &w, Some(1200.0), utc(now));
+        let at = |now| from(Phase::Station, &there, now);
+        assert_eq!(at("2026-12-07T18:47:30Z"), utc("2026-12-07T18:49:00Z"));
+        // On the platform, the train pulling in is still the one to catch.
+        assert_eq!(at("2026-12-07T18:49:00Z"), utc("2026-12-07T18:49:00Z"));
+        assert_eq!(at("2026-12-07T18:52:00Z"), utc("2026-12-07T18:52:00Z"));
+        // On the way, half the walk is left; at the start, all of it, and
+        // five minutes to get out of the door.
+        let now = "2026-12-07T18:40:00Z";
+        assert_eq!(from(Phase::Way, &AWAY, now), utc("2026-12-07T18:45:00Z"));
+        assert_eq!(from(Phase::Start, &AWAY, now), utc("2026-12-07T18:55:00Z"));
     }
 
     #[test]
@@ -293,56 +306,6 @@ mod under_way {
     }
 
     #[test]
-    fn well_past_the_station_after_a_train_left_is_aboard() {
-        let b = before(Phase::Way, "2026-12-07T18:54:00Z");
-        let past = Here {
-            beyond_station: true,
-            ..AWAY
-        };
-        // After the 18:52: on it.
-        assert_eq!(
-            phase(Some(&b), past, true, utc("2026-12-07T18:55:00Z")),
-            Some(Phase::Aboard)
-        );
-        // Before any train has left, past the station is a walk elsewhere.
-        assert_eq!(
-            phase(Some(&b), past, true, utc("2026-12-07T18:50:00Z")),
-            Some(Phase::Way)
-        );
-    }
-
-    #[test]
-    fn at_the_station_then_well_past_it_is_aboard_a_train_sooner_than_planned() {
-        // Planned for the 18:52, the owner ran for one before it.
-        let b = before(Phase::Station, "2026-12-07T18:46:00Z");
-        let past = Here {
-            beyond_station: true,
-            ..AWAY
-        };
-        let now = utc("2026-12-07T18:48:00Z");
-        assert_eq!(phase(Some(&b), past, true, now), Some(Phase::Aboard));
-        // None of the plan's trains has left: the ride began at the last
-        // plan made at the station, to look up in the timetable.
-        let planned = [train("2026-12-07T18:52:00Z", "2026-12-07T19:26:00Z")];
-        assert_eq!(
-            ride_began(None, Some(&b), &planned, now),
-            Some(utc("2026-12-07T18:46:00Z"))
-        );
-        // Once the plan's train has left, it is that one.
-        let later = utc("2026-12-07T18:53:00Z");
-        assert_eq!(ride_began(None, Some(&b), &planned, later), None);
-        // Health's account of the ride beats both.
-        let seen = told(Doing::Train, "2026-12-07T18:47:00Z", "2026-12-07T18:48:00Z");
-        assert_eq!(
-            ride_began(seen.as_ref(), Some(&b), &planned, later),
-            Some(utc("2026-12-07T18:47:00Z"))
-        );
-        // On the way, a plan says nothing of a ride.
-        let way = before(Phase::Way, "2026-12-07T18:46:00Z");
-        assert_eq!(ride_began(None, Some(&way), &planned, now), None);
-    }
-
-    #[test]
     fn health_seeing_the_walk_begun_ends_the_start_inside_its_radius() {
         let inside = Here {
             at_start: true,
@@ -360,37 +323,109 @@ mod under_way {
         assert_eq!(phase(None, inside, true, now), None);
     }
 
-    #[test]
-    fn the_train_boarded_is_the_last_to_leave_by_the_ride_beginning() {
-        let trains = [
-            train("2026-12-07T18:52:00Z", "2026-12-07T19:26:00Z"),
-            train("2026-12-07T18:55:00Z", "2026-12-07T19:31:00Z"),
-            train("2026-12-07T18:59:00Z", "2026-12-07T19:33:00Z"),
-        ];
-        let on = |at: &str| boarded(&trains, utc(at)).map(|c| c.departs);
-        assert_eq!(
-            on("2026-12-07T18:55:30Z"),
-            Some(utc("2026-12-07T18:55:00Z"))
-        );
-        // The ride's first fix a minute early still names its train.
-        assert_eq!(
-            on("2026-12-07T18:58:10Z"),
-            Some(utc("2026-12-07T18:59:00Z"))
-        );
-        // Before any: the first.
-        assert_eq!(
-            on("2026-12-07T18:40:00Z"),
-            Some(utc("2026-12-07T18:52:00Z"))
-        );
+    /// Fixes up an invented meridian, the start at 0, the station at 700 m.
+    fn seen(fixes: &[(f64, &str, f64)], there_since: Option<&str>) -> Here {
+        let at = |metres: f64| Geo {
+            lat: 51.0 + metres / 111_195.0,
+            lon: 0.0,
+        };
+        let fix = |(m, taken, accuracy): &(f64, &str, f64)| Position {
+            at: at(*m),
+            taken: utc(taken),
+            accuracy_m: Some(*accuracy),
+        };
+        let first = Track {
+            last: fix(&fixes[0]),
+            before: None,
+        };
+        let track = fixes[1..].iter().fold(first, |t, f| t.with(fix(f)));
+        let since = there_since.map(utc);
+        Here::seen(
+            at(0.0),
+            at(9000.0),
+            Some(at(700.0)),
+            since,
+            Some(track),
+            None,
+        )
     }
 
     #[test]
-    fn the_train_ridden_is_the_one_leaving_nearest_when_the_ride_began() {
-        // The recorded Finchley Road answer: 14:47, 14:49, 14:53.
-        let r = routes(&fixture("from_station.json"));
-        let c = travel::commute::ridden(&r, utc("2026-12-07T14:49:40Z")).unwrap();
-        assert_eq!(c.departs, utc("2026-12-07T14:49:00Z"));
-        assert_eq!(c.arrives, utc("2026-12-07T15:02:00Z"));
-        assert_eq!(c.line, "Metropolitan");
+    fn where_the_owner_is_seen_goes_by_the_last_sure_fix() {
+        let start = seen(&[(20.0, "2026-12-07T18:40:00Z", 20.0)], None);
+        assert!(start.at_start && !start.at_end && start.at_station.is_none());
+        // Reached the station; a minute later still there, since then.
+        let reached = seen(&[(650.0, "2026-12-07T18:47:00Z", 20.0)], None);
+        assert_eq!(reached.at_station, Some(utc("2026-12-07T18:47:00Z")));
+        let since = Some("2026-12-07T18:47:00Z");
+        let there = seen(&[(690.0, "2026-12-07T18:49:00Z", 20.0)], since);
+        assert_eq!(there.at_station, Some(utc("2026-12-07T18:47:00Z")));
+        // Underground the phone guesses it is two kilometres on: no news.
+        let sure = (690.0, "2026-12-07T18:49:00Z", 20.0);
+        let guess = (2700.0, "2026-12-07T18:50:00Z", 1800.0);
+        let below = seen(&[sure, guess], since);
+        assert_eq!((below.at_station, below.riding), (there.at_station, None));
+        assert_eq!(below.seen_at, there.seen_at);
+    }
+
+    #[test]
+    fn a_ride_is_timed_by_the_last_fix_on_foot_or_by_how_far_it_has_come() {
+        // On the platform at 18:51:30; 900 m down the line a minute later.
+        let platform = (700.0, "2026-12-07T18:51:30Z", 20.0);
+        let out = seen(&[platform, (1600.0, "2026-12-07T18:52:30Z", 20.0)], None);
+        assert_eq!(out.riding, Some(utc("2026-12-07T18:51:30Z")));
+        // Silent since home, ten minutes ago, and 3 km past the station: the
+        // train left it 200 s before, not when the owner left home.
+        let home = (0.0, "2026-12-07T18:42:30Z", 20.0);
+        let far = seen(&[home, (3700.0, "2026-12-07T18:52:30Z", 20.0)], None);
+        assert_eq!(far.riding, Some(utc("2026-12-07T18:49:10Z")));
+    }
+
+    #[test]
+    fn a_ride_begins_when_health_says_else_by_the_fixes() {
+        let riding = Here {
+            riding: Some(utc("2026-12-07T18:51:40Z")),
+            ..AWAY
+        };
+        let now = utc("2026-12-07T18:55:00Z");
+        assert_eq!(AWAY.boarded_at(now), None);
+        assert_eq!(riding.boarded_at(now), riding.riding);
+        let told_too = Here {
+            health: told(Doing::Train, "2026-12-07T18:52:00Z", "2026-12-07T18:54:00Z"),
+            ..riding
+        };
+        assert_eq!(told_too.boarded_at(now), Some(utc("2026-12-07T18:52:00Z")));
+        // Health far behind, or still seeing a walk, says nothing of it.
+        for account in [
+            told(Doing::Train, "2026-12-07T18:10:00Z", "2026-12-07T18:40:00Z"),
+            told(
+                Doing::Walking,
+                "2026-12-07T18:42:00Z",
+                "2026-12-07T18:54:00Z",
+            ),
+        ] {
+            let here = Here {
+                health: account,
+                ..riding
+            };
+            assert_eq!(here.boarded_at(now), riding.riding);
+        }
+    }
+
+    #[test]
+    fn the_train_boarded_takes_as_long_as_the_plans_first_from_when_it_began() {
+        let next = Catch {
+            towards: Some("Uxbridge".into()),
+            live: true,
+            ..train("2026-12-07T18:59:00Z", "2026-12-07T19:32:00Z")
+        };
+        let later = train("2026-12-07T19:05:00Z", "2026-12-07T19:40:00Z");
+        let on = boarded(&[next, later], utc("2026-12-07T18:52:00Z")).unwrap();
+        assert_eq!(on.departs, utc("2026-12-07T18:52:00Z"));
+        assert_eq!(on.arrives, utc("2026-12-07T19:25:00Z"));
+        assert_eq!(on.line, "Metropolitan");
+        // It was another train: where that one ends is not known.
+        assert_eq!((on.towards, on.live), (None, false));
+        assert_eq!(boarded(&[], utc("2026-12-07T18:52:00Z")), None);
     }
 }

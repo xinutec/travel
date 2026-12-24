@@ -20,10 +20,10 @@ use ts_rs::TS;
 use crate::saved::Role;
 use crate::tfl::LineStatus;
 
-pub use following::{Before, HealthNow, Here, phase, walk_left};
+pub use following::{Before, HealthNow, Here, on_platform, phase, walk_left};
 pub use kept::{SHOWN_FOR, shown};
 pub use plan::plan_due;
-pub use trains::{StopOrders, boarded, catches, ridden, ride_began};
+pub use trains::{StopOrders, boarded, catches};
 
 /// Where the commute is bound, and so where it starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -61,11 +61,12 @@ impl Bound {
     }
 
     /// London hours, from and until. To work: from the first trains until
-    /// the owner's latest measured leaving (13:36), with a margin. Home: from
-    /// then until midnight (their latest measured, 21:56).
+    /// the owner's latest measured leaving (14:24), with a margin. Home: from
+    /// the afternoon until midnight (their latest measured, 22:00). The two may
+    /// overlap, as each begins at its own end.
     fn hours(self) -> (u32, u32) {
         match self {
-            Bound::Work => (5, 14),
+            Bound::Work => (5, 15),
             Bound::Home => (14, 24),
         }
     }

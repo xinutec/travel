@@ -65,7 +65,7 @@ pub async fn statuses(pool: &MySqlPool, user_id: &str) -> Result<HashMap<String,
 pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
     let mut all = legs(pool, user_id).await?;
     crate::station_geo::fill(&mut all, &crate::station_geo::known(pool).await?);
-    let pos = crate::leave::position(pool, user_id).await?;
+    let pos = crate::position::last(pool, user_id).await?;
     let mut known = statuses(pool, user_id).await?;
     let mut leaves = crate::leave::stored(pool, user_id).await?;
     let mut homes = crate::homeward::stored(pool, user_id).await?;

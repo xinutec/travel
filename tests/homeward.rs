@@ -6,7 +6,8 @@ use chrono::{DateTime, Duration, Utc};
 use serde_json::json;
 use travel::homeward::{due, lasts, start};
 use travel::itinerary::{Geo, Leg, legs};
-use travel::leave::{Position, pick_soonest};
+use travel::leave::pick_soonest;
+use travel::position::Position;
 
 const PLAN: &str = include_str!("fixtures/transitous/plan_home.json");
 
@@ -85,6 +86,7 @@ fn on_board_from_the_station_then_from_where_you_are() {
     let pos = Some(Position {
         at: cafe,
         taken: on_board,
+        accuracy_m: None,
     });
     let (from, at, _) = start(&es, pos, on_board).unwrap();
     assert_eq!((from, at), (pancras, utc("2030-03-07T16:35:00Z")));
@@ -93,12 +95,14 @@ fn on_board_from_the_station_then_from_where_you_are() {
     let pos = Some(Position {
         at: cafe,
         taken: off,
+        accuracy_m: None,
     });
     assert_eq!(start(&es, pos, off).map(|s| (s.0, s.1)), Some((cafe, off)));
     // Off it, but the phone has said nothing for an hour: the station, now.
     let stale = Some(Position {
         at: cafe,
         taken: off - Duration::hours(1),
+        accuracy_m: None,
     });
     assert_eq!(
         start(&es, stale, off).map(|s| (s.0, s.1)),

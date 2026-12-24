@@ -8,11 +8,12 @@ use sqlx::MySqlPool;
 
 use super::following::on_platform;
 use super::kept::{self, Kept, Measured, Station};
-use super::trains::{StopOrders, boarded, catches, ridden, ride_began};
-use super::{Bound, Catch, Commute, HealthNow, Here, Phase, StationWalk, due, phase};
+use super::trains::{StopOrders, boarded, catches};
+use super::{Bound, Commute, HealthNow, Here, Phase, StationWalk, due, phase};
 use crate::health::Health;
 use crate::history::{self, Entry, Outcome};
 use crate::itinerary::Geo;
+use crate::leave::FRESH_NEAR;
 use crate::saved;
 use crate::state::AppState;
 use crate::status::transitous::metres;
@@ -55,16 +56,23 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
     if ways.is_empty() {
         return Ok(None);
     }
-    let pos = crate::leave::position(&app.pool, user)
+    let track = crate::position::track(&app.pool, user)
         .await?
-        .filter(|p| now - p.taken <= crate::leave::FRESH_NEAR);
+        .filter(|t| t.sure().is_some_and(|p| now - p.taken <= FRESH_NEAR));
     let health = health_now(app).await;
     let mut planned = None;
     for way in ways {
         let kept = kept::load(&app.pool, user, way.bound).await?;
         let today = now.with_timezone(&London).date_naive();
         let station_at = kept.station_on(today).map(|(_, at)| at);
-        let here = Here::seen(way.from, way.to, station_at, pos, health);
+        let here = Here::seen(
+            way.from,
+            way.to,
+            station_at,
+            kept.there_since,
+            track,
+            health,
+        );
         let planner = Planner {
             app,
             tfl: Tfl {
@@ -151,12 +159,16 @@ impl Planner<'_> {
         // Left when first not at the start.
         let left_at = (phase != Phase::Start).then(|| kept.left_at.unwrap_or(self.now));
         let next = match phase {
-            Phase::Aboard => self.aboard(kept, here).await,
+            Phase::Aboard => self.aboard(kept, here),
             Phase::Start | Phase::Way | Phase::Station => {
                 Some(self.to_catch(phase, kept, here).await?)
             }
         };
-        Ok(next.map(|k| Kept { left_at, ..k }))
+        Ok(next.map(|k| Kept {
+            left_at,
+            there_since: here.at_station,
+            ..k
+        }))
     }
 
     /// Before boarding: the trains to catch from the day's station. Only the
@@ -205,51 +217,24 @@ impl Planner<'_> {
             station: Some(station),
             walk: Some(measured),
             plan: Some(plan),
-            left_at: kept.left_at,
-        })
-    }
-
-    /// Aboard: the train is chosen once, and the card goes on saying when it
-    /// arrives. `None` without a plan to go on from.
-    async fn aboard(&self, kept: &Kept, here: &Here) -> Option<Kept> {
-        let last = kept.plan.as_ref()?;
-        let catches = if last.phase == Phase::Aboard {
-            last.catches.clone()
-        } else {
-            let train = self.train_boarded(kept, here, &last.catches).await;
-            train.into_iter().collect()
-        };
-        Some(Kept {
-            plan: Some(Commute {
-                phase: Phase::Aboard,
-                catches,
-                planned_at: self.now,
-                ..last.clone()
-            }),
             ..kept.clone()
         })
     }
 
-    /// The train just boarded: the one from the day's station nearest when
-    /// the ride began, as TfL times it (the plan's trains may all be later:
-    /// it was made from a fix already aboard, or the owner ran for one it had
-    /// given up). Else the last of the plan's to have left by now.
-    async fn train_boarded(&self, kept: &Kept, here: &Here, planned: &[Catch]) -> Option<Catch> {
-        let before = kept.before();
-        let began = ride_began(here.health.as_ref(), before.as_ref(), planned, self.now);
-        if let (Some(began), Some(station)) = (began, &kept.station) {
-            let around = began - Duration::minutes(3);
-            let to = latlon(self.way.to);
-            match self.tfl.plan(&station.id, &to, around).await {
-                Ok(routes) => {
-                    if let Some(train) = ridden(&routes, began) {
-                        return Some(train);
-                    }
-                }
-                Err(e) => tracing::warn!("the train boarded not looked up: {e:#}"),
-            }
+    /// Aboard: the train is told once, and the card goes on saying when it
+    /// arrives. `None` without a plan to go on from.
+    fn aboard(&self, kept: &Kept, here: &Here) -> Option<Kept> {
+        let mut plan = kept.plan.clone()?;
+        if plan.phase != Phase::Aboard {
+            let began = here.boarded_at(self.now).unwrap_or(self.now);
+            plan.catches = boarded(&plan.catches, began).into_iter().collect();
+            plan.phase = Phase::Aboard;
         }
-        boarded(planned, began.unwrap_or(self.now))
+        plan.planned_at = self.now;
+        Some(Kept {
+            plan: Some(plan),
+            ..kept.clone()
+        })
     }
 
     /// The day's station, where TfL's first way from the start boards, and

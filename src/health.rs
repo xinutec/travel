@@ -8,7 +8,7 @@ use health_api::v1;
 
 use crate::config::HealthConfig;
 use crate::itinerary::Geo;
-use crate::leave::Position;
+use crate::position::{self, Position};
 
 pub struct Health<'a> {
     pub http: &'a reqwest::Client,
@@ -86,6 +86,7 @@ pub async fn pull_position(pool: &sqlx::MySqlPool, health: &Health<'_>, owner: &
             lon: p.lon,
         },
         taken,
+        accuracy_m: p.accuracy_m,
     };
-    crate::leave::store_position(pool, owner, pos, p.accuracy_m).await
+    position::store(pool, owner, pos).await
 }

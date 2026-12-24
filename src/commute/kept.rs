@@ -37,6 +37,8 @@ pub(super) struct Kept {
     pub plan: Option<Commute>,
     /// When the owner left where the way starts.
     pub left_at: Option<DateTime<Utc>>,
+    /// When they reached the station, while they are there.
+    pub there_since: Option<DateTime<Utc>>,
 }
 
 impl Kept {
@@ -51,6 +53,7 @@ impl Kept {
         Kept {
             plan: None,
             left_at: None,
+            there_since: None,
             ..self
         }
     }
@@ -78,6 +81,7 @@ struct KeptRow {
     walk_at: Option<NaiveDateTime>,
     plan: Option<String>,
     left_at: Option<NaiveDateTime>,
+    there_since: Option<NaiveDateTime>,
 }
 
 impl From<KeptRow> for Kept {
@@ -103,6 +107,7 @@ impl From<KeptRow> for Kept {
                 }),
             plan: r.plan.and_then(|p| serde_json::from_str(&p).ok()),
             left_at: r.left_at.map(|t| t.and_utc()),
+            there_since: r.there_since.map(|t| t.and_utc()),
         }
     }
 }
@@ -110,7 +115,7 @@ impl From<KeptRow> for Kept {
 pub(super) async fn load(pool: &MySqlPool, user: &str, bound: Bound) -> Result<Kept> {
     let row: Option<KeptRow> = sqlx::query_as(
         "SELECT station, station_name, station_day, station_lat, station_lon, walk, walk_at, \
-         plan, left_at FROM commute WHERE user_id = ? AND bound = ?",
+         plan, left_at, there_since FROM commute WHERE user_id = ? AND bound = ?",
     )
     .bind(user)
     .bind(bound.as_str())
@@ -127,8 +132,8 @@ pub(super) async fn save(pool: &MySqlPool, user: &str, bound: Bound, kept: &Kept
     let plan = kept.plan.as_ref();
     sqlx::query(
         "REPLACE INTO commute (user_id, bound, station, station_name, station_day, station_lat, \
-         station_lon, walk, walk_at, phase, left_at, plan, planned_at) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         station_lon, walk, walk_at, phase, left_at, there_since, plan, planned_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(user)
     .bind(bound.as_str())
@@ -141,6 +146,7 @@ pub(super) async fn save(pool: &MySqlPool, user: &str, bound: Bound, kept: &Kept
     .bind(walk.map(|w| w.at.naive_utc()))
     .bind(plan.map(|p| p.phase.as_str()))
     .bind(kept.left_at.map(|t| t.naive_utc()))
+    .bind(kept.there_since.map(|t| t.naive_utc()))
     .bind(plan.map(serde_json::to_string).transpose()?)
     .bind(plan.map(|p| p.planned_at.naive_utc()))
     .execute(pool)

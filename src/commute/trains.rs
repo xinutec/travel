@@ -3,10 +3,9 @@
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Duration, Utc};
-use health_api::v1::Doing;
+use chrono::{DateTime, Utc};
 
-use super::{Before, Catch, HealthNow, Phase, StationWalk};
+use super::{Catch, StationWalk};
 use crate::tfl::{Arrival, Route, StopOrder};
 
 /// How many trains the card offers.
@@ -80,53 +79,17 @@ pub fn catches(
     out
 }
 
-/// The train boarded at `at`: the last of `catches` to leave by then (a
-/// minute's grace either way for the ride's first fix), else the first.
-pub fn boarded(catches: &[Catch], at: DateTime<Utc>) -> Option<Catch> {
-    catches
-        .iter()
-        .filter(|c| c.departs <= at + Duration::minutes(1))
-        .max_by_key(|c| c.departs)
-        .or(catches.first())
-        .cloned()
-}
-
-/// When a ride on a train the plan does not have began, to look it up in
-/// TfL's timetable: when health saw it begin; else, when none of `catches`
-/// had left by `now` (the owner ran for a sooner one), the last plan made
-/// with the owner at the station. `None`: the plan's train it is.
-pub fn ride_began(
-    health: Option<&HealthNow>,
-    before: Option<&Before>,
-    catches: &[Catch],
-    now: DateTime<Utc>,
-) -> Option<DateTime<Utc>> {
-    let none_left = catches
-        .iter()
-        .all(|c| c.departs > now + Duration::minutes(1));
-    health
-        .filter(|h| h.doing == Doing::Train)
-        .map(|h| h.since)
-        .or_else(|| {
-            before
-                .filter(|b| none_left && b.phase == Phase::Station)
-                .map(|b| b.planned_at)
-        })
-}
-
-/// The train of `routes` a ride that began at `began` is on: the one leaving
-/// nearest then, by the timetable.
-pub fn ridden(routes: &[Route], began: DateTime<Utc>) -> Option<Catch> {
-    let r = routes
-        .iter()
-        .min_by_key(|r| (r.first.departs - began).num_seconds().abs())?;
+/// The train the owner is on, the ride having begun at `began`. The board
+/// drops a train as it leaves, so it is told by the plan's first: as long a
+/// ride, from then. Which train it was is not known, so neither is its end.
+pub fn boarded(catches: &[Catch], began: DateTime<Utc>) -> Option<Catch> {
+    let next = catches.first()?;
     Some(Catch {
-        line: r.first.line_name.clone(),
         towards: None,
-        leave_by: r.first.departs,
-        departs: r.first.departs,
-        arrives: r.arrives,
-        changes: u32::try_from(r.changes).unwrap_or(u32::MAX),
+        leave_by: began,
+        departs: began,
+        arrives: next.arrives + (began - next.departs),
         live: false,
+        ..next.clone()
     })
 }

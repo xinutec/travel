@@ -22,6 +22,7 @@ pub mod itinerary;
 pub mod leave;
 pub mod nextcloud;
 pub mod pending_login;
+pub mod position;
 pub mod prune;
 pub mod routes;
 pub mod saved;

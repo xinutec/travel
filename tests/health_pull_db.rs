@@ -62,7 +62,7 @@ async fn the_position_is_read_with_travels_token_and_kept_newest_first() {
         http: &http,
         cfg: &right,
     };
-    let kept = || travel::leave::position(&pool, OWNER);
+    let kept = || travel::position::last(&pool, OWNER);
 
     // Health has none: nothing kept, and no error.
     pull_position(&pool, &health, OWNER).await.unwrap();
@@ -72,10 +72,23 @@ async fn the_position_is_read_with_travels_token_and_kept_newest_first() {
     pull_position(&pool, &health, OWNER).await.unwrap();
     assert_eq!(kept().await.unwrap().unwrap().at.lat, 51.5);
 
+    // A newer one does, and the one before it is kept beside it, each with
+    // how far off it may be.
+    *next.lock().unwrap() = Some(fix(51.6, 1_900_000_120));
+    pull_position(&pool, &health, OWNER).await.unwrap();
+    let track = travel::position::track(&pool, OWNER)
+        .await
+        .unwrap()
+        .unwrap();
+    let before = track.before.expect("the fix before");
+    assert_eq!((track.last.at.lat, before.at.lat), (51.6, 51.5));
+    assert_eq!(before.taken.timestamp(), 1_900_000_060);
+    assert_eq!(before.accuracy_m, Some(8.0));
+
     // An older fix does not replace it.
     *next.lock().unwrap() = Some(fix(51.4, 1_900_000_000));
     pull_position(&pool, &health, OWNER).await.unwrap();
-    assert_eq!(kept().await.unwrap().unwrap().at.lat, 51.5);
+    assert_eq!(kept().await.unwrap().unwrap().at.lat, 51.6);
 
     // A wrong token is health's refusal, said as an error.
     let wrong = HealthConfig {

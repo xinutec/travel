@@ -88,7 +88,7 @@ pub async fn search(
         return Ok(Json(Vec::new()));
     }
     // Places near where the owner last was come first.
-    let near = crate::leave::position(&app.pool, &user.user_id)
+    let near = crate::position::last(&app.pool, &user.user_id)
         .await?
         .map(|p| p.at);
     Ok(Json(saved::search(&transitous(&app), q, near).await?))
@@ -102,7 +102,7 @@ pub async fn pin(
     Path(role): Path<Role>,
 ) -> Result<Json<SavedPlace>, AppError> {
     owner(&app, &user.user_id)?;
-    let pos = crate::leave::position(&app.pool, &user.user_id).await?;
+    let pos = crate::position::last(&app.pool, &user.user_id).await?;
     let fresh = pos.filter(|p| chrono::Utc::now() - p.taken <= chrono::Duration::minutes(30));
     let Some(p) = fresh else {
         return Err(AppError::BadRequest(

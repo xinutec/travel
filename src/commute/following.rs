@@ -1,6 +1,11 @@
-//! Following the owner along the commute: from their last position and what
+//! Following the owner along the commute: from their last fixes and what
 //! health sees them doing, how far along they are, and when they can be on
 //! the platform.
+//!
+//! The distances and speeds here were measured against the owner's own
+//! commutes, replayed minute by minute as the server knew them. Replay again
+//! before changing one: a rule that reads well can still never fire in a loop
+//! that plans anew each minute.
 
 use chrono::{DateTime, Duration, Utc};
 use health_api::v1::Doing;
@@ -8,11 +13,13 @@ use serde::Serialize;
 
 use super::{Catch, Phase, StationWalk};
 use crate::itinerary::Geo;
-use crate::leave::Position;
+use crate::position::Track;
 use crate::status::transitous::metres;
 
-/// At home or at work is a fresh position within this of the place.
-const AT_PLACE_M: f64 = 150.0;
+/// At home or at work is a fresh position within this of the place. All but
+/// four of the 116 510 good fixes taken while staying at either were (ten
+/// weeks of 2026).
+const AT_PLACE_M: f64 = 100.0;
 
 /// Time to get out of the door before the walk: the lift, a coat. Health's
 /// walk starts when the owner leaves the building, so this is not in it, and
@@ -20,11 +27,15 @@ const AT_PLACE_M: f64 = 150.0;
 const READY: Duration = Duration::minutes(5);
 
 /// At the station: a fresh position within this of it. A big interchange
-/// (King's Cross) spreads its entrances that far.
-const AT_STATION_M: f64 = 250.0;
+/// (King's Cross) has platforms that far from its point on the map.
+const AT_STATION_M: f64 = 300.0;
 
-/// From the station's door to the platform.
+/// From reaching the station to standing on the platform.
 const TO_PLATFORM: Duration = Duration::minutes(2);
+
+/// How fast a train gets away from the station over its first minutes, stops
+/// and all, in metres a second.
+const TRAIN: f64 = 15.0;
 
 /// A commute under way goes on only while the loop kept planning it: a gap
 /// longer than this (the server down, the phone silent above ground) ends it.
@@ -40,15 +51,10 @@ const AFTER_ARRIVAL: Duration = Duration::minutes(15);
 /// Health's account of now counts while it is no further behind than this.
 const HEALTH_FRESH: Duration = Duration::minutes(5);
 
-/// Past the station: a fix this much farther from the start than the
-/// station is, after a train has left, is on it (no walk goes that way
-/// first).
-const BEYOND_M: f64 = 500.0;
-
 /// Where the owner is, as the last fresh position says.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Here {
-    /// A position within the last half hour.
+    /// A good fix within the last half hour.
     pub fresh: bool,
     pub at_start: bool,
     pub at_end: bool,
@@ -57,34 +63,62 @@ pub struct Here {
     pub to_station_m: Option<f64>,
     /// When the position was taken.
     pub seen_at: Option<DateTime<Utc>>,
-    /// A fresh fix well past the station, seen from the start.
-    pub beyond_station: bool,
+    /// At the station, and since when.
+    pub at_station: Option<DateTime<Utc>>,
+    /// Riding, by the fixes alone ([`Track::riding`]), and since when: after
+    /// the last fix on foot, and no sooner than a train had to leave the
+    /// station to be where they are (a silent phone may have been home last).
+    pub riding: Option<DateTime<Utc>>,
     /// What health's decoded day says the owner is doing.
     pub health: Option<HealthNow>,
 }
 
 impl Here {
-    /// Where `pos` puts the owner between `from` and `to`, by way of the
-    /// day's `station`, when that is known.
+    /// Where a `track` with a fresh sure fix puts the owner between `from` and `to`, by way
+    /// of the day's `station`, when that is known. `there_since` is when they
+    /// reached it, if they were there a minute ago.
     pub fn seen(
         from: Geo,
         to: Geo,
         station: Option<Geo>,
-        pos: Option<Position>,
+        there_since: Option<DateTime<Utc>>,
+        track: Option<Track>,
         health: Option<HealthNow>,
     ) -> Here {
-        let near = |place: Geo| pos.is_some_and(|p| metres(p.at, place) <= AT_PLACE_M);
-        let and_station = pos.zip(station);
+        let last = track.and_then(|t| t.sure());
+        let near = |place: Geo| last.is_some_and(|p| metres(p.at, place) <= AT_PLACE_M);
+        let to_station_m = last.zip(station).map(|(p, s)| metres(p.at, s));
+        let seen_at = last.map(|p| p.taken);
+        let left = seen_at
+            .zip(to_station_m)
+            .map(|(t, m)| t - Duration::seconds((m / TRAIN).round() as i64));
+        let on_foot = track.and_then(|t| t.riding());
         Here {
-            fresh: pos.is_some(),
+            fresh: last.is_some(),
             at_start: near(from),
             at_end: near(to),
-            to_station_m: and_station.map(|(p, s)| metres(p.at, s)),
-            seen_at: pos.map(|p| p.taken),
-            beyond_station: and_station
-                .is_some_and(|(p, s)| metres(p.at, from) > metres(s, from) + BEYOND_M),
+            to_station_m,
+            seen_at,
+            at_station: to_station_m
+                .filter(|m| *m <= AT_STATION_M)
+                .and(there_since.or(seen_at)),
+            riding: on_foot.map(|t| left.map_or(t, |l| t.max(l))),
             health,
         }
+    }
+
+    /// Health's account, when it is recent.
+    fn told(&self, now: DateTime<Utc>) -> Option<HealthNow> {
+        self.health.filter(|h| now - h.until <= HEALTH_FRESH)
+    }
+
+    /// When the ride the owner is on began: as health saw it, else by the
+    /// fixes. `None` when they are not riding.
+    pub fn boarded_at(&self, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+        self.told(now)
+            .filter(|h| h.doing == Doing::Train)
+            .map(|h| h.since)
+            .or(self.riding)
     }
 }
 
@@ -125,12 +159,10 @@ pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>)
     if here.at_end {
         return None;
     }
-    // Health's account, when it is recent: it sees leaving and boarding from
-    // the shape of the fixes, before a radius does and underground.
-    let told = here.health.filter(|h| now - h.until <= HEALTH_FRESH);
-    let on_train = told.is_some_and(|h| h.doing == Doing::Train);
-    let moving =
-        told.is_some_and(|h| matches!(h.doing, Doing::Walking | Doing::Train | Doing::Driving));
+    // Health sees leaving from the shape of the fixes, before a radius does.
+    let moving = here
+        .told(now)
+        .is_some_and(|h| matches!(h.doing, Doing::Walking | Doing::Train | Doing::Driving));
     if here.at_start && !moving {
         return due.then_some(Phase::Start);
     }
@@ -144,15 +176,6 @@ pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>)
     if b.left_at.is_some_and(|left| now - left > LONGEST) {
         return None;
     }
-    let near = here.to_station_m.is_some_and(|m| m <= AT_STATION_M);
-    let gone = b.first.as_ref().is_some_and(|c| now >= c.departs);
-    // Seen at the station after the train left. Underground the phone has no
-    // fix, so the last one, at the entrance, stays fresh for a while: it says
-    // nothing about after the departure.
-    let still_there = near
-        && b.first
-            .as_ref()
-            .is_some_and(|c| here.seen_at.is_some_and(|t| t >= c.departs));
     match b.phase {
         Phase::Aboard => {
             let landed = b
@@ -161,18 +184,10 @@ pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>)
                 .is_none_or(|c| now > c.arrives + AFTER_ARRIVAL);
             (!landed).then_some(Phase::Aboard)
         }
-        // Health says a train: on it.
-        _ if on_train => Some(Phase::Aboard),
-        // The train has gone and the owner was not seen at the station since:
-        // on it.
-        Phase::Station if gone && !still_there => Some(Phase::Aboard),
-        // Seen well past the station after a train left: on it, though no
-        // fix ever put the owner at the station (underground to the platform).
-        Phase::Way if gone && here.beyond_station => Some(Phase::Aboard),
-        // At the station, then well past it: on a train, whichever it was
-        // (one sooner than planned, caught at a run).
-        Phase::Station if here.beyond_station => Some(Phase::Aboard),
-        _ if near => Some(Phase::Station),
+        // Whichever train it is, and though no fix put the owner at the
+        // station first (a silent phone sends the whole walk at once).
+        _ if here.boarded_at(now).is_some() => Some(Phase::Aboard),
+        _ if here.at_station.is_some() => Some(Phase::Station),
         Phase::Station if !here.fresh => Some(Phase::Station),
         _ => Some(Phase::Way),
     }
@@ -192,21 +207,21 @@ pub fn walk_left(walk: &StationWalk, to_station_m: f64, whole_m: f64) -> Duratio
 
 /// When the owner can be on the platform: from the start, ready first (no
 /// leave-by sooner than [`READY`] from now) and the whole walk; on the way, the
-/// rest of it, of `whole_m` from the start to the station; at the station, its
-/// door to the platform.
-pub(super) fn on_platform(
+/// rest of it, of `whole_m` from the start to the station; at the station,
+/// [`TO_PLATFORM`] after reaching it, and from then on at once.
+pub fn on_platform(
     phase: Phase,
     here: &Here,
     walk: &StationWalk,
     whole_m: Option<f64>,
     now: DateTime<Utc>,
 ) -> DateTime<Utc> {
-    now + match phase {
-        Phase::Start => READY + walk.leaving(),
-        Phase::Way => here
-            .to_station_m
-            .zip(whole_m)
-            .map_or(TO_PLATFORM, |(left, whole)| walk_left(walk, left, whole)),
-        Phase::Station | Phase::Aboard => TO_PLATFORM,
+    match phase {
+        Phase::Start => now + READY + walk.leaving(),
+        Phase::Way => {
+            let left = here.to_station_m.zip(whole_m);
+            now + left.map_or(TO_PLATFORM, |(left, whole)| walk_left(walk, left, whole))
+        }
+        Phase::Station | Phase::Aboard => now.max(here.at_station.unwrap_or(now) + TO_PLATFORM),
     }
 }

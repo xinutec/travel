@@ -14,7 +14,8 @@ use sqlx::MySqlPool;
 use ts_rs::TS;
 
 use crate::history::{self, Entry};
-use crate::itinerary::{Geo, Leg};
+use crate::itinerary::Leg;
+use crate::position::Position;
 use crate::state::AppState;
 use crate::status::transitous::{Transitous, metres};
 
@@ -416,52 +417,6 @@ async fn keep(
     Ok(())
 }
 
-/// Where the owner last was (OwnTracks, read from health by `health.rs`),
-/// and when.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Position {
-    pub at: Geo,
-    pub taken: DateTime<Utc>,
-}
-
-pub async fn position(pool: &MySqlPool, user: &str) -> Result<Option<Position>> {
-    let row: Option<(f64, f64, NaiveDateTime)> =
-        sqlx::query_as("SELECT lat, lon, taken_at FROM last_position WHERE user_id = ?")
-            .bind(user)
-            .fetch_optional(pool)
-            .await?;
-    Ok(row.map(|(lat, lon, taken)| Position {
-        at: Geo { lat, lon },
-        taken: taken.and_utc(),
-    }))
-}
-
-/// Keeps `pos` as `user`'s position unless a newer one is kept already: a
-/// late fix (OwnTracks re-sends its queue) never replaces a newer one.
-pub async fn store_position(
-    pool: &MySqlPool,
-    user: &str,
-    pos: Position,
-    accuracy_m: Option<f64>,
-) -> Result<()> {
-    sqlx::query(
-        "INSERT INTO last_position (user_id, lat, lon, taken_at, accuracy) VALUES (?, ?, ?, ?, ?) \
-         ON DUPLICATE KEY UPDATE \
-           lat = IF(VALUES(taken_at) >= taken_at, VALUES(lat), lat), \
-           lon = IF(VALUES(taken_at) >= taken_at, VALUES(lon), lon), \
-           accuracy = IF(VALUES(taken_at) >= taken_at, VALUES(accuracy), accuracy), \
-           taken_at = GREATEST(taken_at, VALUES(taken_at))",
-    )
-    .bind(user)
-    .bind(pos.at.lat)
-    .bind(pos.at.lon)
-    .bind(pos.taken.naive_utc())
-    .bind(accuracy_m)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
 /// Whether the owner is at `leg`'s boarding station now: a fresh position
 /// within [`THERE_M`] of it, before the train has left. When so, the time of
 /// that position, so a copy kept offline can tell how old the answer is.
@@ -483,7 +438,7 @@ pub async fn plan_due(
     now: DateTime<Utc>,
     legs: &[crate::itinerary::Leg],
 ) -> Result<usize> {
-    let Some(pos) = position(&app.pool, user).await? else {
+    let Some(pos) = crate::position::last(&app.pool, user).await? else {
         return Ok(0);
     };
     let (here_at, taken) = (pos.at, pos.taken);

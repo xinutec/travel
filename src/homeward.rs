@@ -10,7 +10,8 @@ use sqlx::MySqlPool;
 
 use crate::history::{self, Entry};
 use crate::itinerary::{Geo, Kind, Leg};
-use crate::leave::{FRESH_NEAR, JOURNEY_GAP, Leave, Position, THERE_M, arrives, pick_soonest};
+use crate::leave::{FRESH_NEAR, JOURNEY_GAP, Leave, THERE_M, arrives, pick_soonest};
+use crate::position::Position;
 use crate::state::AppState;
 use crate::status::transitous::{Transitous, metres};
 
@@ -92,7 +93,7 @@ pub async fn plan_due(
         return Ok(0);
     };
     let home = home.geo();
-    let pos = crate::leave::position(&app.pool, user).await?;
+    let pos = crate::position::last(&app.pool, user).await?;
     let planned: HashMap<String, NaiveDateTime> =
         sqlx::query_as("SELECT leg_key, planned_at FROM leg_home WHERE user_id = ?")
             .bind(user)
