@@ -3,13 +3,17 @@
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 
 use super::{Catch, StationWalk};
 use crate::tfl::{Arrival, Route, StopOrder};
 
 /// How many trains the card offers.
 const CATCHES: usize = 3;
+
+/// Nobody waits longer for a train. When nothing runs (Christmas Day), TfL's
+/// planner answers with the next day's.
+const LONGEST_WAIT: Duration = Duration::hours(2);
 
 /// Each line's stop order, by line id and direction.
 pub type StopOrders = HashMap<(String, String), StopOrder>;
@@ -41,6 +45,7 @@ pub fn catches(
 ) -> Vec<Catch> {
     let mut out: Vec<Catch> = routes
         .iter()
+        .filter(|r| r.first.departs <= on_platform + LONGEST_WAIT)
         .filter_map(|r| {
             // The live train this route's timetabled one is: on its line and
             // direction, catchable, and nearest the time the planner gave.

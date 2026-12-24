@@ -868,4 +868,13 @@ test('trips — the commute card says where a line is in trouble', async ({ page
   await expect(card).toContainText('line status is not available');
   await expect(card.locator('.trouble')).toHaveCount(0);
   await card.screenshot({ path: testInfo.outputPath('commute-status-unknown.png') });
+
+  // Nothing runs: said, with no train made up.
+  await page.route('**/api/commute', (r) =>
+    r.fulfill({ json: { ...commute, catches: [], troubles: [] } satisfies Commute }),
+  );
+  await page.reload();
+  await expect(card).toContainText('No train to catch from Somewhere Park just now');
+  await card.screenshot({ path: testInfo.outputPath('commute-no-train.png') });
+  await expectCleanLayout(page, testInfo);
 });

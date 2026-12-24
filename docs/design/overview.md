@@ -148,7 +148,9 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   soonest three, when to leave for the first, and any line on them not on
   Good Service, in TfL's words when it gives a reason. Only TfL's planner is
   needed for a plan: without its live board the timetable stands, marked so,
-  and without its line status the card says that is not known.
+  and without its line status the card says that is not known. When nothing
+  runs, the planner answers with the next day's trains; one more than two
+  hours off is not offered, and the card says there is none to catch.
   Leaving starts the commute, and the loop follows it while it keeps
   planning: on the way (the rest of the walk by the distance left), at the
   station (within 300 m; on the platform two minutes after reaching it, and

@@ -88,6 +88,15 @@ fn a_train_that_ends_short_of_the_ride_is_not_the_routes() {
 }
 
 #[test]
+fn with_no_service_the_next_days_trains_are_not_ones_to_catch() {
+    // On Christmas Day TfL's planner answers with the 26th's.
+    let r = routes(&fixture("from_station.json"));
+    let day_before = utc("2026-12-06T14:46:00Z");
+    let c = catches(&r, &[], &StopOrders::new(), day_before, &walk(14.0));
+    assert_eq!(c, []);
+}
+
+#[test]
 fn a_train_gone_before_the_platform_is_reached_is_not_offered() {
     let r = routes(&fixture("from_station.json"));
     let a = arrivals(&fixture("arrivals.json"));
