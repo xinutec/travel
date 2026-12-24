@@ -31,10 +31,6 @@ pub struct Outcome {
     pub extracted: usize,
 }
 
-pub async fn synced_through(pool: &MySqlPool, user_id: &str) -> Result<Option<DateTime<Utc>>> {
-    Ok(mark(pool, user_id).await?.0)
-}
-
 /// How far a completed run has read, and with which search.
 async fn mark(pool: &MySqlPool, user_id: &str) -> Result<(Option<DateTime<Utc>>, Option<String>)> {
     let row: Option<(Option<chrono::NaiveDateTime>, Option<String>)> = sqlx::query_as(

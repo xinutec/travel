@@ -50,11 +50,7 @@ async fn ways(pool: &MySqlPool, user: &str) -> Result<Vec<Way>> {
 /// Plans each way the owner is on, or could soon start, and forgets one that
 /// is over; the way planned, if any. One way failing (TfL not answering)
 /// leaves its last plan standing and the other way planned.
-pub async fn plan_due_with(
-    app: &AppState,
-    user: &str,
-    now: DateTime<Utc>,
-) -> Result<Option<Bound>> {
+pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<Option<Bound>> {
     let ways = ways(&app.pool, user).await?;
     if ways.is_empty() {
         return Ok(None);

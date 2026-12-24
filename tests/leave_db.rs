@@ -77,6 +77,13 @@ async fn at(pool: &sqlx::MySqlPool, lat: f64, lon: f64, taken: DateTime<Utc>) {
     .unwrap();
 }
 
+/// The loop's planning step at `now`, over the itinerary as it is then: how many ways
+/// it planned.
+async fn minute(app: &AppState, now: DateTime<Utc>) -> usize {
+    let legs = travel::trips::itinerary(&app.pool, OWNER).await.unwrap();
+    leave::plan_due(app, OWNER, now, &legs).await.unwrap()
+}
+
 #[tokio::test]
 async fn the_way_to_the_station_is_planned_near_the_time_and_shown() {
     let (pool, _guard) = common::setup(OWNER).await;
@@ -105,13 +112,13 @@ async fn the_way_to_the_station_is_planned_near_the_time_and_shown() {
     // The market square, five minutes ago; more than a day ahead is too early.
     let now = utc("2026-12-05T09:00:00Z");
     at(&pool, 49.0094, 8.4037, now - Duration::minutes(5)).await;
-    assert_eq!(leave::plan_due(&app, OWNER, now).await.unwrap(), 0);
+    assert_eq!(minute(&app, now).await, 0);
 
     // Two hours ahead: planned, and the leg carries it. Nothing was advised,
     // so the way aims at 10:20, ten minutes before the train: the S1.
     let now = utc("2026-12-06T08:30:00Z");
     at(&pool, 49.0094, 8.4037, now - Duration::minutes(5)).await;
-    assert_eq!(leave::plan_due(&app, OWNER, now).await.unwrap(), 1);
+    assert_eq!(minute(&app, now).await, 1);
     assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     let l = legs[0].leave.as_ref().expect("the plan joins its leg");
@@ -122,16 +129,16 @@ async fn the_way_to_the_station_is_planned_near_the_time_and_shown() {
 
     // Five minutes on, not asked again.
     let soon = now + Duration::minutes(5);
-    assert_eq!(leave::plan_due(&app, OWNER, soon).await.unwrap(), 0);
+    assert_eq!(minute(&app, soon).await, 0);
     assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
 
     // An hour on with no new fix: the position is stale, nothing is planned.
     let later = now + Duration::hours(1);
-    assert_eq!(leave::plan_due(&app, OWNER, later).await.unwrap(), 0);
+    assert_eq!(minute(&app, later).await, 0);
 
     // At the station: no plan, and none shown; Transitous is not asked.
     at(&pool, 48.9936, 8.4012, later).await;
-    assert_eq!(leave::plan_due(&app, OWNER, later).await.unwrap(), 1);
+    assert_eq!(minute(&app, later).await, 1);
     assert_eq!(stand.plans.load(Ordering::SeqCst), 1);
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     assert_eq!(legs[0].leave, None);
@@ -168,16 +175,14 @@ async fn the_owner_is_told_to_leave_once_at_the_planned_time() {
     };
     let now = utc("2026-12-06T08:30:00Z");
     at(&pool, 49.0094, 8.4037, now).await;
-    leave::plan_due(&app, OWNER, now).await.unwrap();
+    minute(&app, now).await;
 
     // Leave at 10:04: nothing at 10:01, told at 10:02, not again at 10:03.
     for (t, n) in [("10:01", 0), ("10:02", 1), ("10:03", 0)] {
         let when = utc(&format!("2026-12-06T{t}:00Z"));
-        assert_eq!(
-            leave::tell_due(&app, &to, OWNER, when).await.unwrap(),
-            n,
-            "{t}"
-        );
+        let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+        let told = leave::tell_due(&app, &to, OWNER, when, &legs).await;
+        assert_eq!(told.unwrap(), n, "{t}");
     }
     assert_eq!(*stand.told.lock().unwrap(), ["Time to leave for RE 9999"]);
 

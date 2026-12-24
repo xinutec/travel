@@ -16,7 +16,7 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use chrono::{DateTime, Utc};
 use health_api::v1::{JOURNEYS, Journeys, Spread};
-use travel::commute::{Bound, Phase, WalkSource, plan_due_with, shown};
+use travel::commute::{Bound, Phase, WalkSource, plan_due, shown};
 use travel::config::{Config, HealthConfig};
 use travel::leave::{Position, store_position};
 use travel::saved::{Role, SavedPlace};
@@ -158,10 +158,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     .await
     .unwrap();
 
-    assert_eq!(
-        plan_due_with(&app, OWNER, now).await.unwrap(),
-        Some(Bound::Work)
-    );
+    assert_eq!(plan_due(&app, OWNER, now).await.unwrap(), Some(Bound::Work));
     let m = shown(&pool, OWNER, now)
         .await
         .unwrap()
@@ -190,7 +187,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     // from the station.
     let later = now + chrono::Duration::minutes(1);
     assert_eq!(
-        plan_due_with(&app, OWNER, later).await.unwrap(),
+        plan_due(&app, OWNER, later).await.unwrap(),
         Some(Bound::Work)
     );
     assert_eq!(asked.from_place.load(Ordering::SeqCst), 1);
@@ -202,7 +199,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     let away = at(51.52, -0.15, later);
     store_position(&pool, OWNER, away, Some(8.0)).await.unwrap();
     assert_eq!(
-        plan_due_with(&app, OWNER, later).await.unwrap(),
+        plan_due(&app, OWNER, later).await.unwrap(),
         Some(Bound::Work)
     );
     assert_eq!(
@@ -212,7 +209,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
 
     // Not planned again for longer than a commute goes on: over.
     let lapsed = later + chrono::Duration::minutes(20);
-    assert_eq!(plan_due_with(&app, OWNER, lapsed).await.unwrap(), None);
+    assert_eq!(plan_due(&app, OWNER, lapsed).await.unwrap(), None);
     assert_eq!(shown(&pool, OWNER, lapsed).await.unwrap(), None);
 
     // At work that evening: the way home, from its own station lookup.
@@ -221,7 +218,7 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
         .await
         .unwrap();
     assert_eq!(
-        plan_due_with(&app, OWNER, evening).await.unwrap(),
+        plan_due(&app, OWNER, evening).await.unwrap(),
         Some(Bound::Home)
     );
     let e = shown(&pool, OWNER, evening)
@@ -236,14 +233,14 @@ async fn each_way_is_planned_from_where_it_starts_in_its_hours() {
     store_position(&pool, OWNER, at(51.5308, -0.1238, morning), Some(8.0))
         .await
         .unwrap();
-    assert_eq!(plan_due_with(&app, OWNER, morning).await.unwrap(), None);
+    assert_eq!(plan_due(&app, OWNER, morning).await.unwrap(), None);
 
     // Saturday at home: none either.
     let saturday = utc("2026-12-12T09:00:00Z");
     store_position(&pool, OWNER, at(HOME.lat, HOME.lon, saturday), Some(8.0))
         .await
         .unwrap();
-    assert_eq!(plan_due_with(&app, OWNER, saturday).await.unwrap(), None);
+    assert_eq!(plan_due(&app, OWNER, saturday).await.unwrap(), None);
 }
 
 /// Finchley Road station, where the recorded answers board.
@@ -297,10 +294,7 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
     store_position(&pool, WHO, fix(WORK, t), Some(8.0))
         .await
         .unwrap();
-    assert_eq!(
-        plan_due_with(&app, WHO, t).await.unwrap(),
-        Some(Bound::Home)
-    );
+    assert_eq!(plan_due(&app, WHO, t).await.unwrap(), Some(Bound::Home));
     assert_eq!(phase_at(t).await.unwrap().0, Phase::Start);
 
     // A kilometre on: on the way.
@@ -308,7 +302,7 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
     store_position(&pool, WHO, fix((51.5390, -0.1400), t), Some(8.0))
         .await
         .unwrap();
-    plan_due_with(&app, WHO, t).await.unwrap();
+    plan_due(&app, WHO, t).await.unwrap();
     assert_eq!(phase_at(t).await.unwrap().0, Phase::Way);
 
     // At the station: the next trains, from its platform.
@@ -316,7 +310,7 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
     store_position(&pool, WHO, fix(STATION, t), Some(8.0))
         .await
         .unwrap();
-    plan_due_with(&app, WHO, t).await.unwrap();
+    plan_due(&app, WHO, t).await.unwrap();
     let (p, catches) = phase_at(t).await.unwrap();
     assert_eq!(p, Phase::Station);
     let first = catches.first().expect("a train to catch").clone();
@@ -324,7 +318,7 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
     // Underground: no new fix. The train has gone, so aboard it, and the
     // card keeps that train.
     let t = first.departs + chrono::Duration::minutes(1);
-    plan_due_with(&app, WHO, t).await.unwrap();
+    plan_due(&app, WHO, t).await.unwrap();
     let (p, catches) = phase_at(t).await.unwrap();
     assert_eq!(p, Phase::Aboard);
     assert_eq!(catches, std::slice::from_ref(&first));
@@ -334,11 +328,11 @@ async fn the_way_home_follows_the_owner_from_work_to_the_train() {
     store_position(&pool, WHO, fix(FAR_HOME, t), Some(8.0))
         .await
         .unwrap();
-    plan_due_with(&app, WHO, t).await.unwrap();
+    plan_due(&app, WHO, t).await.unwrap();
     assert_eq!(phase_at(t).await, None);
 
     // The history has every step of it, and nothing once it is over.
-    plan_due_with(&app, WHO, t).await.unwrap();
+    plan_due(&app, WHO, t).await.unwrap();
     let steps = history_rows::history(&pool, WHO, "commute").await;
     assert!(steps.iter().all(|(way, _)| way == "home"));
     let phases: Vec<_> = steps
@@ -384,12 +378,12 @@ async fn tfl_not_answering_leaves_the_last_plan_and_says_why_in_the_history() {
     };
     store_position(&pool, WHO, pos, Some(8.0)).await.unwrap();
     let up = app(base.clone());
-    assert_eq!(plan_due_with(&up, WHO, t).await.unwrap(), Some(Bound::Home));
+    assert_eq!(plan_due(&up, WHO, t).await.unwrap(), Some(Bound::Home));
     let plan = shown(&pool, WHO, t).await.unwrap();
 
     let down = app(format!("{base}/down"));
     let later = t + chrono::Duration::minutes(1);
-    assert_eq!(plan_due_with(&down, WHO, later).await.unwrap(), None);
+    assert_eq!(plan_due(&down, WHO, later).await.unwrap(), None);
     assert_eq!(shown(&pool, WHO, later).await.unwrap(), plan);
     let steps = history_rows::history(&pool, WHO, "commute").await;
     assert_eq!(steps.len(), 2);

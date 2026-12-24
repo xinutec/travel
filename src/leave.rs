@@ -475,14 +475,9 @@ pub fn here(leg: &Leg, pos: Option<Position>, now: DateTime<Utc>) -> Option<Date
 
 /// Plans the way to each journey's first station that is near, from the
 /// owner's last position. Returns how many were planned.
-pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
-    plan_due_with(app, user, now, &legs).await
-}
-
-/// [`plan_due`] over an itinerary already built: the minute loop builds
-/// one per tick for all its steps.
-pub async fn plan_due_with(
+/// `legs` is the owner's itinerary: the minute loop builds one per tick for all
+/// its steps.
+pub async fn plan_due(
     app: &AppState,
     user: &str,
     now: DateTime<Utc>,
@@ -542,18 +537,8 @@ pub async fn plan_due_with(
 /// Tells the owner it is time to leave, for each planned journey where it is
 /// (`alerts::leave_now`), and records the leave time told. A failed message is
 /// not recorded: the next minute tries again.
+/// `legs` is the owner's itinerary.
 pub async fn tell_due(
-    app: &AppState,
-    to: &crate::alerts::Ntfy<'_>,
-    user: &str,
-    now: DateTime<Utc>,
-) -> Result<usize> {
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
-    tell_due_with(app, to, user, now, &legs).await
-}
-
-/// [`tell_due`] over an itinerary already built.
-pub async fn tell_due_with(
     app: &AppState,
     to: &crate::alerts::Ntfy<'_>,
     user: &str,

@@ -73,15 +73,16 @@ async fn the_way_home_is_planned_on_board_and_shown_until_the_servers_limit() {
     );
 
     // Before the train leaves: nothing yet.
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
     assert_eq!(
-        travel::homeward::plan_due(&app, OWNER, utc("2026-12-07T15:00:00Z"))
+        travel::homeward::plan_due(&app, OWNER, utc("2026-12-07T15:00:00Z"), &legs)
             .await
             .unwrap(),
         0
     );
     // On board: planned from the station.
     assert_eq!(
-        travel::homeward::plan_due(&app, OWNER, utc("2026-12-07T17:30:00Z"))
+        travel::homeward::plan_due(&app, OWNER, utc("2026-12-07T17:30:00Z"), &legs)
             .await
             .unwrap(),
         1

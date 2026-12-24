@@ -81,9 +81,10 @@ async fn a_change_of_station_is_walked_once_and_shown_with_the_next_train() {
         reqwest::Client::new(),
     );
 
-    assert_eq!(travel::walks::ensure(&state, OWNER).await.unwrap(), 1);
+    let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();
+    assert_eq!(travel::walks::ensure(&state, &legs).await.unwrap(), 1);
     // Kept: not asked again.
-    assert_eq!(travel::walks::ensure(&state, OWNER).await.unwrap(), 0);
+    assert_eq!(travel::walks::ensure(&state, &legs).await.unwrap(), 0);
     assert_eq!(stand.asked.load(Ordering::SeqCst), 1);
 
     let legs = travel::trips::itinerary(&pool, OWNER).await.unwrap();

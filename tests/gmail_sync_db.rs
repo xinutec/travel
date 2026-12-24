@@ -15,7 +15,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use base64::Engine as _;
 use travel::config::{Config, GmailConfig};
-use travel::gmail::sync::{run, synced_through};
+use travel::gmail::sync::run;
 use travel::state::AppState;
 
 const OWNER: &str = "sync-owner";
@@ -146,8 +146,17 @@ async fn a_run_waits_out_the_quota_stores_and_reads_everything_then_moves_its_ma
             .all(|r| r.1.as_deref().is_some_and(|e| e.starts_with('['))),
         "every message read: {rows:?}"
     );
-    let mark = synced_through(&pool, OWNER).await.unwrap().expect("marked");
-    assert_eq!(mark.timestamp(), 1_890_000_600);
+    let mark: Option<chrono::NaiveDateTime> =
+        sqlx::query_scalar("SELECT synced_through FROM gmail_account WHERE user_id = ?")
+            .bind(OWNER)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        mark.map(|m| m.and_utc().timestamp()),
+        Some(1_890_000_600),
+        "the mark is the newest received time"
+    );
 
     // A second run finds the same two and stores nothing, searching from a
     // day behind the mark.

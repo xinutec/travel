@@ -81,6 +81,12 @@ fn utc(s: &str) -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
 }
 
+/// The loop's status step at `now`, over the itinerary as it is then.
+async fn minute(app: &AppState, now: DateTime<Utc>) -> anyhow::Result<usize> {
+    let legs = travel::trips::itinerary(&app.pool, OWNER).await?;
+    poll::once(app, OWNER, now, &legs).await
+}
+
 #[tokio::test]
 async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last_status() {
     let (pool, _guard) = common::setup(OWNER).await;
@@ -111,7 +117,7 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
 
     // An hour before departure: found once, then followed.
     let now = utc("2030-03-07T14:00:00Z");
-    assert_eq!(poll::once(&app, OWNER, now).await.unwrap(), 1);
+    assert_eq!(minute(&app, now).await.unwrap(), 1);
     assert_eq!(stand.finds.load(Ordering::SeqCst), 1);
     assert_eq!(stand.follows.load(Ordering::SeqCst), 1);
 
@@ -133,22 +139,12 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
     assert_eq!(posted[0]["title"], "TGV INOUI 9999 is 45 min late");
 
     // A minute later nothing is due.
-    assert_eq!(
-        poll::once(&app, OWNER, utc("2030-03-07T14:01:00Z"))
-            .await
-            .unwrap(),
-        0
-    );
+    assert_eq!(minute(&app, utc("2030-03-07T14:01:00Z")).await.unwrap(), 0);
 
     // Two minutes on, the run is known: followed without a new search, and a
     // failure keeps what was read before and says why.
     stand.down.store(true, Ordering::SeqCst);
-    assert_eq!(
-        poll::once(&app, OWNER, utc("2030-03-07T14:02:00Z"))
-            .await
-            .unwrap(),
-        1
-    );
+    assert_eq!(minute(&app, utc("2030-03-07T14:02:00Z")).await.unwrap(), 1);
     assert_eq!(stand.finds.load(Ordering::SeqCst), 1);
     assert_eq!(stand.follows.load(Ordering::SeqCst), 2);
     let kept = travel::trips::itinerary(&pool, OWNER).await.unwrap();
@@ -163,9 +159,7 @@ async fn a_booked_train_is_found_followed_and_shown_and_a_failure_keeps_the_last
 
     // Up again and still 45 minutes late: nothing new to tell.
     stand.down.store(false, Ordering::SeqCst);
-    poll::once(&app, OWNER, utc("2030-03-07T14:04:00Z"))
-        .await
-        .unwrap();
+    minute(&app, utc("2030-03-07T14:04:00Z")).await.unwrap();
     assert_eq!(stand.posted.lock().unwrap().len(), 1);
 
     // The history has all three look-ups, the failed one too, and the one

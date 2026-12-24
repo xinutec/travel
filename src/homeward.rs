@@ -80,14 +80,9 @@ pub async fn stored(pool: &MySqlPool, user: &str) -> Result<HashMap<String, Leav
 }
 
 /// Plans the way home after each journey's last leg that is due.
-pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
-    plan_due_with(app, user, now, &legs).await
-}
-
-/// [`plan_due`] over an itinerary already built: the minute loop builds
-/// one per tick for all its steps.
-pub async fn plan_due_with(
+/// `legs` is the owner's itinerary: the minute loop builds one per tick for all
+/// its steps.
+pub async fn plan_due(
     app: &AppState,
     user: &str,
     now: DateTime<Utc>,

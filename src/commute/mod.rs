@@ -22,7 +22,7 @@ use crate::tfl::LineStatus;
 
 pub use following::{Before, HealthNow, Here, phase, walk_left};
 pub use kept::{SHOWN_FOR, shown};
-pub use plan::plan_due_with;
+pub use plan::plan_due;
 pub use trains::{StopOrders, boarded, catches, ridden, ride_began};
 
 /// Where the commute is bound, and so where it starts.

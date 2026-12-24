@@ -203,14 +203,9 @@ async fn look_up(
 }
 
 /// One pass over the owner's trains; returns how many were looked up.
-pub async fn once(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<usize> {
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
-    once_with(app, user, now, &legs).await
-}
-
-/// [`once`] over an itinerary already built: the minute loop builds
-/// one per tick for all its steps.
-pub async fn once_with(
+/// `legs` is the owner's itinerary: the minute loop builds one per tick for all
+/// its steps.
+pub async fn once(
     app: &AppState,
     user: &str,
     now: DateTime<Utc>,
@@ -340,19 +335,19 @@ pub async fn periodic(app: AppState) {
         if let Err(e) = crate::prune::old(&app.pool, now).await {
             tracing::warn!("old rows not pruned: {e:#}");
         }
-        if let Err(e) = once_with(&app, &owner, now, &legs).await {
+        if let Err(e) = once(&app, &owner, now, &legs).await {
             tracing::warn!("status pass failed: {e:#}");
         }
-        if let Err(e) = crate::leave::plan_due_with(&app, &owner, now, &legs).await {
+        if let Err(e) = crate::leave::plan_due(&app, &owner, now, &legs).await {
             tracing::warn!("leave planning failed: {e:#}");
         }
-        if let Err(e) = crate::walks::ensure_with(&app, &legs).await {
+        if let Err(e) = crate::walks::ensure(&app, &legs).await {
             tracing::warn!("walk planning failed: {e:#}");
         }
-        if let Err(e) = crate::homeward::plan_due_with(&app, &owner, now, &legs).await {
+        if let Err(e) = crate::homeward::plan_due(&app, &owner, now, &legs).await {
             tracing::warn!("planning the way home failed: {e:#}");
         }
-        if let Err(e) = crate::commute::plan_due_with(&app, &owner, now).await {
+        if let Err(e) = crate::commute::plan_due(&app, &owner, now).await {
             tracing::warn!("planning the commute failed: {e:#}");
         }
         if let Some(cfg) = &app.cfg.ntfy {
@@ -361,7 +356,7 @@ pub async fn periodic(app: AppState) {
                 base: &cfg.url,
                 token: &cfg.token,
             };
-            if let Err(e) = crate::leave::tell_due_with(&app, &to, &owner, now, &legs).await {
+            if let Err(e) = crate::leave::tell_due(&app, &to, &owner, now, &legs).await {
                 tracing::warn!("leave alert not sent: {e:#}");
             }
         }

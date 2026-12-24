@@ -182,15 +182,9 @@ pub fn attach(legs: &mut [Leg], known: &HashMap<(String, String), Option<Walk>>)
     }
 }
 
-/// Plans, once, each change of station on the owner's trips not planned yet.
-pub async fn ensure(app: &AppState, user: &str) -> Result<usize> {
-    let legs = crate::trips::itinerary(&app.pool, user).await?;
-    ensure_with(app, &legs).await
-}
-
-/// [`ensure`] over an itinerary already built: the minute loop builds
-/// one per tick for all its steps.
-pub async fn ensure_with(app: &AppState, legs: &[crate::itinerary::Leg]) -> Result<usize> {
+/// Plans, once, each change of station in `legs`, the owner's itinerary, that is not
+/// planned yet.
+pub async fn ensure(app: &AppState, legs: &[crate::itinerary::Leg]) -> Result<usize> {
     let known = known(&app.pool).await?;
     let client = Transitous {
         http: &app.http,
