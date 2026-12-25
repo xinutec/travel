@@ -4,7 +4,4 @@
          travel's red, the one launcher colour no other fleet app uses (its
          neighbours are blue, indigo, teal, rose, orange and violet). -->
     <color name="ic_launcher_background">#C62828</color>
-    <!-- The page's own paper (`paper` in frontend/src/styles.scss), here and in
-         values-night: what is behind the page until it has loaded. -->
-    <color name="paper">#FBFAF8</color>
 </resources>

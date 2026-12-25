@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.MediaStore
 import android.view.WindowManager
 import android.webkit.CookieManager
@@ -56,15 +55,6 @@ class MainActivity : WebShellActivity() {
             pendingLocation = null
             callback.invoke(origin, granted.values.any { it }, false)
         }
-
-    /** The page's paper from the start, light or dark as the phone is; the shell's
-     *  black would flash before a light page. */
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val paper = getColor(R.color.paper)
-        web.setBackgroundColor(paper)
-        root.setBackgroundColor(paper)
-    }
 
     override fun createWebChromeClient() = TravelWebChromeClient()
 

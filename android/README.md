@@ -20,9 +20,6 @@ Nothing but the address and the login hop; everything else is the shell's.
   app can never sign in. Every other link opens in the real browser.
 - The shell handles insets, bars painted from the page's surface colour, Back
   through the SPA history, and reopening on the last in-app page.
-- Light or dark follows the phone: a WebView tells its page
-  `prefers-color-scheme` by whether the app's theme is a light one, so the theme
-  is light in `values` and dark in `values-night`.
 
 Runs on any Android 8+ (minSdk 26) device.
 
