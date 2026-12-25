@@ -2,7 +2,9 @@
 //! kitinerary finds in it, and the itinerary built from that. The binary
 //! (`src/main.rs`) is a thin wrapper; tests live in `tests/`.
 
+pub mod airports;
 pub mod alerts;
+pub mod away;
 pub mod be_there;
 pub mod booking;
 pub mod commute;
@@ -34,6 +36,7 @@ pub mod stations;
 pub mod status;
 pub mod tfl;
 pub mod token;
+pub mod towns;
 pub mod trainline;
 pub mod trips;
 pub mod walks;

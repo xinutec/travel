@@ -5,6 +5,7 @@ import type { Leave } from "./Leave";
 import type { Place } from "./Place";
 import type { Status } from "./Status";
 import type { Token } from "./Token";
+import type { TripRef } from "./TripRef";
 import type { Walk } from "./Walk";
 import type { When } from "./When";
 
@@ -79,4 +80,8 @@ messages: Array<number>,
 /**
  * How it is running, when it has been looked up (`status.rs`).
  */
-status: Status | null, };
+status: Status | null, 
+/**
+ * The time away it is part of (`away.rs`); none without a date.
+ */
+trip: TripRef | null, };

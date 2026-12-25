@@ -19,6 +19,7 @@ fn utc(s: &str) -> DateTime<Utc> {
 fn place(name: &str, geo: Option<(f64, f64)>) -> Place {
     Place {
         name: name.into(),
+        town: None,
         country: None,
         geo: geo.map(|(lat, lon)| Geo { lat, lon }),
     }

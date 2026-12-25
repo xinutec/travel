@@ -4,7 +4,8 @@
 //! ⚠ **A time is shown as the document wrote it, never given an invented
 //! zone.** kitinerary returns three shapes: an object with an offset and an
 //! IANA zone, a UTC instant (`…Z`), and a wall time with no zone at all. A wall
-//! time stays a wall time; a UTC instant with no zone is shown as UTC.
+//! time stays a wall time; a UTC instant is told by its station's clock where
+//! the station's country has one zone.
 //!
 //! ⚠ **One leg often arrives twice** — Trainline's email carries the same ICE
 //! as a calendar entry (UTC, no seat) and as a PDF ticket (wall time, seat).
@@ -51,6 +52,8 @@ pub struct When {
 #[ts(export)]
 pub struct Place {
     pub name: String,
+    /// The town it is in, for a station or an airport: "Paris".
+    pub town: Option<String>,
     pub country: Option<String>,
     /// Where it is, so the phone can tell you are there.
     pub geo: Option<Geo>,
@@ -112,6 +115,8 @@ pub struct Leg {
     pub messages: Vec<crate::ids::SourceMessageId>,
     /// How it is running, when it has been looked up (`status.rs`).
     pub status: Option<crate::status::Status>,
+    /// The time away it is part of (`away.rs`); none without a date.
+    pub trip: Option<crate::away::TripRef>,
     /// When the message it was read from arrived.
     #[serde(skip)]
     #[ts(skip)]
@@ -237,6 +242,18 @@ impl When {
             .map(|t| t.with_timezone(&Utc))
     }
 
+    /// An instant alone, told by the clock at `place`: its country's zone,
+    /// when it has one.
+    fn told_at(&mut self, place: Option<&Place>) {
+        let country = place.and_then(|p| p.country.as_deref());
+        if let (Some(utc), None, None) = (self.utc, &self.zone, timed(self))
+            && let Some(tz) = country.and_then(crate::stations::zone)
+        {
+            self.local = Some(utc.with_timezone(&tz).format("%Y-%m-%dT%H:%M").to_string());
+            self.zone = Some(tz.name().to_string());
+        }
+    }
+
     /// This, or the day alone when this has no time at all: a ticket that
     /// names its day but not its train still belongs on that day.
     fn or_day(self, day: Option<&Value>) -> When {
@@ -256,6 +273,14 @@ impl When {
 
 fn place(v: Option<&Value>) -> Option<Place> {
     let v = v?;
+    if let Some(a) = text(v, "iataCode").and_then(|c| crate::airports::by_code(&c)) {
+        return Some(Place {
+            name: a.name.to_string(),
+            town: Some(a.town.to_string()),
+            country: Some(a.country.to_string()),
+            geo: Some(a.geo),
+        });
+    }
     let mut name = text(v, "name").or_else(|| text(v, "iataCode"))?;
     // kitinerary keeps a station code as the name it could not resolve
     // ("FRPNO"); a known code reads as the station instead.
@@ -282,7 +307,13 @@ fn place(v: Option<&Value>) -> Option<Place> {
         let (lat, lon) = crate::stations::geo(&text(v, "identifier")?)?;
         Some(Geo { lat, lon })
     });
-    Some(Place { name, country, geo })
+    let station = text(v, "@type").is_some_and(|t| t == "TrainStation" || t == "BusStation");
+    Some(Place {
+        town: station.then(|| crate::towns::of_station(&name)),
+        name,
+        country,
+        geo,
+    })
 }
 
 /// Words a station's name keeps small, except at its start.
@@ -368,6 +399,7 @@ pub fn leg(r: &Value, message: crate::ids::SourceMessageId) -> Option<Leg> {
             .is_some_and(|s| s.ends_with("ReservationCancelled")),
         messages: vec![message],
         status: None,
+        trip: None,
         issued: None,
         statement: r
             .get(crate::eurostar::STATEMENT)
@@ -661,6 +693,8 @@ pub fn merge(all: Vec<Leg>) -> Vec<Leg> {
     }
     out.retain(|l| !l.advice);
     for l in &mut out {
+        l.starts.told_at(l.from.as_ref());
+        l.ends.told_at(l.to.as_ref());
         l.status = l.reported.as_ref().and_then(|r| reported_status(l, r));
         l.name_by_operator();
     }

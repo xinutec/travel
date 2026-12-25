@@ -1,5 +1,5 @@
 //! The minute loop's part: each way that is set, planned from where the owner
-//! is, and kept for the card.
+//! is, and kept for the screen.
 
 use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, NaiveDate, Utc};
@@ -9,7 +9,10 @@ use sqlx::MySqlPool;
 use super::following::on_platform;
 use super::kept::{self, Kept, Measured, Station};
 use super::trains::{StopOrders, boarded, catches};
-use super::{Bound, Commute, HealthNow, Here, Phase, StationWalk, due, phase};
+use super::{
+    Bound, Catch, Commute, HealthNow, Here, Phase, StationWalk, Trouble, Usual, due, notice, phase,
+};
+use crate::alerts::Ntfy;
 use crate::health::Health;
 use crate::history::{self, Entry, Outcome};
 use crate::itinerary::Geo;
@@ -17,7 +20,7 @@ use crate::leave::FRESH_NEAR;
 use crate::saved;
 use crate::state::AppState;
 use crate::status::transitous::metres;
-use crate::tfl::{Route, Tfl};
+use crate::tfl::{LineStatus, Route, Tfl};
 
 /// The walk is asked of health at most this often: it moves with months of
 /// days, not minutes.
@@ -95,6 +98,7 @@ pub async fn plan_due(app: &AppState, user: &str, now: DateTime<Utc>) -> Result<
                 continue;
             }
         };
+        let next = planner.warn(user, next).await;
         kept::save(&app.pool, user, way.bound, &next).await?;
         let outcome = next.plan.as_ref().map_or(Outcome::Over, Outcome::Planned);
         planner.note(user, &here, next.left_at, outcome).await;
@@ -149,6 +153,44 @@ impl Planner<'_> {
         history::add(&self.app.pool, user, self.now, &entry).await;
     }
 
+    /// Tells the owner what they should hear about this minute's plan, if
+    /// anything, and keeps what was noticed. A message that did not go is not
+    /// told: the next minute tries again.
+    async fn warn(&self, user: &str, next: Kept) -> Kept {
+        let Some(plan) = &next.plan else {
+            return next;
+        };
+        let (noticed, warning) = notice(next.warned.as_ref(), plan);
+        let warned = match (warning, &self.app.cfg.ntfy) {
+            (Some(w), Some(cfg)) => {
+                let to = Ntfy {
+                    http: &self.app.http,
+                    base: &cfg.url,
+                    token: &cfg.token,
+                };
+                match to.send(&w.alert).await {
+                    Ok(()) => {
+                        let entry = Entry::Alert {
+                            about: self.way.bound.as_str(),
+                            alert: &w.alert,
+                        };
+                        history::add(&self.app.pool, user, self.now, &entry).await;
+                        w.then
+                    }
+                    Err(e) => {
+                        tracing::warn!("commute warning not sent: {e:#}");
+                        noticed
+                    }
+                }
+            }
+            _ => noticed,
+        };
+        Kept {
+            warned: Some(warned),
+            ..next
+        }
+    }
+
     /// What to keep next, or `None` when there is no commute this way.
     async fn step(&self, kept: &Kept, here: &Here) -> Result<Option<Kept>> {
         let before = kept.before();
@@ -195,7 +237,15 @@ impl Planner<'_> {
             .tfl
             .plan(&station.id, &latlon(self.way.to), on_platform)
             .await?;
-        let mut lines: Vec<String> = routes.iter().map(|r| r.first.line.clone()).collect();
+        // The usual line too: when it is not offered, its trouble is why.
+        let usual = measured.usual.as_ref();
+        let usual_id = usual.and_then(Usual::line_id);
+        let mut lines: Vec<String> = routes
+            .iter()
+            .flat_map(|r| r.disrupted.iter().chain([&r.first.line]))
+            .chain(&usual_id)
+            .cloned()
+            .collect();
         lines.sort();
         lines.dedup();
         let (arrivals, troubles, orders) = tokio::join!(
@@ -204,13 +254,20 @@ impl Planner<'_> {
             self.stop_orders(&routes),
         );
         let arrivals = or_unknown(arrivals).unwrap_or_default();
+        let catches = catches(&routes, &arrivals, &orders, on_platform, walk);
+        let troubles = or_unknown(troubles).map(|all| {
+            all.into_iter()
+                .map(|s| trouble(s, &routes, usual_id.as_deref()))
+                .collect()
+        });
         let plan = Commute {
             bound: self.way.bound,
             phase,
             station: station.name.clone(),
             walk: walk.clone(),
-            catches: catches(&routes, &arrivals, &orders, on_platform, walk),
-            troubles: or_unknown(troubles),
+            longer_min: usual.and_then(|u| longer(u, catches.first()?)),
+            catches,
+            troubles,
             planned_at: self.now,
         };
         Ok(Kept {
@@ -221,7 +278,7 @@ impl Planner<'_> {
         })
     }
 
-    /// Aboard: the train is told once, and the card goes on saying when it
+    /// Aboard: the train is told once, and the screen goes on saying when it
     /// arrives. `None` without a plan to go on from.
     fn aboard(&self, kept: &Kept, here: &Here) -> Option<Kept> {
         let mut plan = kept.plan.clone()?;
@@ -260,22 +317,31 @@ impl Planner<'_> {
         if let Some(m) = kept.filter(|m| self.now - m.at < WALK_FRESH) {
             return Some(m.clone());
         }
-        let measured_now = |walk| Measured { walk, at: self.now };
-        if let Some(walk) = self.walk_by_health().await {
-            return Some(measured_now(walk));
-        }
-        kept.cloned()
-            .or_else(|| planners_min.map(|m| measured_now(StationWalk::by_planner(m))))
+        let by_health = self.journeys().await.and_then(|j| {
+            Some(Measured {
+                walk: StationWalk::by_health(&j)?,
+                usual: Usual::by_health(&j),
+                at: self.now,
+            })
+        });
+        by_health.or_else(|| kept.cloned()).or_else(|| {
+            Some(Measured {
+                walk: StationWalk::by_planner(planners_min?),
+                usual: None,
+                at: self.now,
+            })
+        })
     }
 
-    async fn walk_by_health(&self) -> Option<StationWalk> {
+    /// The owner's journeys this way, as health has measured them.
+    async fn journeys(&self) -> Option<health_api::v1::Journeys> {
         let cfg = self.app.cfg.health.as_ref()?;
         let health = Health {
             http: &self.app.http,
             cfg,
         };
         match health.journeys(self.way.from, self.way.to).await {
-            Ok(j) => StationWalk::by_health(&j),
+            Ok(j) => Some(j),
             Err(e) => {
                 tracing::warn!("health's journeys not read: {e:#}");
                 None
@@ -307,6 +373,30 @@ impl Planner<'_> {
         }
         out
     }
+}
+
+/// A line's status as the owner meets it: on their stretch when a way offered
+/// rides it there, or when it is their usual line and no way offered takes it.
+fn trouble(s: LineStatus, routes: &[Route], usual: Option<&str>) -> Trouble {
+    let id = s.id.as_str();
+    let ridden = routes.iter().any(|r| r.disrupted.iter().any(|d| d == id));
+    let left_out = usual == Some(id) && !routes.iter().any(|r| r.first.line == id);
+    Trouble {
+        serious: s.serious(),
+        yours: ridden || left_out,
+        line: s.line,
+        status: s.status,
+        reason: s.reason,
+    }
+}
+
+/// A way this much longer than usual is worth saying so.
+const LONGER_MIN: i64 = 10;
+
+/// How much longer than usual `c` takes, door to door, when worth saying.
+fn longer(usual: &Usual, c: &Catch) -> Option<i64> {
+    let today = (c.arrives - c.leave_by).num_minutes();
+    Some(today - usual.door_min.round() as i64).filter(|m| *m >= LONGER_MIN)
 }
 
 /// `None`, logged, for an answer the plan can go without.

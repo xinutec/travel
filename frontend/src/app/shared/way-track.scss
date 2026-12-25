@@ -1,0 +1,96 @@
+:host {
+  display: block;
+}
+
+.track {
+  display: grid;
+}
+
+// Each stretch owns the stop at its start; the last one owns the end too.
+.stretch {
+  --stop: 1.125rem;
+
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.75rem 0 0;
+
+  &.walk {
+    padding-right: 1.25rem;
+  }
+}
+
+.rail {
+  position: absolute;
+  top: 0.375rem;
+  left: calc(var(--stop) + 0.125rem);
+  right: 0.125rem;
+  height: 0.375rem;
+  border-radius: 0.1875rem;
+  background: var(--ride);
+
+  // On the way: solid behind you, faint ahead.
+  &.under-way {
+    left: 0.5rem;
+    right: 0.5rem;
+    background: linear-gradient(
+      90deg,
+      var(--ride) calc(var(--done) * 100%),
+      color-mix(in srgb, var(--ride) 28%, transparent) 0
+    );
+  }
+
+  .walk > & {
+    border-radius: 0;
+    background: radial-gradient(circle, var(--walk) 2.1px, transparent 2.6px) left center / 10px 6px repeat-x;
+  }
+}
+
+.stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--stop);
+  height: var(--stop);
+  border: 0.3125rem solid var(--ride, var(--mat-sys-on-surface));
+  border-radius: 50%;
+  background: var(--mat-sys-surface);
+
+  &.end {
+    left: auto;
+    right: 0;
+  }
+}
+
+.you {
+  position: absolute;
+  top: -0.25rem;
+  left: calc(0.5rem + (100% - 1rem) * var(--done));
+  width: 1.625rem;
+  height: 1.625rem;
+  margin-left: -0.8125rem;
+  border: 0.3125rem solid var(--mat-sys-surface);
+  border-radius: 50%;
+  background: var(--ride);
+}
+
+.label {
+  min-width: 0;
+
+  b {
+    display: block;
+    font: var(--type-stop-time);
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    display: block;
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &.end {
+    text-align: end;
+  }
+}

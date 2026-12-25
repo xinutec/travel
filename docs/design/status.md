@@ -2,8 +2,8 @@
 
 Roadmap phase 1, "live status for trains" ([`../roadmap.md`](../roadmap.md)):
 a train that runs late shows its expected times and platform, and everything
-that counts down (the Next card, the day strip, the change between trains)
-counts to the expected time. The booked time stays visible beside it.
+that counts down (the answer on the screen, the day's line, the change between
+trains) counts to the expected time. The booked time is a tap away.
 
 ## What there is to work with
 
@@ -102,12 +102,12 @@ between those stations, with the new times placed in that train's zones, or
 to none.
 
 **Frontend.** One time per leg for everything that counts down (`leavesAt`,
-`arrivesAt` in `when.ts`): the Next card, the day strip and its changes, and
-past or upcoming. "Be there by" and the gates stay on the booked time, as a
-delay can shrink again. On a train, the card is about that ride (where and
-when it arrives, its platform) until it arrives. The leg card strikes the
-booked time and shows the expected one, how late, the platform (marked when
-changed), and the source with the time it was checked.
+`arrivesAt` in `when.ts`): what is next, the ride under way, the day's line and
+its changes, and past or upcoming. "Be there by" and the gates stay on the
+booked time, as a delay can shrink again. The line shows the expected time, how
+late that is and the platform (marked when changed); the booking opens to the
+booked time, the source, and when it was checked. A look-up that has stopped is
+said ("Train times as of …").
 
 ## Open work
 

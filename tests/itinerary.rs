@@ -171,6 +171,39 @@ fn a_departure_day_without_a_time_dates_the_leg_and_merges_with_the_timed_copy()
 }
 
 #[test]
+fn an_instant_alone_is_told_by_its_stations_clock() {
+    // As a ticket's own code gives it: the day, UTC, and the countries.
+    let at = |utc: &str, from: &str, to: &str| {
+        let station = |name: &str, country: &str| {
+            serde_json::json!({
+            "@type": "TrainStation", "name": name,
+            "address": {"@type": "PostalAddress", "addressCountry": country}})
+        };
+        let read = one(serde_json::json!({
+            "@type": "TrainReservation",
+            "reservationNumber": "TESTCC",
+            "reservationFor": {
+                "@type": "TrainTrip",
+                "departureDay": &utc[..10],
+                "departureTime": utc,
+                "arrivalTime": "2030-06-26T11:18:00Z",
+                "departureStation": station("Gare Exemple", from),
+                "arrivalStation": station("Beispiel Hbf", to)
+            }
+        }));
+        merge(legs(&read, travel::ids::SourceMessageId(1)).unwrap()).remove(0)
+    };
+    let l = at("2030-06-26T08:01:00Z", "GB", "FR");
+    assert_eq!(l.starts.local.as_deref(), Some("2030-06-26T09:01"));
+    assert_eq!(l.starts.zone.as_deref(), Some("Europe/London"));
+    assert_eq!(l.ends.local.as_deref(), Some("2030-06-26T13:18"));
+    assert_eq!(l.ends.zone.as_deref(), Some("Europe/Paris"));
+    // A country of several zones, or none known: nothing is claimed.
+    let l = at("2030-06-26T08:01:00Z", "US", "FR");
+    assert_eq!((l.starts.local, l.starts.zone), (None, None));
+}
+
+#[test]
 fn a_cancellation_marks_the_leg_it_cancels() {
     let confirmed = FIXTURE;
     let cancelled = FIXTURE.replacen(

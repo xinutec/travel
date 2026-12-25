@@ -1,0 +1,211 @@
+[
+ {
+  "id": "bakerloo",
+  "name": "Bakerloo",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "central",
+  "name": "Central",
+  "lineStatuses": [
+   {
+    "statusSeverity": 9,
+    "statusSeverityDescription": "Minor Delays",
+    "reason": "Central Line: Minor delays due to train cancellations. "
+   }
+  ]
+ },
+ {
+  "id": "circle",
+  "name": "Circle",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "district",
+  "name": "District",
+  "lineStatuses": [
+   {
+    "statusSeverity": 5,
+    "statusSeverityDescription": "Part Closure",
+    "reason": "DISTRICT LINE: Christmas Eve, 24 December, no service between Earls Court and Kensington (Olympia) due to our amended Christmas timetable."
+   }
+  ]
+ },
+ {
+  "id": "dlr",
+  "name": "DLR",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "elizabeth",
+  "name": "Elizabeth line",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "hammersmith-city",
+  "name": "Hammersmith & City",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "jubilee",
+  "name": "Jubilee",
+  "lineStatuses": [
+   {
+    "statusSeverity": 9,
+    "statusSeverityDescription": "Minor Delays",
+    "reason": "Jubilee Line: Minor delays due to earlier faulty platform edge doors at Canada Water.  "
+   }
+  ]
+ },
+ {
+  "id": "liberty",
+  "name": "Liberty",
+  "lineStatuses": [
+   {
+    "statusSeverity": 20,
+    "statusSeverityDescription": "Service Closed",
+    "reason": "Liberty Line: Service closed. Service will resume after 07:00 on 27 December. "
+   }
+  ]
+ },
+ {
+  "id": "lioness",
+  "name": "Lioness",
+  "lineStatuses": [
+   {
+    "statusSeverity": 20,
+    "statusSeverityDescription": "Service Closed",
+    "reason": "Lioness Line: Service closed. Service will resume after 07:00 on 27 December. "
+   }
+  ]
+ },
+ {
+  "id": "metropolitan",
+  "name": "Metropolitan",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "mildmay",
+  "name": "Mildmay",
+  "lineStatuses": [
+   {
+    "statusSeverity": 20,
+    "statusSeverityDescription": "Service Closed",
+    "reason": "Mildmay Line: Service closed. Service will resume between Shepherd's Bush and Clapham Junction and between Willesden Junction and Stratford after 07:00 on 26 December.  "
+   }
+  ]
+ },
+ {
+  "id": "northern",
+  "name": "Northern",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "piccadilly",
+  "name": "Piccadilly",
+  "lineStatuses": [
+   {
+    "statusSeverity": 5,
+    "statusSeverityDescription": "Part Closure",
+    "reason": "PICCADILLY LINE: Christmas Eve, 24 December, no service between Rayners Lane and Uxbridge due to our amended Christmas timetable. Please use METROPOLITAN LINE services instead."
+   }
+  ]
+ },
+ {
+  "id": "suffragette",
+  "name": "Suffragette",
+  "lineStatuses": [
+   {
+    "statusSeverity": 20,
+    "statusSeverityDescription": "Service Closed",
+    "reason": "Suffragette Line: Service closed. Service will resume after 07:00 on 27 December. "
+   }
+  ]
+ },
+ {
+  "id": "victoria",
+  "name": "Victoria",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "waterloo-city",
+  "name": "Waterloo & City",
+  "lineStatuses": [
+   {
+    "statusSeverity": 10,
+    "statusSeverityDescription": "Good Service",
+    "reason": null
+   }
+  ]
+ },
+ {
+  "id": "weaver",
+  "name": "Weaver",
+  "lineStatuses": [
+   {
+    "statusSeverity": 20,
+    "statusSeverityDescription": "Service Closed",
+    "reason": "Weaver Line: Service closed. Service will resume after 07:00 on 27 December. "
+   }
+  ]
+ },
+ {
+  "id": "windrush",
+  "name": "Windrush",
+  "lineStatuses": [
+   {
+    "statusSeverity": 20,
+    "statusSeverityDescription": "Service Closed",
+    "reason": "Windrush Line: Service closed. Service will resume between Highbury & Islington and Surrey Quays and between Surrey Quays and West Croydon after 07:00 on 26 December. "
+   }
+  ]
+ }
+]

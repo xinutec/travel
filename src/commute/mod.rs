@@ -5,25 +5,28 @@
 //! (health's journeys for that way, else the planner's), TfL's fastest routes
 //! from the platform, and the live train each would catch ([`trains`]). The
 //! card shows what the loop last kept ([`kept`]); the server decides, as for
-//! leave times.
+//! leave times. When the way is in trouble the owner is told ([`warn`]).
 
 mod following;
 mod kept;
 mod plan;
 mod trains;
+mod warn;
+mod workday;
 
-use chrono::{DateTime, Datelike, Duration, Timelike, Utc, Weekday};
+use chrono::{DateTime, Duration, Timelike, Utc};
 use chrono_tz::Europe::London;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::saved::Role;
-use crate::tfl::LineStatus;
 
 pub use following::{Before, HealthNow, Here, on_platform, phase, walk_left};
 pub use kept::{SHOWN_FOR, shown};
 pub use plan::plan_due;
 pub use trains::{StopOrders, boarded, catches};
+pub use warn::{Warned, Warning, Wrong, notice, wrong};
+pub use workday::working_day;
 
 /// Where the commute is bound, and so where it starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -72,11 +75,11 @@ impl Bound {
     }
 }
 
-/// Whether `now` is in `bound`'s hours: Monday to Friday, London time.
+/// Whether `now` is in `bound`'s hours: a working day, London time.
 pub fn due(bound: Bound, now: DateTime<Utc>) -> bool {
     let local = now.with_timezone(&London);
     let (from, until) = bound.hours();
-    !matches!(local.weekday(), Weekday::Sat | Weekday::Sun) && (from..until).contains(&local.hour())
+    working_day(local.date_naive()) && (from..until).contains(&local.hour())
 }
 
 /// Where the walk's minutes come from.
@@ -152,6 +155,64 @@ pub struct Catch {
     pub live: bool,
 }
 
+/// A line not running as it should, among those of the ways offered and the
+/// one the owner usually takes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Trouble {
+    /// "Metropolitan".
+    pub line: String,
+    /// TfL's words: "Minor Delays", "Part Suspended".
+    pub status: String,
+    /// TfL's explanation, when it gives one.
+    pub reason: Option<String>,
+    /// Enough to change plans: suspended, closed, severely delayed.
+    pub serious: bool,
+    /// Where the owner rides it, not elsewhere on the line.
+    pub yours: bool,
+}
+
+/// The way the owner usually goes, by health's measure of their journeys.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Usual {
+    /// The line most of them began on, as TfL names it: "Metropolitan".
+    pub line: String,
+    /// Door to door, most days.
+    pub door_min: f64,
+}
+
+impl Usual {
+    /// Fewer journeys than this are no habit.
+    const HABIT: u32 = 5;
+
+    fn by_health(j: &health_api::v1::Journeys) -> Option<Usual> {
+        let l = j.by_first_line.first()?;
+        (l.door_to_door.n >= Usual::HABIT).then(|| Usual {
+            line: l.line.trim_end_matches(" Line").to_string(),
+            door_min: l.door_to_door.median_min,
+        })
+    }
+
+    /// TfL's id for the line, for a line of the Underground.
+    fn line_id(&self) -> Option<String> {
+        let id = self.line.to_lowercase().replace(" & ", "-");
+        const TUBE: [&str; 11] = [
+            "bakerloo",
+            "central",
+            "circle",
+            "district",
+            "hammersmith-city",
+            "jubilee",
+            "metropolitan",
+            "northern",
+            "piccadilly",
+            "victoria",
+            "waterloo-city",
+        ];
+        TUBE.contains(&id.as_str()).then_some(id)
+    }
+}
+
 /// How far along the commute the owner is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -178,7 +239,7 @@ impl Phase {
     }
 }
 
-/// The commute as the card shows it.
+/// The commute as the screen shows it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Commute {
@@ -186,10 +247,16 @@ pub struct Commute {
     pub phase: Phase,
     pub station: String,
     pub walk: StationWalk,
-    /// Soonest there first.
+    /// Soonest there first, and so the first to leave for: none leaves
+    /// earlier than another only to arrive later.
     pub catches: Vec<Catch>,
-    /// Lines on these routes not on Good Service; `None` when TfL did not say.
-    pub troubles: Option<Vec<LineStatus>>,
+    /// Lines not running as they should; `None` when TfL did not say.
+    pub troubles: Option<Vec<Trouble>>,
+    /// How many minutes longer than usual the soonest takes, door to door,
+    /// when it is worth saying.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub longer_min: Option<i64>,
     #[ts(type = "string")]
     pub planned_at: DateTime<Utc>,
 }

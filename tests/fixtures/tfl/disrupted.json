@@ -1,0 +1,133 @@
+{
+ "journeys": [
+  {
+   "startDateTime": "2026-12-24T23:34:00",
+   "arrivalDateTime": "2026-12-24T23:42:00",
+   "legs": [
+    {
+     "mode": {
+      "id": "tube"
+     },
+     "duration": 8,
+     "departureTime": "2026-12-24T23:34:00",
+     "arrivalTime": "2026-12-24T23:42:00",
+     "departurePoint": {
+      "naptanId": "940GZZLUFYR",
+      "commonName": "Finchley Road Underground Station",
+      "lat": 51.547239876606,
+      "lon": -0.180636144655
+     },
+     "arrivalPoint": {
+      "naptanId": "940GZZLUBND",
+      "commonName": "Bond Street Underground Station",
+      "lat": 51.514760229519005,
+      "lon": -0.14966106069000001
+     },
+     "routeOptions": [
+      {
+       "lineIdentifier": {
+        "id": "jubilee",
+        "name": "Jubilee"
+       },
+       "direction": "Outbound"
+      }
+     ],
+     "isDisrupted": true,
+     "disruptions": [
+      {
+       "category": "RealTime",
+       "type": "lineInfo",
+       "description": "Jubilee Line: Minor delays due to earlier faulty platform edge doors at Canada Water."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "startDateTime": "2026-12-24T23:41:00",
+   "arrivalDateTime": "2026-12-24T23:49:00",
+   "legs": [
+    {
+     "mode": {
+      "id": "tube"
+     },
+     "duration": 8,
+     "departureTime": "2026-12-24T23:41:00",
+     "arrivalTime": "2026-12-24T23:49:00",
+     "departurePoint": {
+      "naptanId": "940GZZLUFYR",
+      "commonName": "Finchley Road Underground Station",
+      "lat": 51.547239876606,
+      "lon": -0.180636144655
+     },
+     "arrivalPoint": {
+      "naptanId": "940GZZLUBND",
+      "commonName": "Bond Street Underground Station",
+      "lat": 51.514760229519005,
+      "lon": -0.14966106069000001
+     },
+     "routeOptions": [
+      {
+       "lineIdentifier": {
+        "id": "jubilee",
+        "name": "Jubilee"
+       },
+       "direction": "Outbound"
+      }
+     ],
+     "isDisrupted": true,
+     "disruptions": [
+      {
+       "category": "RealTime",
+       "type": "lineInfo",
+       "description": "Jubilee Line: Minor delays due to earlier faulty platform edge doors at Canada Water."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "startDateTime": "2026-12-24T23:50:00",
+   "arrivalDateTime": "2026-12-24T23:58:00",
+   "legs": [
+    {
+     "mode": {
+      "id": "tube"
+     },
+     "duration": 8,
+     "departureTime": "2026-12-24T23:50:00",
+     "arrivalTime": "2026-12-24T23:58:00",
+     "departurePoint": {
+      "naptanId": "940GZZLUFYR",
+      "commonName": "Finchley Road Underground Station",
+      "lat": 51.547239876606,
+      "lon": -0.180636144655
+     },
+     "arrivalPoint": {
+      "naptanId": "940GZZLUBND",
+      "commonName": "Bond Street Underground Station",
+      "lat": 51.514760229519005,
+      "lon": -0.14966106069000001
+     },
+     "routeOptions": [
+      {
+       "lineIdentifier": {
+        "id": "jubilee",
+        "name": "Jubilee"
+       },
+       "direction": "Outbound"
+      }
+     ],
+     "isDisrupted": true,
+     "disruptions": [
+      {
+       "category": "RealTime",
+       "type": "lineInfo",
+       "description": "Jubilee Line: Minor delays due to earlier faulty platform edge doors at Canada Water."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

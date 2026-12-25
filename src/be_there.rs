@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::itinerary::Leg;
 
-/// Where the time comes from, said on the card.
+/// Where the time comes from, said on the screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -27,7 +27,7 @@ pub struct BeThere {
     #[ts(type = "string")]
     pub utc: DateTime<Utc>,
     pub source: Source,
-    /// How the card says where a rule's number came from.
+    /// How the screen says where a rule's number came from.
     pub says: Option<String>,
     /// When the gates close, where the operator says (Eurostar's check-in),
     /// by the booked time.

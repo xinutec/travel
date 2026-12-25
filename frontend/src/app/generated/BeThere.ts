@@ -3,7 +3,7 @@ import type { Source } from "./Source";
 
 export type BeThere = { utc: string, source: Source, 
 /**
- * How the card says where a rule's number came from.
+ * How the screen says where a rule's number came from.
  */
 says: string | null, 
 /**

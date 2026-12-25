@@ -12,6 +12,8 @@ import { httpResource } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { RouterLink } from '@angular/router';
+import { scaffoldTitle } from '@xinutec/ui-scaffold';
 
 import { BUILD_INFO } from '../../build-info';
 import { LoadState } from '../../shared/load-state';
@@ -31,12 +33,13 @@ const STAMP = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
-/** The Gmail link and its reading, where alerts go, and the owner's places. */
+/** The owner's places, where alerts go, and the Gmail link and its reading. */
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatProgressBarModule,
@@ -69,6 +72,7 @@ export class Settings {
   readonly stamp = (iso: string) => STAMP.format(new Date(iso));
 
   constructor() {
+    scaffoldTitle(() => 'Settings');
     let timer: ReturnType<typeof setTimeout> | undefined;
     effect(() => {
       clearTimeout(timer);

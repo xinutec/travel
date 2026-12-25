@@ -1,0 +1,85 @@
+// White whatever the theme: the code is read by a scanner, not a person.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--ticket);
+  color: var(--on-ticket);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 1.25rem;
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    font: var(--type-stop);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    --mat-icon-button-icon-color: var(--on-ticket);
+  }
+}
+
+// Several tickets page sideways, one screen each.
+.pages {
+  flex: 1;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.page {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.code {
+  --code-height: 66dvh;
+
+  width: 100%;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  font: var(--type-stop);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 3rem;
+  padding: 0 1rem 0.75rem;
+
+  a {
+    --mat-button-text-label-text-color: var(--on-ticket-soft);
+
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+    color: var(--on-ticket-soft);
+    text-align: center;
+  }
+}

@@ -25,7 +25,7 @@ then: Array<string>,
 by_car: string | null, car_arrives: string | null, 
 /**
  * Until when it is worth showing (the way home: three hours after the
- * train arrives); the card shows it until then, set by the server.
+ * train arrives); the screen shows it until then, set by the server.
  */
 until: string | null, 
 /**

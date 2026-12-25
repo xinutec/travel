@@ -19,6 +19,11 @@
     },
     {
       "class": "OutOfScope",
+      "path": "scripts/gen-airports.py",
+      "why": "a person runs it to regenerate a committed data file from OurAirports"
+    },
+    {
+      "class": "OutOfScope",
       "path": "scripts/gen-stations.py",
       "why": "a person runs it to regenerate a committed data file from Wikidata"
     },

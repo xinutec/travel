@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  text-align: center;
+}
+
+// In the code's own proportions (its viewBox), as large as it is given room.
+.code {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--code-height, none);
+  object-fit: contain;
+}
+
+.raw,
+.error {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

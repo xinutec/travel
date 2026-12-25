@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.say,
+.value {
+  margin: 0;
+}
+
+
+.say {
+  font: var(--type-lead);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font: var(--type-clock);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  // The digits' own side bearing, so they stand on the text's edge.
+  margin-left: -0.05em;
+
+  &.words {
+    font: var(--type-word);
+    letter-spacing: -0.02em;
+    margin-left: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.more {
+  margin-block: 0;
+  font: var(--type-lead);
+}
+
+.rest {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.wrong {
+  color: var(--mat-sys-error);
+  font-weight: 500;
+}

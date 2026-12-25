@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.sketch {
+  display: block;
+  width: 100%;
+  max-height: 9rem;
+}
+
+// On foot: dotted, as everywhere.
+.route {
+  fill: none;
+  stroke: var(--mat-sys-on-surface-variant);
+  stroke-width: 4;
+  stroke-dasharray: 0 9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.end {
+  fill: var(--mat-sys-surface);
+  stroke: var(--mat-sys-on-surface);
+  stroke-width: 4;
+}
+
+.goal {
+  fill: var(--mat-sys-on-surface);
+}
+
+.you {
+  fill: var(--ok);
+  stroke: var(--mat-sys-surface);
+  stroke-width: 3;
+}
+
+p {
+  margin: 0.5rem 0 0;
+  font: var(--type-fact);
+  color: var(--mat-sys-on-surface-variant);
+}

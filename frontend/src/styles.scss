@@ -1,41 +1,109 @@
-// Angular Material 3 theme. Red tells travel apart from life and home (green),
-// health (violet), recall (azure), fleetwatch (orange), thoth (cyan) and music
-// (rose).
+// Angular Material 3, on paper and ink. A colour on the screen always says
+// something: whose train it is, that all is well, or that something is wrong
+// (the only red there is). The app's red is its icon's.
 @use '@angular/material' as mat;
 
 html {
   height: 100%;
   color-scheme: light dark;
+
+  --paper: light-dark(#fbfaf8, #101216);
+  --raised: light-dark(#fff, #191c21);
+  --ink: light-dark(#17191e, #f2f3f5);
+  --soft-ink: light-dark(#5b5f67, #b0b4bc);
+  --rule: light-dark(#e6e3dd, #292d34);
+  --ok: light-dark(#187444, #74d6a0);
+  --wrong: light-dark(#c22525, #ff8b80);
+  // Raised things lift off light paper; on dark their colour is enough.
+  --lift: 0 1px 2px light-dark(rgb(0 0 0 / 6%), transparent), 0 6px 20px light-dark(rgb(0 0 0 / 5%), transparent);
+
+  // The line, on foot and on a ride. A railway or a Tube line keeps its own
+  // colour, darkened or lightened until it stands out 3:1 from the paper.
+  --walk: light-dark(#b9b5ad, #565b64);
+  --ride-eurostar: light-dark(#1b4c8c, #82b1f2);
+  --ride-sncf: light-dark(#7a3190, #cc95df);
+  --ride-central: light-dark(#0b6b62, #6fcabd);
+  --ride-flight: light-dark(#3a6ea5, #8fc0ee);
+  --ride-local: light-dark(#6a5b3e, #c9b98f);
+  --ride-other: light-dark(#4c5667, #a8b3c6);
+  --line-bakerloo: light-dark(#a65a00, #dd9548);
+  --line-central: light-dark(#dc241f, #f0655f);
+  --line-circle: light-dark(#927600, #ffd329);
+  --line-district: light-dark(#00782a, #4fbf74);
+  --line-dlr: light-dark(#00888b, #37c5c8);
+  --line-elizabeth: light-dark(#60399e, #ab8ce0);
+  --line-hammersmith-city: light-dark(#c2607c, #f3a9bb);
+  --line-jubilee: light-dark(#7d878d, #a9b3b9);
+  --line-liberty: light-dark(#5d6061, #a5a9ab);
+  --line-lioness: light-dark(#a86e00, #ffb42e);
+  --line-metropolitan: light-dark(#9b0058, #e35aa5);
+  --line-mildmay: light-dark(#0b68d1, #6cabf5);
+  --line-northern: light-dark(#17191e, #d7dbe0);
+  --line-piccadilly: light-dark(#003688, #7ea6ef);
+  --line-suffragette: light-dark(#0f8145, #45c47d);
+  --line-victoria: light-dark(#0080b4, #3cb9ee);
+  --line-waterloo-city: light-dark(#3a8a70, #95cdba);
+  --line-weaver: light-dark(#823a62, #c885ab);
+  --line-windrush: light-dark(#d1261f, #f0706a);
+
+  // A ticket stays white with black on it in the dark too: a scanner reads it.
+  --ticket: #fff;
+  --on-ticket: #17191e;
+  --on-ticket-soft: #5b5f67;
+  --ticket-rule: #e6e3dd;
+
+  // The app's own sizes, beside Material's: an answer read while walking (1.18
+  // is Roboto's own height, so it touches no line beside it), and the line's
+  // stops.
+  --type-clock: 400 min(6rem, 25vw) / 1.18 Roboto, sans-serif;
+  --type-word: 400 min(3.75rem, 15vw) / 1.18 Roboto, sans-serif;
+  --type-lead: 400 1.1875rem / 1.35 Roboto, sans-serif;
+  --type-stop: 400 1.125rem / 1.5rem Roboto, sans-serif;
+  --type-stop-time: 500 1.125rem / 1.5rem Roboto, sans-serif;
+  --type-fact: 400 0.9375rem / 1.25rem Roboto, sans-serif;
+  --type-seat: 500 2.125rem / 1.15 Roboto, sans-serif;
+
   @include mat.theme(
     (
       color: (
-        primary: mat.$red-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$azure-palette,
+        tertiary: mat.$azure-palette,
       ),
       typography: Roboto,
       density: 0,
+    ),
+    $overrides: (
+      surface: var(--paper),
+      surface-dim: var(--paper),
+      surface-bright: var(--raised),
+      surface-container-lowest: var(--raised),
+      surface-container-low: var(--raised),
+      surface-container: var(--raised),
+      surface-container-high: var(--raised),
+      surface-container-highest: var(--rule),
+      surface-variant: var(--rule),
+      on-surface: var(--ink),
+      on-surface-variant: var(--soft-ink),
+      outline: var(--soft-ink),
+      outline-variant: var(--rule),
+      primary: var(--ink),
+      on-primary: var(--paper),
+      secondary: var(--soft-ink),
+      secondary-container: var(--rule),
+      on-secondary-container: var(--ink),
+      error: var(--wrong),
     )
   );
-  // A dialog one tonal step above the page, so it has an edge on a dark theme.
-  @include mat.dialog-overrides((container-color: var(--mat-sys-surface-container-high)));
-
-  // The charts' colours, separate from the theme: one blue for every mark, and
-  // a five-step blue ramp for the clock. Both stepped for each scheme and
-  // checked with the dataviz palette validator (--ordinal) against the
-  // surface: monotone, every neighbour apart, the faintest step >= 2:1.
-  --chart-mark: light-dark(#2a78d6, #5598e7);
-  --chart-mark-hover: light-dark(#1c5cab, #86b6ef);
-  --heat-1: light-dark(#86b6ef, #184f95);
-  --heat-2: light-dark(#5598e7, #256abf);
-  --heat-3: light-dark(#2a78d6, #3987e5);
-  --heat-4: light-dark(#1c5cab, #6da7ec);
-  --heat-5: light-dark(#0d366b, #b7d3f6);
+  @include mat.card-overrides(
+    (
+      elevated-container-shape: 1.75rem,
+      elevated-container-elevation: var(--lift),
+    )
+  );
 }
 
-// The universal border-box reset every fleet app ships (life/home/health/
-// messages). Without it `width: 100%` + horizontal padding = wider than the
-// viewport — .content's 2×0.75rem padding made every page 24px too wide and
-// horizontally scrollable on the phone.
+// The border-box reset: without it `width: 100%` and a padding is wider than
+// the screen.
 *,
 *::before,
 *::after {
@@ -44,18 +112,13 @@ html {
 
 body {
   margin: 0;
-  height: 100%;
+  min-height: 100%;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  font: var(--mat-sys-body-large);
 }
 
-h3 {
-  font: var(--mat-sys-title-medium);
-  margin: 0 0 0.4rem;
-}
-
-// Numbers that should align in columns (counts, dates).
+// Numbers that should align in columns.
 .tnum {
   font-variant-numeric: tabular-nums;
 }
@@ -71,6 +134,32 @@ mat-icon {
   flex-shrink: 0;
 }
 
+// Facts in a row, a dot between two. Each stays whole when they wrap, and a
+// dot that would begin a line falls in the strip cut off at its start.
+.dotted {
+  --dot: 1em;
+
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--dot));
+  clip-path: inset(0 0 0 var(--dot));
+
+  > * {
+    position: relative;
+    min-width: 0;
+    padding-left: var(--dot);
+    overflow-wrap: anywhere;
+
+    &::before {
+      content: '·';
+      position: absolute;
+      left: 0.35em;
+      font-weight: 400;
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+}
+
 // A hint or an error line under a heading.
 .hint {
   font: var(--mat-sys-body-medium);
@@ -81,7 +170,7 @@ mat-icon {
   }
 }
 
-// The ticket sheet fills the screen: no rounded corners, no margin to the edge.
+// The ticket fills the screen: no rounded corners, no margin to the edge.
 .ticket-sheet {
   --mat-dialog-container-shape: 0;
   --mat-dialog-container-max-width: 100vw;

@@ -1,0 +1,53 @@
+// White whatever the theme, as the paper it stands for.
+.ticket {
+  --mat-card-elevated-container-color: var(--ticket);
+  --mat-card-subtitle-text-color: var(--on-ticket-soft);
+
+  color: var(--on-ticket);
+}
+
+.open {
+  --code-height: 15.5rem;
+
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.count,
+.none {
+  margin: 0 0 0.5rem;
+  font: var(--type-fact);
+  color: var(--on-ticket-soft);
+  text-align: center;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+  padding: 0.875rem 0 0;
+  border-top: 1px solid var(--ticket-rule);
+
+  // Coach and seat together, the train across from them.
+  div:last-child:not(:first-child) {
+    margin-left: auto;
+    text-align: end;
+  }
+}
+
+dt {
+  font: var(--mat-sys-body-medium);
+  color: var(--on-ticket-soft);
+}
+
+dd {
+  margin: 0;
+  font: var(--type-seat);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

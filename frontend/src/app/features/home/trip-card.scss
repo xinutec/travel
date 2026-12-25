@@ -1,0 +1,30 @@
+a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+p {
+  margin: 0;
+}
+
+.dates {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.title {
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+}
+
+.begins {
+  font: var(--type-fact);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+app-trip-strokes {
+  display: block;
+  margin-top: 0.75rem;
+}

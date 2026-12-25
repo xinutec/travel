@@ -1,0 +1,71 @@
+<!-- What a row says: its name, and the facts under it. -->
+<ng-template #words let-row>
+  <span class="name">
+    <span [class.struck]="row.cancelled">{{ row.title }}</span>
+    @if (opens(row)) {
+      <mat-icon class="more" aria-hidden="true">{{ isOpen(row) ? 'expand_less' : 'expand_more' }}</mat-icon>
+    }
+  </span>
+  @if (row.facts.length) {
+    <span class="facts dotted">
+      @for (f of row.facts; track f.text) {
+        <span [class]="f.tone">{{ f.text }}</span>
+      }
+    </span>
+  }
+</ng-template>
+
+@let all = rows();
+<ol class="line" [class.under-way]="underWay()">
+  @for (row of all; track row.id; let i = $index) {
+    @if (i === 0 && clocks().get(row.id); as zone) {
+      <li class="zone first">{{ zone }}</li>
+    }
+    @let next = all.at(i + 1);
+    <li
+      class="row"
+      [class]="row.onward"
+      [class.past]="row.past"
+      [style.--ride]="row.colour"
+      [style.--done]="row.done"
+    >
+      <span class="time" [class.moved]="row.moved">{{ row.clock.time }}</span>
+      <span class="rail"></span>
+      @if (opens(row)) {
+        <button type="button" class="what" (click)="toggle(row)" [attr.aria-expanded]="isOpen(row)">
+          <ng-container *ngTemplateOutlet="words; context: { $implicit: row }" />
+        </button>
+      } @else {
+        <div class="what">
+          <ng-container *ngTemplateOutlet="words; context: { $implicit: row }" />
+        </div>
+      }
+      @if (row.leg?.tickets?.length) {
+        <button
+          mat-icon-button
+          class="ticket"
+          [attr.aria-label]="'Ticket for ' + legName(row.leg)"
+          (click)="tickets.open(row.leg)"
+        >
+          <mat-icon>qr_code_2</mat-icon>
+        </button>
+      }
+      @if (isOpen(row)) {
+        <div class="opened">
+          <dl>
+            @for (d of details().get(row.id); track d[0]) {
+              <dt>{{ d[0] }}</dt>
+              <dd>{{ d[1] }}</dd>
+            }
+          </dl>
+          @if (row.walk; as w) {
+            <app-walk-sketch [walk]="w" />
+          }
+        </div>
+      }
+      @if (next && clocks().get(next.id); as zone) {
+        <span class="zone">{{ zone }}</span>
+      }
+    </li>
+  }
+</ol>

@@ -1,0 +1,25 @@
+@let t = track();
+<div class="track" [style.grid-template-columns]="columns()">
+  @for (s of t.stretches; track $index) {
+    <div class="stretch" [class.walk]="s.kind === 'walk'" [style.--ride]="s.colour" [style.--done]="s.done">
+      <span class="rail" [class.under-way]="s.done > 0"></span>
+      <span class="stop"></span>
+      @if (s.done > 0) {
+        <span class="you"></span>
+      }
+      @if ($last) {
+        <span class="stop end"></span>
+      }
+      <span class="label">
+        <b>{{ s.at }}</b>
+        <small>{{ s.name }}</small>
+      </span>
+      @if ($last) {
+        <span class="label end">
+          <b>{{ t.at }}</b>
+          <small>{{ t.name }}</small>
+        </span>
+      }
+    </div>
+  }
+</div>

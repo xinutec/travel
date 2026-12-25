@@ -1,0 +1,14 @@
+@let a = answer();
+<p class="say">{{ a.say }}</p>
+<p class="value" [class.words]="!isClock()">{{ a.value }}</p>
+<p class="more dotted">
+  @if (a.lead) {
+    <span>{{ a.lead }}</span>
+  }
+  @if (a.rest) {
+    <span class="rest">{{ a.rest }}</span>
+  }
+  @if (a.wrong) {
+    <span class="wrong">{{ a.wrong }}</span>
+  }
+</p>

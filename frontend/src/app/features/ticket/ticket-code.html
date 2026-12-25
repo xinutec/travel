@@ -1,0 +1,10 @@
+@let d = drawn();
+@if (d.image) {
+  <img class="code" [src]="d.image" [alt]="label()" />
+} @else if (token().format === 'link') {
+  <a mat-flat-button [href]="token().payload" target="_blank" rel="noopener">Open the ticket</a>
+} @else if (d.error) {
+  <p class="error">This code could not be drawn: {{ d.error }}</p>
+} @else {
+  <p class="raw">{{ token().payload }}</p>
+}

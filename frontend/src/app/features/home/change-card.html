@@ -1,0 +1,10 @@
+@let s = says();
+<mat-card>
+  <mat-card-content [class]="s.tone">
+    <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>
+    <div>
+      <p class="answer">{{ s.answer }}</p>
+      <p class="why">{{ s.why }}</p>
+    </div>
+  </mat-card-content>
+</mat-card>

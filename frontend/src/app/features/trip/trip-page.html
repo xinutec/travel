@@ -1,0 +1,14 @@
+<app-load-state
+  [loading]="it.loading()"
+  [failed]="it.failed()"
+  failedText="Could not load your trips."
+  [empty]="!trip()"
+  emptyText="This trip is no longer booked."
+  (retry)="it.reload()"
+/>
+@for (d of days(); track d.day) {
+  <section>
+    <h2>{{ d.name }}</h2>
+    <app-day-line [rows]="d.rows" [reader]="it.reader" [underWay]="underWay()" />
+  </section>
+}

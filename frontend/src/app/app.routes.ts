@@ -1,14 +1,16 @@
 import { Routes } from '@angular/router';
 
+import { Home } from './features/home/home';
 import { Settings } from './features/settings/settings';
-import { Trips } from './features/trips/trips';
+import { TripPage } from './features/trip/trip-page';
 import { Unread } from './features/unread/unread';
 
-// Eager components (the fleet forbids lazy loadComponent): three small views,
-// nothing to code-split. Each is a tab of its own, so none has an up.
+// Eager components (the fleet forbids lazy loadComponent): four small views,
+// nothing to code-split.
 export const routes: Routes = [
-  { path: '', component: Trips, title: 'Travel' },
-  { path: 'unread', component: Unread, title: 'Travel — not understood', data: { top: true } },
-  { path: 'settings', component: Settings, title: 'Travel — settings', data: { top: true } },
+  { path: '', component: Home, title: 'Travel' },
+  { path: 'trip/:id', component: TripPage, title: 'Travel — trip', data: { up: '/' } },
+  { path: 'settings', component: Settings, title: 'Travel — settings', data: { up: '/' } },
+  { path: 'unread', component: Unread, title: 'Travel — not understood', data: { up: '/settings' } },
   { path: '**', redirectTo: '' },
 ];

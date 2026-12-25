@@ -1,6 +1,6 @@
 //! What the minute loop saw, planned and told, one row each, appended and
 //! never changed: how a day went, and why an alert came when it did. The
-//! tables the cards read keep only the latest of each.
+//! tables the screen reads keep only the latest of each.
 //!
 //! ⚠ **No position is kept**, only distances to the places it was compared
 //! with: health has the fixes. `prune.rs` drops rows by age.
@@ -49,10 +49,10 @@ pub enum Entry<'a> {
         leg: &'a str,
         plan: Option<&'a Leave>,
     },
-    /// A message sent.
+    /// A message sent, about a leg or a way of the commute.
     Alert {
         #[serde(skip)]
-        leg: &'a str,
+        about: &'a str,
         alert: &'a Alert,
     },
 }
@@ -82,10 +82,10 @@ impl Entry<'_> {
     fn subject(&self) -> &str {
         match self {
             Entry::Commute { bound, .. } => bound.as_str(),
-            Entry::Status { leg, .. }
-            | Entry::Leave { leg, .. }
-            | Entry::Homeward { leg, .. }
-            | Entry::Alert { leg, .. } => leg,
+            Entry::Status { leg, .. } | Entry::Leave { leg, .. } | Entry::Homeward { leg, .. } => {
+                leg
+            }
+            Entry::Alert { about, .. } => about,
         }
     }
 }

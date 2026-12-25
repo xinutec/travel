@@ -1,0 +1,10 @@
+<!-- Drawn only: the trip's title and dates beside it say the same in words. -->
+<div class="strokes" aria-hidden="true">
+  @for (s of line(); track $index) {
+    @if (s.kind === 'ride') {
+      <span class="ride" [style.--ride]="s.colour" [style.flex-grow]="s.minutes"></span>
+    } @else {
+      <span [class]="s.kind"></span>
+    }
+  }
+</div>

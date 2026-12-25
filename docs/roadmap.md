@@ -22,17 +22,18 @@ start, of which about 10 must stay (see "Out of scope").
 
 Bookings from Gmail (kitinerary, and travel's own readers for Eurostar,
 Trainline, SNCF and Booking.com); tickets offline, from PDF tickets and Wallet
-passes; the itinerary, with past legs folded to a line; the Next card (where to
-be by when, from the operator's own advice or a rule, then gates, then
-departure); a strip per travel day with its changes; live status for trains
-from Transitous, the boarding country's feed for the departure
-([`design/status.md`](design/status.md)); alerts through ntfy for delays,
-platforms, cancellations and the time to leave; when to leave and how, from
-where the owner is (OwnTracks, read from health), and the walk between
-two stations; the way home after a journey's last train, to a home set in
-Settings; the weekday commute both ways, between home and a work set in
-Settings, by TfL's live trains, timed by the owner's own walk from health;
-the mail nothing was found in, by sender.
+passes; one screen that says what matters now, and each trip as a line
+([`design/screens.md`](design/screens.md)): where to be by when, from the
+operator's own advice or a rule, then gates, then departure, and whether a
+change still fits; live status for trains from Transitous, the boarding
+country's feed for the departure ([`design/status.md`](design/status.md));
+messages through ntfy for delays, platforms, cancellations and the time to
+leave; when to leave and how, from where the owner is (OwnTracks, read from
+health), and the walk between two stations; the way home after a journey's last
+train, to a home set in Settings; the commute on working days both ways, between
+home and a work set in Settings, by TfL's live trains, timed by the owner's own
+walk from health, with a message when it is in trouble; the mail nothing was
+found in, by sender.
 
 ### 1. Complete the view
 
@@ -81,7 +82,7 @@ step. That needs a small write API for the list, used the way life's to-dos are
 written from outside.
 
 Not started; noted so the data model leaves room for it (a list belongs to a
-trip, and a trip is the itinerary's legs grouped by time and place).
+trip, which is derived from its bookings and has no row of its own yet).
 
 ## Where the work is
 

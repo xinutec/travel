@@ -1,0 +1,119 @@
+<ng-template scaffoldActions>
+  <button mat-icon-button routerLink="/settings" aria-label="Settings">
+    <mat-icon>settings</mat-icon>
+  </button>
+</ng-template>
+
+@if (it.loading() || it.failed()) {
+  <app-load-state
+    [loading]="it.loading()"
+    [failed]="it.failed()"
+    failedText="Could not load your trips."
+    (retry)="it.reload()"
+  />
+} @else {
+  @let m = moment();
+  <section class="now">
+    @if (m.answer; as answer) {
+      <app-big-answer [answer]="answer" />
+    } @else {
+      <div class="nothing">
+        <span class="road" aria-hidden="true"></span>
+        <h2>Nothing booked</h2>
+        @if (unlinked()) {
+          <p>This server reads no Gmail for you, so there is nothing to show. <a routerLink="/settings">Settings</a></p>
+        } @else {
+          <p>The next booking in your email shows up here by itself.</p>
+        }
+      </div>
+    }
+    @for (c of cancelled(); track c) {
+      <p class="wrong"><mat-icon aria-hidden="true">error</mat-icon>{{ c }}</p>
+    }
+    @if (m.track; as track) {
+      <app-way-track [track]="track" />
+    }
+    @if (m.aboard; as leg) {
+      @if (leg.seat || leg.tickets.length) {
+        <div class="seat">
+          <span>{{ leg.seat ?? 'Your ticket' }}</span>
+          @if (leg.tickets.length) {
+            <button mat-icon-button [attr.aria-label]="'Ticket for ' + legName(leg)" (click)="tickets.open(leg)">
+              <mat-icon>qr_code_2</mat-icon>
+            </button>
+          }
+        </div>
+      }
+    }
+    @if (m.ticket; as leg) {
+      <app-ticket-card class="wide" [leg]="leg" />
+    }
+    @if (m.change; as change) {
+      <app-change-card class="wide" [change]="change" />
+    }
+    @if (m.walk; as walk) {
+      <app-walk-sketch [walk]="walk" [fix]="it.deviceFix()" />
+    }
+    @if (m.commute; as commute) {
+      <app-commute-more [commute]="commute" />
+    }
+    @if (rows().length) {
+      <app-day-line [rows]="rows()" [reader]="it.reader" />
+    }
+    @if (offlineSince(); as since) {
+      <p class="note">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <span>No signal. As of {{ since }}.</span>
+        <button mat-button (click)="it.reload()">Try again</button>
+      </p>
+    } @else if (staleSince(); as since) {
+      <p class="note"><mat-icon aria-hidden="true">schedule</mat-icon>Train times as of {{ since }}</p>
+    }
+    @if (unreadable()) {
+      <a class="note" routerLink="/unread">
+        <mat-icon aria-hidden="true">mark_email_unread</mat-icon>
+        <span>A booking email could not be read</span>
+      </a>
+    }
+  </section>
+
+  @if (upcoming().length) {
+    <section class="wide cards" aria-label="Booked">
+      @for (trip of upcoming(); track trip.id) {
+        <app-trip-card [trip]="trip" [now]="it.now()" [reader]="it.reader" />
+      }
+    </section>
+  }
+
+  @if (it.undated().length) {
+    <section>
+      <h2>Without a date</h2>
+      @for (leg of it.undated(); track legId(leg)) {
+        <div class="seat">
+          <span>{{ legName(leg) }}</span>
+          @if (leg.tickets.length) {
+            <button mat-icon-button [attr.aria-label]="'Ticket for ' + legName(leg)" (click)="tickets.open(leg)">
+              <mat-icon>qr_code_2</mat-icon>
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (past().length) {
+    <section class="past">
+      <h2>Past trips</h2>
+      @for (trip of past(); track trip.id) {
+        <a [routerLink]="['/trip', trip.id]">
+          <span class="where">{{ trip.title }}</span>
+          <span class="when">{{ dates(trip) }}</span>
+          @let line = strokes(trip);
+          @if (line.length) {
+            <app-trip-strokes [line]="line" />
+          }
+        </a>
+      }
+    </section>
+  }
+}

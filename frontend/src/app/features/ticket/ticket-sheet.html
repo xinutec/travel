@@ -1,0 +1,36 @@
+<div class="bar">
+  <span class="title">{{ name }}</span>
+  <button mat-icon-button mat-dialog-close aria-label="Close">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+@let count = leg.tickets.length;
+<div class="pages">
+  @for (token of leg.tickets; track $index) {
+    <div class="page">
+      <app-ticket-code class="code" [token]="token" [label]="'Ticket code ' + ($index + 1)" />
+      <div class="facts">
+        @if (leg.seat) {
+          <span>{{ leg.seat }}</span>
+        }
+        @if (leg.reference) {
+          <span class="tnum">{{ leg.reference }}</span>
+        }
+        @if (count > 1) {
+          <span>{{ $index + 1 }} of {{ count }}</span>
+        }
+      </div>
+    </div>
+  }
+</div>
+<div class="foot">
+  @for (p of pdfs(); track pdfUrl(p)) {
+    <a mat-button [href]="pdfUrl(p)" target="_blank" rel="noopener">
+      <mat-icon>picture_as_pdf</mat-icon>
+      {{ pdfs().length > 1 ? (p.name ?? 'Ticket PDF') : 'Open the PDF' }}
+    </a>
+  }
+  @if (pdfsFailed() && !pdfs().length) {
+    <p>The ticket’s PDF can’t be listed now (offline?). The code above is the ticket.</p>
+  }
+</div>

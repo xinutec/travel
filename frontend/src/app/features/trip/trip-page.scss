@@ -1,0 +1,14 @@
+:host {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 0.5rem;
+}
+
+section {
+  min-width: 0;
+}
+
+h2 {
+  margin: 0 0 0.875rem;
+  font: var(--mat-sys-title-medium);
+}

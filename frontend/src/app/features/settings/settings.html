@@ -1,80 +1,84 @@
-<section>
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Gmail</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <app-load-state
-        [loading]="status.isLoading() && !status.hasValue()"
-        [failed]="!!status.error()"
-        failedText="Could not load the Gmail link."
-        (retry)="status.reload()"
-      />
+<app-saved-place-card which="home" />
+<app-saved-place-card which="work" />
 
-      @if (status.hasValue()) {
-        @let s = status.value();
-        @if (!s.linked) {
-          <p class="hint">This server reads no Gmail for you.</p>
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Messages</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <app-load-state
+      [loading]="alerts.isLoading() && !alerts.hasValue()"
+      [failed]="!!alerts.error()"
+      failedText="Could not load where messages go."
+      (retry)="alerts.reload()"
+    />
+
+    @if (alerts.hasValue()) {
+      @let a = alerts.value();
+      @if (!a.sends) {
+        <p class="hint">This server sends you no messages.</p>
+      } @else {
+        <p>
+          Trouble on your commute, when to leave for a booked train, and its delays, cancellations and platform changes
+          are sent to you through ntfy. A normal day is silent.
+        </p>
+        @if (a.subscribe; as url) {
+          <a mat-stroked-button [href]="url" target="_blank" rel="noopener">Open in ntfy</a>
+        }
+      }
+    }
+  </mat-card-content>
+</mat-card>
+
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Bookings</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <app-load-state
+      [loading]="status.isLoading() && !status.hasValue()"
+      [failed]="!!status.error()"
+      failedText="Could not load the Gmail link."
+      (retry)="status.reload()"
+    />
+
+    @if (status.hasValue()) {
+      @let s = status.value();
+      @if (!s.linked) {
+        <p class="hint">This server reads no Gmail for you.</p>
+      } @else {
+        <p>Booking mail is read from Gmail every 15 minutes, read-only.</p>
+        <dl class="facts">
+          <dt>Emails kept</dt>
+          <dd class="tnum">{{ s.messages | number }}</dd>
+          @if (s.last_sync_at) {
+            <dt>Last read</dt>
+            <dd class="tnum">{{ stamp(s.last_sync_at) }}</dd>
+          }
+        </dl>
+
+        @if (syncing()) {
+          <p class="hint tnum">{{ progressText() }}</p>
+          <mat-progress-bar
+            [mode]="percent() === null ? 'indeterminate' : 'determinate'"
+            [value]="percent() ?? 0"
+          />
         } @else {
-          <p>Booking mail is read every 15 minutes, read-only.</p>
-          <dl class="facts">
-            <dt>Messages kept</dt>
-            <dd class="tnum">{{ s.messages | number }}</dd>
-            @if (s.last_sync_at) {
-              <dt>Last read</dt>
-              <dd class="tnum">{{ stamp(s.last_sync_at) }}</dd>
-            }
-          </dl>
-
-          @if (syncing()) {
-            <p class="hint tnum">{{ progressText() }}</p>
-            <mat-progress-bar
-              [mode]="percent() === null ? 'indeterminate' : 'determinate'"
-              [value]="percent() ?? 0"
-            />
-          } @else {
-            @if (s.last_error) {
-              <p class="hint error">The last read failed: {{ s.last_error }}</p>
-            }
+          @if (s.last_error) {
+            <p class="hint error">The last read failed: {{ s.last_error }}</p>
+          }
+          <div class="actions">
             <button mat-stroked-button (click)="syncNow()" [disabled]="busy()">Read new mail</button>
-          }
+            <a mat-button routerLink="/unread">Not understood</a>
+          </div>
         }
       }
+    }
 
-      @if (problem(); as p) {
-        <p class="hint error">{{ p }}</p>
-      }
-    </mat-card-content>
-  </mat-card>
+    @if (problem(); as p) {
+      <p class="hint error">{{ p }}</p>
+    }
+  </mat-card-content>
+</mat-card>
 
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Alerts</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <app-load-state
-        [loading]="alerts.isLoading() && !alerts.hasValue()"
-        [failed]="!!alerts.error()"
-        failedText="Could not load where alerts go."
-        (retry)="alerts.reload()"
-      />
-
-      @if (alerts.hasValue()) {
-        @let a = alerts.value();
-        @if (!a.sends) {
-          <p class="hint">This server sends you no alerts.</p>
-        } @else {
-          <p>Delays, cancellations and platform changes are sent to you through ntfy.</p>
-          @if (a.subscribe; as url) {
-            <a mat-stroked-button [href]="url" target="_blank" rel="noopener">Open in ntfy</a>
-          }
-        }
-      }
-    </mat-card-content>
-  </mat-card>
-
-  <app-saved-place-card which="home" />
-  <app-saved-place-card which="work" />
-
-  <p class="hint build tnum">Build {{ build.sha }}</p>
-</section>
+<p class="hint tnum">Build {{ build.sha }}</p>

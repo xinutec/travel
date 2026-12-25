@@ -72,7 +72,7 @@ pub struct Leave {
     #[ts(type = "string | null")]
     pub car_arrives: Option<DateTime<Utc>>,
     /// Until when it is worth showing (the way home: three hours after the
-    /// train arrives); the card shows it until then, set by the server.
+    /// train arrives); the screen shows it until then, set by the server.
     #[serde(default)]
     #[ts(type = "string | null")]
     pub until: Option<DateTime<Utc>>,
@@ -518,7 +518,7 @@ pub async fn tell_due(
         };
         to.send(&alert).await?;
         let entry = Entry::Alert {
-            leg: &key,
+            about: &key,
             alert: &alert,
         };
         history::add(&app.pool, user, now, &entry).await;

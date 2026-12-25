@@ -1,6 +1,6 @@
 //! Where stations are, by name, once looked up (Transitous's geocoder, the
 //! same look-up live status uses to find the boarding stop). A ticket that
-//! gives no coordinates, as DB's do not, still lets the card see the phone is
+//! gives no coordinates, as DB's do not, still lets the screen see the phone is
 //! at the station, and the planner skip the look-up.
 
 use std::collections::HashMap;

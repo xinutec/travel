@@ -1,23 +1,23 @@
 //! The commute, planned by the minute loop against stand-ins for TfL and
 //! health: to work from home on a weekday morning, home from work in the
 //! evening, each with the walk health measured and its own station found
-//! once a day; between the two, or at the weekend, none. Needs the gate's
-//! MariaDB.
+//! once a day; between the two, or at the weekend, none. When the way is in
+//! trouble the owner is told, by a stand-in for ntfy. Needs the gate's MariaDB.
 
 mod app_config;
 mod common;
 mod history_rows;
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use axum::Router;
 use axum::extract::{Path, State};
-use axum::routing::get;
+use axum::routing::{get, post};
 use chrono::{DateTime, Utc};
 use health_api::v1::{JOURNEYS, Journeys, Spread};
 use travel::commute::{Bound, Phase, WalkSource, plan_due, shown};
-use travel::config::{Config, HealthConfig};
+use travel::config::{Config, HealthConfig, NtfyConfig};
 use travel::position::{self, Position};
 use travel::saved::{Role, SavedPlace};
 use travel::state::AppState;
@@ -28,6 +28,9 @@ const FROM_STATION: &str = include_str!("fixtures/tfl/from_station.json");
 const ARRIVALS: &str = include_str!("fixtures/tfl/arrivals.json");
 const STATUS: &str = include_str!("fixtures/tfl/status_all.json");
 const MET_ORDER: &str = include_str!("fixtures/tfl/sequence_metropolitan.json");
+/// An evening when the line there was in trouble: its rides, and the lines.
+const DISRUPTED: &str = include_str!("fixtures/tfl/disrupted.json");
+const DISRUPTED_STATUS: &str = include_str!("fixtures/tfl/status_christmas_eve.json");
 
 const HOME: SavedPlace = SavedPlace {
     label: String::new(),
@@ -390,4 +393,105 @@ async fn tfl_partly_down_is_planned_by_timetable_and_wholly_down_leaves_the_last
     assert_eq!(steps.len(), 3);
     let why = steps[2].1["outcome"]["failed"].as_str().unwrap();
     assert!(why.contains("404"), "{why}");
+}
+
+/// ntfy's stand-in: what was posted, and how many posts to refuse first.
+#[derive(Default)]
+struct Posts {
+    refuse: AtomicUsize,
+    got: Mutex<Vec<serde_json::Value>>,
+}
+
+async fn posted(
+    State(posts): State<Arc<Posts>>,
+    axum::Json(message): axum::Json<serde_json::Value>,
+) -> axum::http::StatusCode {
+    let refused = |n: usize| n.checked_sub(1);
+    let order = Ordering::SeqCst;
+    if posts.refuse.fetch_update(order, order, refused).is_ok() {
+        return axum::http::StatusCode::BAD_GATEWAY;
+    }
+    posts.got.lock().unwrap().push(message);
+    axum::http::StatusCode::OK
+}
+
+/// The evening of the recorded trouble, with the line suspended where it is
+/// ridden, minute by minute from the station: told once it has stood, again
+/// after a post that failed, and then no more.
+#[tokio::test]
+async fn trouble_on_the_way_is_posted_once_and_kept_as_told() {
+    const WHO: &str = "commute-warned-owner";
+    let (pool, _guard) = common::setup(WHO).await;
+    let posts = Arc::new(Posts::default());
+    posts.refuse.store(1, Ordering::SeqCst);
+    let json = |body: String| {
+        move || {
+            let body = body.clone();
+            async move { ([("content-type", "application/json")], body) }
+        }
+    };
+    let mut lines: serde_json::Value = serde_json::from_str(DISRUPTED_STATUS).unwrap();
+    for line in lines.as_array_mut().unwrap() {
+        if line["id"] == "jubilee" {
+            line["lineStatuses"][0]["statusSeverity"] = 2.into();
+            line["lineStatuses"][0]["statusSeverityDescription"] = "Suspended".into();
+        }
+    }
+    let stand_in = Router::new()
+        .route(
+            "/Journey/JourneyResults/{from}/to/{to}",
+            get(json(DISRUPTED.into())),
+        )
+        .route("/StopPoint/{stop}/Arrivals", get(json("[]".into())))
+        .route("/Line/{lines}/Status", get(json(lines.to_string())))
+        .route("/", post(posted))
+        .with_state(Arc::clone(&posts));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, stand_in).await.unwrap() });
+    let app = AppState::new(
+        pool.clone(),
+        Config {
+            tfl_base_url: base.clone(),
+            ntfy: Some(NtfyConfig {
+                url: base,
+                token: "t".into(),
+                public_url: None,
+            }),
+            ..app_config::config()
+        },
+        reqwest::Client::new(),
+    );
+    for (role, (lat, lon)) in [(Role::Home, FAR_HOME), (Role::Work, OFFICE)] {
+        let place = SavedPlace {
+            label: "Example".into(),
+            lat,
+            lon,
+        };
+        travel::saved::set(&pool, WHO, role, &place).await.unwrap();
+    }
+    // Ten minutes from the office to the station, then waiting there.
+    let mut told_at = Vec::new();
+    for m in 0..15 {
+        let now = utc("2026-12-24T23:20:00Z") + chrono::Duration::minutes(m);
+        let share = (m as f64 / 10.0).min(1.0);
+        let at = (
+            OFFICE.0 + (STATION.0 - OFFICE.0) * share,
+            OFFICE.1 + (STATION.1 - OFFICE.1) * share,
+        );
+        position::store(&pool, WHO, fix(at, now)).await.unwrap();
+        plan_due(&app, WHO, now).await.unwrap();
+        let sent = posts.got.lock().unwrap().len();
+        if sent > told_at.len() {
+            told_at.push((m, shown(&pool, WHO, now).await.unwrap().unwrap().phase));
+        }
+    }
+    // Wrong from the first minute, so due at the third; that post is refused.
+    assert_eq!(told_at, [(4, Phase::Way)]);
+    let sent = posts.got.lock().unwrap()[0].clone();
+    assert_eq!(sent["title"], "Jubilee: suspended");
+    let history = history_rows::history(&pool, WHO, "alert").await;
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].0, "home");
+    assert_eq!(history[0].1["alert"]["title"], "Jubilee: suspended");
 }

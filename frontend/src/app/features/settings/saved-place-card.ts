@@ -34,8 +34,8 @@ const TEXT: Record<Role, Text> = {
   work: {
     title: 'Work',
     failed: 'Could not load work.',
-    set: 'Weekday commutes are planned between here and home.',
-    unset: 'Set work, for planning weekday commutes.',
+    set: 'On working days the way there and back is planned.',
+    unset: 'Set work, and on working days the way there and back is planned.',
     here: 'At work? Set it to where your phone is now, to the metre.',
   },
 };

@@ -17,8 +17,12 @@ async function workerHasItinerary(page: Page): Promise<boolean> {
   });
 }
 
+/** The trip, among what is booked, and the ticket on its page. */
+const trip = (page: Page) => page.getByRole('link', { name: /London/ });
+
 async function opensTheTicketOffline(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Show ticket' }).click();
+  await trip(page).click();
+  await page.getByRole('button', { name: 'Ticket for Eurostar 9999' }).click();
   const code = page.locator('app-ticket-sheet img.code');
   await expect(code).toBeVisible();
   // Drawn, not a broken image.
@@ -31,7 +35,7 @@ test('a ticket opens offline from a cold start, from the worker’s cache', asyn
   await waitForCachedShell(page);
   // The first visit was not yet the worker's: load once more through it.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Show ticket' })).toBeVisible();
+  await expect(trip(page)).toBeVisible();
   await expect.poll(() => workerHasItinerary(page), { timeout: 20_000 }).toBe(true);
   // Only the worker's copy.
   await page.evaluate(() => localStorage.clear());
@@ -43,7 +47,7 @@ test('a ticket opens offline from a cold start, from the worker’s cache', asyn
 
 test('a ticket opens offline from a cold start, from the app’s own copy', async ({ page, context }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Show ticket' })).toBeVisible();
+  await expect(trip(page)).toBeVisible();
   await waitForCachedShell(page);
   // Only the app's copy: the worker keeps the shell, not the itinerary.
   await page.evaluate(async () => {
@@ -53,6 +57,6 @@ test('a ticket opens offline from a cold start, from the app’s own copy', asyn
 
   await context.setOffline(true);
   await page.goto('/');
-  await expect(page.getByText('Offline · showing what was last loaded')).toBeVisible();
+  await expect(page.getByText('No signal. As of')).toBeVisible();
   await opensTheTicketOffline(page);
 });

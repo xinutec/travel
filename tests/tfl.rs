@@ -160,12 +160,34 @@ fn a_train_reaches_a_station_only_if_it_ends_there_or_beyond() {
 }
 
 #[test]
-fn only_lines_not_on_good_service_are_troubles() {
+fn only_lines_not_running_as_they_should_are_troubles() {
     assert!(troubles(&fixture("status.json")).is_empty());
     let t = troubles(&fixture("status_all.json"));
     let lines: Vec<&str> = t.iter().map(|s| s.line.as_str()).collect();
     assert_eq!(lines, ["Central", "District", "Victoria"]);
     assert_eq!(t[0].status, "Minor Delays");
+}
+
+#[test]
+fn a_trouble_is_serious_when_it_changes_plans() {
+    // Christmas Eve, late: delays, part closures and lines already closed.
+    let t = troubles(&fixture("status_christmas_eve.json"));
+    let of = |id: &str| {
+        let s = t.iter().find(|s| s.id == id).expect(id);
+        (s.status.as_str(), s.serious())
+    };
+    assert_eq!(of("jubilee"), ("Minor Delays", false));
+    assert_eq!(of("piccadilly"), ("Part Closure", true));
+    assert_eq!(of("mildmay"), ("Service Closed", true));
+}
+
+#[test]
+fn a_route_names_its_lines_in_trouble_where_it_rides_them() {
+    let r = routes(&fixture("disrupted.json"));
+    assert_eq!(r[0].disrupted, ["jubilee"]);
+    // Trouble elsewhere on a line, or none: the ride is not marked.
+    let r = routes(&fixture("from_station.json"));
+    assert!(r.iter().all(|r| r.disrupted.is_empty()));
 }
 
 #[test]

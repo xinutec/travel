@@ -1,0 +1,27 @@
+.strokes {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.ride {
+  flex: 1 1 1rem;
+  height: 0.3125rem;
+  border-radius: 0.15625rem;
+  background: var(--ride);
+}
+
+.change {
+  flex: none;
+  width: 1.5rem;
+  height: 0.375rem;
+  background: radial-gradient(circle, var(--walk) 1.9px, transparent 2.4px) left center / 8px 6px repeat-x;
+}
+
+.stay {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0.1875rem solid var(--mat-sys-on-surface);
+  border-radius: 50%;
+}

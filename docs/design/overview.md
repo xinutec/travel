@@ -93,8 +93,8 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   station, so a day trip's two legs each get their own), the newer of two
   winning. Without one, the server's rules apply (`src/be_there.rs`): per
   operator, departure zone and fare, each with its source. Each leg carries
-  the result, so the card and the leave-time planner agree; the card says
-  which it used.
+  the result, so the screen and the leave-time planner agree; the booking's
+  details say which it used.
 - **When to leave.** The owner's newest OwnTracks position is read from
   health each minute, at the start of the loop's tick (`src/health.rs`, over
   health's `/internal/v1`, whose types travel pins as `health-api`; only the
@@ -103,7 +103,7 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   three hours, a journey's first train (and a connection, once the train
   before it has arrived) is planned from there with Transitous
   (`src/leave.rs`), aiming ten minutes before a train nobody advised on: the
-  card says when to set off by public transport and by car, and ntfy says
+  screen says when to set off by public transport and by car, and ntfy says
   "time to leave" once, two minutes before.
   Connections are not planned: they start from the train. Once the owner is
   at the station, any plan still shown is cleared; a plan that moves the
@@ -112,14 +112,14 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   looked up once by name and remembered (`src/station_geo.rs`).
 - **Where you are is the server's call.** "At the station" is a fresh
   OwnTracks position within 300 m of the boarding station before the train
-  leaves (`leave::here`), sent with each leg with the fix's time. The card
+  leaves (`leave::here`), sent with each leg with the fix's time. The screen
   follows it online; the device's own location stands in only offline, when
   the itinerary is a kept copy (a Mac at home is never where you are).
 - **The walk between stations.** A change of station within a journey (Paris
   Est → Gare du Nord) is walked once with Transitous and kept per pair of
   stations (`src/walks.rs`): minutes, metres, the named streets, stairs, and
   the line thinned to 80 points. The next train carries it, so it is kept
-  offline; the card shows it between trains with a small sketch (no map
+  offline; the screen shows it between trains with a small sketch (no map
   tiles), and the change's margin counts the routed walk.
 - **The owner's places.** Home and work are set in Settings, never inferred:
   an address searched (Transitous's geocoder, ranked near the phone), or the
@@ -129,14 +129,15 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   way home is planned (`src/homeward.rs`): on board from the arrival station,
   then every ten minutes from where the owner is, until home or three hours
   after arriving; the soonest way, fewer changes winning a close race, and by
-  car. The card says "Then home by …" on board and "Home by …" after.
-- **The commute.** Monday to Friday, London time, the loop plans the way to
-  work from 05:00 to 15:00 while a fresh position puts the owner within
+  car.
+- **The commute.** On working days (Monday to Friday but for England's bank
+  holidays, by rule: `src/commute/workday.rs`), London time, the loop plans the
+  way to work from 05:00 to 15:00 while a fresh position puts the owner within
   100 m of home, and the way home from 14:00 to midnight while it puts them
   within 100 m of work (`src/commute/`, TfL's open API in `src/tfl.rs`).
   Each way has its own station, the first ride of TfL's way from where it
   starts, found once a day, and its own walk: health's journeys that way
-  (`walking`, p80 to time leaving, median shown), asked every six hours,
+  (`walking`, by its p80, four walks in five), asked every six hours,
   TfL's estimate until health has one. From the moment the owner would be
   on the platform, leaving no sooner than five minutes from now (the lift, a
   coat: health's walk starts at the door), TfL plans the fastest ways on;
@@ -144,22 +145,28 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   timetabled one, and arrives later or sooner by the same difference. A
   train with no direction on the board takes its platform side's ("Southbound"),
   and one the board says ends short of where the ride is left (by the line's
-  stop order, read once a day) is not that route's. The card shows the
-  soonest three, when to leave for the first, and any line on them not on
-  Good Service, in TfL's words when it gives a reason. Only TfL's planner is
-  needed for a plan: without its live board the timetable stands, marked so,
-  and without its line status the card says that is not known. When nothing
-  runs, the planner answers with the next day's trains; one more than two
-  hours off is not offered, and the card says there is none to catch.
-  Leaving starts the commute, and the loop follows it while it keeps
-  planning: on the way (the rest of the walk by the distance left), at the
-  station (within 300 m; on the platform two minutes after reaching it, and
+  stop order, read once a day) is not that route's. The soonest three are
+  offered, none that leaves earlier than another only to arrive later. Only
+  TfL's planner is needed for a plan: without its live board the timetable
+  stands, marked so, and without its line status that is said to be unknown.
+  When nothing runs, the planner answers with the next day's trains; one more
+  than two hours off is not offered.
+- **Trouble on the way.** A line's trouble matters where the owner rides it:
+  the planner marks the rides it touches, and the line they usually begin on
+  (health's journeys) counts when no way offered takes it. A serious one there,
+  no train at all, or a way 20 minutes longer than usual is told through ntfy
+  with what to do (`src/commute/warn.rs`): once it has stood three minutes, to
+  work from 07:30 until aboard, home once they have left. Another message comes
+  only when what to do changes, and one when it has been clear for ten minutes.
+- **Following it.** Leaving starts the commute, and the loop follows it while
+  it keeps planning: on the way (the rest of the walk by the distance left), at
+  the station (within 300 m; on the platform two minutes after reaching it, and
   from then on the train pulling in is still one to catch), and aboard. Aboard
   is being farther from the last good fix than a walk could take them, in
   whatever direction and on whichever train, or health's account of now
   (`/internal/v1/now`, when no more than five minutes behind), which also sees
   the walk begin before a radius does. The board drops a train as it leaves,
-  so the card then says when the ride ends by when it began and how long the
+  so the screen then says when the ride ends by when it began and how long the
   plan's first train takes, until the owner is seen at the end or a quarter of
   an hour after. It ends there, after two hours, or when the loop has not
   planned it for fifteen minutes. A phone without signal (a station, a
@@ -175,7 +182,7 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
 - **One pass a minute.** The loop builds the itinerary once per tick and
   hands it to every step (live status, leave plan and alert, walks, the way
   home), so they read the same legs; what a step writes the others see next
-  tick. Rules live on the server, which sends answers the card only compares
+  tick. Rules live on the server, which sends answers the screen only compares
   (`here_until`, the way home's `until`, the gates). Plans untouched for 30
   days are dropped (`src/prune.rs`); walks and station places stay, keyed by
   name and country.
@@ -189,9 +196,10 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
 - **Station codes.** kitinerary places a Benerail code (Eurostar's tickets use
   them) but keeps the code as its name. `src/data/benerail.tsv` maps codes to
   names, from Wikidata P8448, regenerated by `scripts/gen-stations.py`.
-- **An email it cannot read is not dropped.** It lands on an "unread bookings"
-  screen with a link to the message. A silent miss is the failure this app exists
-  to prevent.
+- **An email it cannot read is not dropped.** It lands under "Not understood",
+  in Settings, with a link to the message, and one whose reading failed lately is
+  said on the home screen. A silent miss is the failure this app exists to
+  prevent.
 
 ### Provider coverage, checked against kitinerary 26.08.3's scripts
 
@@ -214,7 +222,9 @@ re-reads everything. The itinerary is built at read time from those results
 (`src/itinerary.rs`), so nothing derived is stored. One leg read twice (a
 calendar entry and a PDF ticket) is merged when kind, reference and day agree
 and train or flight numbers do not contradict. A wall time with no zone is
-shown as written; a UTC instant with no zone is shown as UTC.
+shown as written; a UTC instant with no zone is told by its station's clock.
+Legs are gathered into trips and named at read time too (`src/away.rs`,
+[`screens.md`](screens.md)).
 
 **When legs need identities of their own** (offline sync, user notes):
 
@@ -227,8 +237,7 @@ shown as written; a UTC instant with no zone is shown as UTC.
 - **`document`** — what gets shown at a gate: PDF, pkpass, barcode payload and
   format. The original bytes are kept. The barcode is re-rendered from the
   payload rather than from a photo, so it scans.
-- **`trip`** — reservations grouped by time and place, derived, with a manual
-  override.
+- **`trip`** — a manual override of the trips derived.
 - **`source_message`** — the Gmail id and which reservations it produced, so any
   row can be traced to its email.
 - **Merging.** Two messages about one booking (confirmation, then exchange)
@@ -269,10 +278,10 @@ element, and only the operator's app can load them. Loyalty balances.
 
 ## 8. First slice
 
-Gmail read every 15 minutes → kitinerary → a read-only itinerary (Trips), the
-mail nothing was found in (Not understood), and the link's status (Settings).
-Offline is the service worker's cache of the API for 30 days. Barcodes, the
-ticket files of providers whose email has none, and RxDB sync come next.
+Gmail read every 15 minutes → kitinerary → a read-only itinerary, the mail
+nothing was found in, and the link's status. Offline is the service worker's
+cache of the API for 30 days. The screens as they are:
+[`screens.md`](screens.md).
 
 **Real emails never enter this repository.** It will be public like the rest of
 the fleet's apps, and a booking ref plus a surname is enough to manage a

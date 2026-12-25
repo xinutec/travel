@@ -8,7 +8,7 @@ use chrono::{DateTime, Duration, Utc};
 use super::{Catch, StationWalk};
 use crate::tfl::{Arrival, Route, StopOrder};
 
-/// How many trains the card offers.
+/// How many trains the screen offers.
 const CATCHES: usize = 3;
 
 /// Nobody waits longer for a train. When nothing runs (Christmas Day), TfL's
@@ -35,7 +35,8 @@ fn goes_far_enough(orders: &StopOrders, r: &Route, a: &Arrival) -> bool {
 /// (the timetable's when the board has none), moved to the office by the same
 /// difference. A train the board says ends short of where the ride is left is
 /// not that route's; one whose end is unknown may be. Soonest there first;
-/// fewer changes win a tie.
+/// fewer changes win a tie, and one that leaves earlier only to arrive later
+/// is no choice at all.
 pub fn catches(
     routes: &[Route],
     arrivals: &[Arrival],
@@ -80,8 +81,18 @@ pub fn catches(
         .collect();
     out.sort_by_key(|c| (c.arrives, c.changes));
     out.dedup_by(|a, b| a.line == b.line && a.departs == b.departs);
+    let all = out.clone();
+    out.retain(|c| !all.iter().any(|better| beats(better, c)));
     out.truncate(CATCHES);
     out
+}
+
+/// Whether `a` leaves no earlier than `b` and is there no later, and one of
+/// the two is better.
+fn beats(a: &Catch, b: &Catch) -> bool {
+    a.leave_by >= b.leave_by
+        && a.arrives <= b.arrives
+        && (a.leave_by, b.arrives) > (b.leave_by, a.arrives)
 }
 
 /// The train the owner is on, the ride having begun at `began`. The board

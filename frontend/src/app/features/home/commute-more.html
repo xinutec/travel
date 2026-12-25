@@ -1,0 +1,57 @@
+@if (others().length) {
+  <table>
+    <thead>
+      <tr>
+        <th scope="col" colspan="2">{{ start() ? 'Or leave' : 'Or take the' }}</th>
+        <th scope="col">{{ there() }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of others(); track c.departs + c.line) {
+        <tr>
+          <td class="when">{{ when(c) }}</td>
+          <td class="train">
+            <span class="line" [style.--ride]="colour(c.line)">
+              {{ train(c) }}
+              @if (c.changes) {
+                <small>{{ c.changes }} {{ c.changes === 1 ? 'change' : 'changes' }}</small>
+              }
+            </span>
+          </td>
+          <td class="when">{{ clock(c.arrives) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (timetabled()) {
+  <p class="note soft"><mat-icon aria-hidden="true">schedule</mat-icon>By the timetable: TfL’s live board is silent</p>
+}
+@for (n of notices(); track n.line) {
+  @if (n.reason) {
+    <button
+      type="button"
+      class="note"
+      [class]="n.tone"
+      [attr.aria-expanded]="opened() === n.line"
+      (click)="opened.set(opened() === n.line ? null : n.line)"
+    >
+      <mat-icon aria-hidden="true">{{ n.icon }}</mat-icon>
+      <span>
+        {{ n.says }}
+        @if (opened() === n.line) {
+          <small>{{ n.reason }}</small>
+        }
+      </span>
+    </button>
+  } @else {
+    <p class="note" [class]="n.tone"><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon>{{ n.says }}</p>
+  }
+} @empty {
+  @if (notices()) {
+    <p class="note ok"><mat-icon aria-hidden="true">check_circle</mat-icon>Your lines are running well</p>
+  } @else {
+    <p class="note soft"><mat-icon aria-hidden="true">help_outline</mat-icon>TfL’s line status is not available</p>
+  }
+}

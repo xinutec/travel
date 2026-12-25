@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { scaffoldTitle } from '@xinutec/ui-scaffold';
 
 import { Unread as UnreadMessage } from '../../models';
 import { LoadState } from '../../shared/load-state';
@@ -31,4 +32,8 @@ export class Unread {
   readonly received = (iso: string) => RECEIVED.format(new Date(iso));
   /** The message in Gmail's web app. */
   readonly gmail = (id: string) => `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(id)}`;
+
+  constructor() {
+    scaffoldTitle(() => 'Not understood');
+  }
 }

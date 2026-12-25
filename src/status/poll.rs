@@ -222,7 +222,7 @@ pub async fn once(
         if !due(leg, prev.as_ref().map(|r| r.checked_at), now) {
             continue;
         }
-        // A station the ticket did not place is placed once, for the card.
+        // A station the ticket did not place is placed once, for the screen.
         if let Some(from) = leg.from.as_ref().filter(|p| p.geo.is_none()) {
             match client.boarding(from).await {
                 Ok(Some(at)) => crate::station_geo::remember(&app.pool, from, at).await?,
@@ -290,7 +290,7 @@ async fn tell(
     let (alerts, told) = changes(leg, status, &before, now);
     for alert in &alerts {
         to.send(alert).await?;
-        history::add(pool, user, now, &Entry::Alert { leg: key, alert }).await;
+        history::add(pool, user, now, &Entry::Alert { about: key, alert }).await;
     }
     if told != before {
         sqlx::query("UPDATE leg_status SET notified = ? WHERE user_id = ? AND leg_key = ?")

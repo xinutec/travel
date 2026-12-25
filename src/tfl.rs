@@ -6,9 +6,7 @@
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
 use chrono_tz::Europe::London;
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use ts_rs::TS;
 
 use crate::itinerary::Geo;
 
@@ -53,6 +51,8 @@ pub struct Route {
     pub changes: usize,
     /// The planner's own walk before the first ride, in minutes.
     pub walk_before: i64,
+    /// Its lines (TfL ids) in trouble where it rides them, not elsewhere.
+    pub disrupted: Vec<String>,
 }
 
 /// A train due at a station.
@@ -112,15 +112,26 @@ pub fn stop_order(answer: &Value) -> StopOrder {
 }
 
 /// A line not running as it should.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LineStatus {
+    /// TfL's line id: "metropolitan".
+    pub id: String,
     /// "Metropolitan".
     pub line: String,
-    /// TfL's words: "Minor Delays", "Part Suspended".
+    /// TfL's code for how it runs (`/Line/Meta/Severity`).
+    pub severity: i64,
+    /// TfL's words for it: "Minor Delays", "Part Suspended".
     pub status: String,
     /// TfL's explanation, when it gives one.
     pub reason: Option<String>,
+}
+
+impl LineStatus {
+    /// Enough to change plans: special service, closed, suspended, severely
+    /// delayed, reduced, by bus, or not running.
+    pub fn serious(&self) -> bool {
+        matches!(self.severity, 0..=8 | 11 | 16 | 20)
+    }
 }
 
 /// `path` with each `lat,lon` part as `…`: a journey's ends are the owner's
@@ -191,6 +202,14 @@ pub fn routes(answer: &Value) -> Vec<Route> {
                 arrives: london(text(j, &["arrivalDateTime"])?)?,
                 changes: rides.len() - 1,
                 walk_before,
+                disrupted: rides
+                    .iter()
+                    .filter(|l| l.get("isDisrupted") == Some(&Value::Bool(true)))
+                    .filter_map(|l| {
+                        let option = l.get("routeOptions")?.as_array()?.first()?;
+                        Some(text(option, &["lineIdentifier", "id"])?.to_string())
+                    })
+                    .collect(),
             })
         })
         .collect()
@@ -257,28 +276,34 @@ pub fn arrivals(answer: &Value) -> Vec<Arrival> {
     out
 }
 
-/// TfL's "Good Service".
-const GOOD_SERVICE: i64 = 10;
+/// TfL's codes for a line that runs: "Good Service", and those about access or
+/// news ("No Step Free Access", "No Issues", "Information").
+const RUNS: [i64; 4] = [10, 13, 18, 19];
 
-/// The lines in `answer` not on Good Service.
+/// The lines in `answer` not running as they should.
 pub fn troubles(answer: &Value) -> Vec<LineStatus> {
     answer
         .as_array()
         .into_iter()
         .flatten()
         .flat_map(|line| {
+            let id = text(line, &["id"]).unwrap_or_default().to_string();
             let name = text(line, &["name"]).unwrap_or_default().to_string();
             line.get("lineStatuses")
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .filter(|s| s.get("statusSeverity").and_then(Value::as_i64) != Some(GOOD_SERVICE))
-                .map(move |s| LineStatus {
-                    line: name.clone(),
-                    status: text(s, &["statusSeverityDescription"])
-                        .unwrap_or_default()
-                        .to_string(),
-                    reason: text(s, &["reason"]).map(str::to_string),
+                .filter_map(move |s| {
+                    let severity = s.get("statusSeverity")?.as_i64()?;
+                    (!RUNS.contains(&severity)).then(|| LineStatus {
+                        id: id.clone(),
+                        line: name.clone(),
+                        severity,
+                        status: text(s, &["statusSeverityDescription"])
+                            .unwrap_or_default()
+                            .to_string(),
+                        reason: text(s, &["reason"]).map(|r| r.trim().to_string()),
+                    })
                 })
                 .collect::<Vec<_>>()
         })

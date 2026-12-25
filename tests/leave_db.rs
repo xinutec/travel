@@ -225,6 +225,7 @@ async fn a_station_placed_once_places_every_ticket_that_names_it() {
     // A station of the same name in another country is another station.
     let elsewhere = travel::itinerary::Place {
         name: "Karlsruhe Hbf".into(),
+        town: None,
         country: Some("ZZ".into()),
         geo: None,
     };

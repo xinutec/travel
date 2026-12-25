@@ -1,23 +1,8 @@
 import { Call, Leg, When } from './models';
 
-const DAY = new Intl.DateTimeFormat('en-GB', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-const CLOCK = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'UTC',
-});
-
-/** A wall time's digits as a Date whose UTC fields ARE those digits, so
- *  formatting in UTC prints them back unchanged in any reader's zone. */
-function wall(local: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(local);
-  if (!m) return null;
-  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)));
+/** The zone of the reader's own clock. */
+export function readerZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
 /** "Paris" from "Europe/Paris". */
@@ -25,29 +10,72 @@ export function city(zone: string): string {
   return (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
 }
 
-/**
- * The day a moment falls on, as the document wrote it: "Thu 3 Dec". A UTC
- * instant with no wall time is dated in UTC, which is what is known.
- */
-export function dayOf(w: When): string {
-  const d = w.local ? wall(w.local) : w.utc ? new Date(w.utc) : null;
-  return d ? DAY.format(d) : '';
+/** An instant's clock time in a zone: "15:55". */
+export function clockIn(at: string | Date, zone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone }).format(
+    new Date(at),
+  );
 }
 
-/**
- * The clock time as the document wrote it, never moved into a zone it did not
- * name: "15:55 Paris time", "12:08" (no zone given), "11:08 UTC" (an instant
- * only). A date without a time gives "".
- */
-export function clockOf(w: When): string {
-  if (w.local) {
-    if (!w.local.includes('T')) return '';
-    const d = wall(w.local);
-    if (!d) return '';
-    return w.zone ? `${CLOCK.format(d)} ${city(w.zone)} time` : CLOCK.format(d);
-  }
-  if (w.utc) return `${CLOCK.format(new Date(w.utc))} UTC`;
-  return '';
+/** An instant's calendar day in a zone, as a day key: `YYYY-MM-DD`. */
+export function dayIn(at: string | Date, zone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: zone,
+  }).format(new Date(at));
+}
+
+/** A day key as a Date whose UTC fields are that day's. */
+function dateOf(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
+}
+
+/** Whole days from one day key to another. */
+export function daysFrom(a: string, b: string): number {
+  return Math.round((dateOf(b).getTime() - dateOf(a).getTime()) / 86_400_000);
+}
+
+const formatted = (day: string, options: Intl.DateTimeFormatOptions): string =>
+  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(dateOf(day));
+
+/** "Friday". */
+export function weekday(day: string): string {
+  return formatted(day, { weekday: 'long' });
+}
+
+/** " 2026", for a day of another year than `today`'s that is not close by. */
+function year(day: string, today: string): string {
+  const close = Math.abs(daysFrom(today, day)) < 60;
+  return close || day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${day.slice(0, 4)}`;
+}
+
+/** "today", "tomorrow", "Friday" within the week, else "12 March". */
+export function dayWord(day: string, today: string): string {
+  const days = daysFrom(today, day);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return days > 0 && days < 7 ? weekday(day) : formatted(day, { day: 'numeric', month: 'long' }) + year(day, today);
+}
+
+/** "Friday 12 March". */
+export function longDay(day: string, today: string): string {
+  return `${weekday(day)} ${formatted(day, { day: 'numeric', month: 'long' })}${year(day, today)}`;
+}
+
+/** From one day to another: "Friday to Sunday" within the week, "12–14 March",
+ *  "30 September – 8 October"; one day alone as itself. */
+export function span(first: string, last: string, today: string): string {
+  const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (first === last) return big(dayWord(first, today));
+  const near = (d: string) => daysFrom(today, d) >= 0 && daysFrom(today, d) < 7;
+  if (near(first) && near(last)) return `${big(dayWord(first, today))} to ${dayWord(last, today)}`;
+  const month = (d: string) => formatted(d, { month: 'long' });
+  const date = (d: string) => `${Number(d.slice(8))}`;
+  return first.slice(0, 7) === last.slice(0, 7)
+    ? `${date(first)}–${date(last)} ${month(last)}${year(last, today)}`
+    : `${date(first)} ${month(first)} – ${date(last)} ${month(last)}${year(last, today)}`;
 }
 
 /** When a call happens as things stand: expected when predicted, else timetabled. */
@@ -55,11 +83,8 @@ function actual(call: Call | null | undefined): string | null {
   return call ? (call.expected ?? call.scheduled) : null;
 }
 
-/**
- * When the leg leaves, as an instant: the live status's expected departure
- * when there is one, else the booked instant. Everything that counts down
- * reads this, so a late train is neither past nor gone.
- */
+/** When the leg leaves, as an instant: the live status's expected departure
+ *  when there is one, else the booked one, so a late train is not gone. */
 export function leavesAt(leg: Leg): string | null {
   return actual(leg.status?.departure) ?? leg.starts.utc;
 }
@@ -67,6 +92,36 @@ export function leavesAt(leg: Leg): string | null {
 /** When the leg arrives, as [`leavesAt`] does for leaving. */
 export function arrivesAt(leg: Leg): string | null {
   return actual(leg.status?.arrival) ?? leg.ends.utc;
+}
+
+/** One end of a leg as a clock on the wall there shows it. */
+export interface Clock {
+  /** "15:55" as things stand; nothing when only the day is known. */
+  time: string;
+  /** Whose clock it is; `null` when the document did not say. */
+  zone: string | null;
+  /** The instant, when it is known. */
+  at: string | null;
+}
+
+/**
+ * A booked moment, moved by what its call now says. A wall time stays its
+ * place's own: only an instant with no place is told by the reader's clock.
+ */
+export function clockAt(w: When, call: Call | null | undefined, reader: string): Clock {
+  const wall = w.local?.slice(11, 16) ?? '';
+  const at = actual(call) ?? w.utc;
+  if (!at) return { time: wall, zone: wall ? w.zone : null, at };
+  const zone = w.zone ?? (wall ? null : reader);
+  if (zone) return { time: clockIn(at, zone), zone, at };
+  // An offset but no zone: the wall time, moved as far as the instant is.
+  const moved = Date.parse(at) - Date.parse(w.utc ?? call?.scheduled ?? at);
+  return { time: clockIn(new Date(Date.parse(`${w.local}:00Z`) + moved), 'UTC'), zone, at };
+}
+
+/** Whether two zones' clocks read alike at an instant. */
+export function sameClock(at: string, a: string, b: string): boolean {
+  return a === b || clockIn(at, a) === clockIn(at, b);
 }
 
 /** Cancelled by the booking or by the operator's live data. */
@@ -94,43 +149,29 @@ export function isStale(leg: Leg, now: Date): boolean {
   return now.getTime() - Date.parse(s.checked_at) > (near ? STALE_NEAR_MS : STALE_FAR_MS);
 }
 
-/** How late a call runs, in whole minutes; `null` without a prediction. */
-export function minutesLate(call: Call | null | undefined): number | null {
+/** Fewer minutes than this off the timetable is on time. */
+const LATE_MIN = 3;
+
+/** How late a call runs, in whole minutes, when that is worth saying. */
+export function late(call: Call | null | undefined): number | null {
   if (!call?.expected) return null;
-  return Math.round((Date.parse(call.expected) - Date.parse(call.scheduled)) / 60_000);
+  const minutes = Math.round((Date.parse(call.expected) - Date.parse(call.scheduled)) / 60_000);
+  return minutes >= LATE_MIN ? minutes : null;
 }
 
-/** An instant's clock time in a zone (the reader's when none is named). */
-export function clockIn(utc: string, zone: string | null): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    ...(zone ? { timeZone: zone } : {}),
-  }).format(new Date(utc));
-}
-
-/** The latest moment the leg is known to touch, for past/upcoming. */
-function lastMoment(leg: Leg): { utc: string | null; local: string | null } {
-  const end = leg.ends.utc || leg.ends.local ? leg.ends : leg.starts;
-  return { utc: arrivesAt(leg) ?? (end === leg.starts ? leavesAt(leg) : null), local: end.local };
+/** The day a moment falls on where it happens, as a day key; none known, "". */
+export function dayKey(w: When, reader: string): string {
+  return w.local?.slice(0, 10) ?? (w.utc ? dayIn(w.utc, reader) : '');
 }
 
 /**
  * Over once its end has passed. A wall time without a zone is compared as a
- * date only, a day late at worst: a leg stays "upcoming" until the day after.
+ * day only, a day late at worst.
  */
-export function isPast(leg: Leg, now: Date): boolean {
-  const { utc, local } = lastMoment(leg);
-  if (utc) return new Date(utc).getTime() < now.getTime();
-  if (local) {
-    // The reader's calendar day, from local fields.
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return local.slice(0, 10) < today;
-  }
-  return false;
-}
-
-/** The group a leg is listed under: its starting day. */
-export function dayKey(leg: Leg): string {
-  return leg.starts.local?.slice(0, 10) ?? leg.starts.utc?.slice(0, 10) ?? '';
+export function isPast(leg: Leg, now: Date, reader: string): boolean {
+  const ends = leg.ends.utc ?? leg.ends.local;
+  const at = arrivesAt(leg) ?? (ends ? null : leavesAt(leg));
+  if (at) return Date.parse(at) < now.getTime();
+  const day = dayKey(ends ? leg.ends : leg.starts, reader);
+  return !!day && day < dayIn(now, reader);
 }

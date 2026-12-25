@@ -44,7 +44,7 @@ const GOES_ON: Duration = Duration::minutes(15);
 /// No commute takes longer than this from leaving.
 const LONGEST: Duration = Duration::hours(2);
 
-/// Aboard, the card stays until this after the train's arrival, unless the
+/// Aboard, the screen stays until this after the train's arrival, unless the
 /// owner is seen at the other end first.
 const AFTER_ARRIVAL: Duration = Duration::minutes(15);
 

@@ -11,9 +11,9 @@ export interface Kept<T> {
 
 const PREFIX = 'travel:kept:';
 
-export function keep<T>(name: string, value: T, now = new Date()): void {
+export function keep<T>(name: string, { value, at }: Kept<T>): void {
   try {
-    localStorage.setItem(PREFIX + name, JSON.stringify({ at: now.toISOString(), value }));
+    localStorage.setItem(PREFIX + name, JSON.stringify({ at: at.toISOString(), value }));
   } catch {
     // Storage full or refused: the worker's copy is still there.
   }

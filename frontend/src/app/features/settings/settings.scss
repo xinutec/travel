@@ -1,3 +1,9 @@
+:host {
+  display: grid;
+  gap: 0.75rem;
+  margin-inline: -0.75rem;
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -14,15 +20,13 @@
   }
 }
 
-.build {
-  margin-top: 1rem;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-mat-card + mat-card {
-  margin-top: 1rem;
-}
-
-app-saved-place-card {
-  display: block;
-  margin-top: 1rem;
+// The build, on the text's edge under the cards.
+:host > .hint {
+  margin: 0.5rem 0.75rem;
 }

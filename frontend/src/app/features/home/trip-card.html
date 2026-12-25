@@ -1,0 +1,14 @@
+<a [routerLink]="['/trip', trip().id]">
+  <mat-card matRipple>
+    <mat-card-content>
+      <p class="dates">{{ dates() }}</p>
+      <p class="title">{{ trip().title }}</p>
+      @if (begins(); as b) {
+        <p class="begins">{{ b }}</p>
+      }
+      @if (line().length) {
+        <app-trip-strokes [line]="line()" />
+      }
+    </mat-card-content>
+  </mat-card>
+</a>

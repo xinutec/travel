@@ -1,0 +1,34 @@
+mat-card-content {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+}
+
+mat-icon {
+  margin-top: 0.125rem;
+}
+
+p {
+  margin: 0;
+}
+
+.answer {
+  font: var(--type-lead);
+  font-weight: 500;
+}
+
+.why {
+  margin-top: 0.125rem;
+  font: var(--type-fact);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.ok .answer,
+.ok mat-icon {
+  color: var(--ok);
+}
+
+.act .answer,
+.act mat-icon {
+  color: var(--mat-sys-error);
+}
