@@ -58,10 +58,22 @@ function faint([text, mark]: [number, number]): string[] {
   return tokens.length ? poor : ['no colour tokens found: the check measures nothing'];
 }
 
+/** Runs in the page: done once no colour is fading. Material fades a label's
+ *  when the scheme changes, and halfway it is neither scheme's; one fade's end
+ *  can start another, in what inherits from it. */
+async function settled(): Promise<void> {
+  for (;;) {
+    const fades = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    if (!fades.length) return;
+    await Promise.allSettled(fades.map((a) => a.finished));
+  }
+}
+
 /** Everything on the page is readable, in the light and in the dark. */
 export async function expectReadable(page: Page): Promise<void> {
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme });
+    await page.evaluate(settled);
     expect(await page.evaluate(faint, [TEXT, MARK] as [number, number]), colorScheme).toEqual([]);
   }
 }
