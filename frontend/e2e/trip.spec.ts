@@ -63,6 +63,34 @@ test('trip — one no longer booked says so', async ({ page }) => {
   await expect(page.getByText('This trip is no longer booked.')).toBeVisible();
 });
 
+// How the trip will go, or went: each screen the home screen has for it, in
+// order, at a time while it lasts.
+test('trip — walked through, moment by moment', async ({ page }, testInfo) => {
+  await mock(page, { itinerary: TICKETED }, BEFORE);
+  await page.goto(TRIP_PAGE);
+  await page.getByRole('button', { name: 'Walk through it, moment by moment' }).click();
+  const answer = page.locator('app-big-answer');
+  const later = page.getByRole('button', { name: 'The moment after' });
+  await expect(answer).toContainText('Tomorrow, be at London St Pancras by');
+  await expect(page.getByRole('button', { name: 'The moment before' })).toBeDisabled();
+  const at = page.locator('footer small');
+  const steps = Number((await at.innerText()).split(' of ')[1]);
+  const says: string[] = [];
+  for (let step = 2; step <= steps; step++) {
+    await later.click();
+    await expect(at).toHaveText(`${step} of ${steps}`);
+    says.push(await answer.locator('.say').innerText());
+    await expectCleanLayout(page, testInfo);
+  }
+  await expect(later).toBeDisabled();
+  expect(says).toEqual(expect.arrayContaining(['Gates close', 'In Paris at', 'In Strasbourg until']));
+  expect(says.at(-1)).toBe('In London at');
+  await page.keyboard.press('ArrowLeft');
+  await expect(at).toHaveText(`${steps - 1} of ${steps}`);
+  await page.getByRole('button', { name: 'back' }).click();
+  await expect(page.getByRole('heading', { name: 'Friday 8 March' })).toBeVisible();
+});
+
 // At the gate: the code drawn on the phone, the seat and the reference under
 // it, a second ticket a swipe away, and the operator's own PDF.
 test('ticket — opens full screen with its code', async ({ page }, testInfo) => {

@@ -1,5 +1,15 @@
 import { Call, Leg, When } from './models';
 
+const made = new Map<string, Intl.DateTimeFormat>();
+
+/** `at` in words; each formatter is made once, which costs far more than its use. */
+function format(at: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
+  const key = locale + JSON.stringify(options);
+  const formatter = made.get(key) ?? new Intl.DateTimeFormat(locale, options);
+  made.set(key, formatter);
+  return formatter.format(at);
+}
+
 /** The zone of the reader's own clock. */
 export function readerZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -12,19 +22,12 @@ export function city(zone: string): string {
 
 /** An instant's clock time in a zone: "15:55". */
 export function clockIn(at: string | Date, zone: string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone }).format(
-    new Date(at),
-  );
+  return format(new Date(at), 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone });
 }
 
 /** An instant's calendar day in a zone, as a day key: `YYYY-MM-DD`. */
 export function dayIn(at: string | Date, zone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: zone,
-  }).format(new Date(at));
+  return format(new Date(at), 'en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: zone });
 }
 
 /** A day key as a Date whose UTC fields are that day's. */
@@ -38,7 +41,7 @@ export function daysFrom(a: string, b: string): number {
 }
 
 const formatted = (day: string, options: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(dateOf(day));
+  format(dateOf(day), 'en-GB', { ...options, timeZone: 'UTC' });
 
 /** "Friday". */
 export function weekday(day: string): string {

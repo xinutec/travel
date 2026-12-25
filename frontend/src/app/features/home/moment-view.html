@@ -1,0 +1,37 @@
+@let m = moment();
+@if (m.answer; as answer) {
+  <app-big-answer [answer]="answer" />
+}
+@for (c of cancelled(); track c) {
+  <p class="wrong"><mat-icon aria-hidden="true">error</mat-icon>{{ c }}</p>
+}
+@if (m.track; as track) {
+  <app-way-track [track]="track" />
+}
+@if (m.aboard; as leg) {
+  @if (leg.seat || leg.tickets.length) {
+    <div class="seat">
+      <span>{{ leg.seat ?? 'Your ticket' }}</span>
+      @if (leg.tickets.length) {
+        <button mat-icon-button [attr.aria-label]="'Ticket for ' + legName(leg)" (click)="tickets.open(leg)">
+          <mat-icon>qr_code_2</mat-icon>
+        </button>
+      }
+    </div>
+  }
+}
+@if (m.ticket; as leg) {
+  <app-ticket-card class="wide" [leg]="leg" />
+}
+@if (m.change; as change) {
+  <app-change-card class="wide" [change]="change" />
+}
+@if (m.walk; as walk) {
+  <app-walk-sketch [walk]="walk" [fix]="fix()" />
+}
+@if (m.commute; as commute) {
+  <app-commute-more [commute]="commute" />
+}
+@if (rows().length) {
+  <app-day-line [rows]="rows()" [reader]="reader()" />
+}

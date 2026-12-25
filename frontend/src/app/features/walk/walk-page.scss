@@ -1,0 +1,39 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  // The screen under the bar, so the steps stand at its foot.
+  min-height: calc(100dvh - 3.5rem - 2rem);
+  padding-top: 0.75rem;
+}
+
+app-moment {
+  flex: 1;
+  align-content: start;
+}
+
+footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 1.5rem -1.5rem -2rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
+
+  p {
+    margin: 0;
+    font: var(--type-stop-time);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  small {
+    display: block;
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

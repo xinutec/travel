@@ -39,6 +39,11 @@ clock, in this order:
 
 Below that: the rest of the day as a line, the trips booked, what is past.
 
+A trip can be walked through screen by screen (▶ on its page), before it or
+after: the same moments, each at a time while it lasts, by the clock of where
+the traveller then is (`frontend/src/app/walk-through.ts`). What the server only
+knows live, the commute and being at the station, is not in it.
+
 ## The line
 
 One shape for every way of getting somewhere: a ring where it stops, dots on

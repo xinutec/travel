@@ -269,7 +269,7 @@ function untimedAnswer(leg: Leg): Answer {
 
 /** "5 days", "3 weeks", "2 months". */
 function howLong(days: number): string {
-  if (days < 14) return `${days} ${days === 1 ? 'day' : 'days'}`;
+  if (days < 14) return `${days} days`;
   if (days < 61) return `${Math.floor(days / 7)} weeks`;
   return `${Math.floor(days / 30.44)} months`;
 }
@@ -393,11 +393,12 @@ export function momentOf(
 
   const ahead = trips.find((t) => t.first > today);
   if (!ahead) return NOTHING;
+  const days = daysFrom(today, ahead.first);
   return {
     ...NOTHING,
     answer: {
-      say: 'Next trip in',
-      value: howLong(daysFrom(today, ahead.first)),
+      say: days === 1 ? 'Next trip' : 'Next trip in',
+      value: days === 1 ? 'tomorrow' : howLong(days),
       lead: longDay(ahead.first, today),
       rest: null,
       wrong: null,

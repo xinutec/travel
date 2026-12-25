@@ -1,0 +1,39 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+// Cards reach further out than words, so their own words line up nearer.
+.wide {
+  margin-inline: -0.75rem;
+}
+
+.wrong {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  font: var(--type-fact);
+  font-weight: 500;
+  color: var(--mat-sys-error);
+}
+
+.seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  font: var(--type-stop);
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    background: var(--mat-sys-surface-container);
+    box-shadow: var(--lift);
+  }
+}

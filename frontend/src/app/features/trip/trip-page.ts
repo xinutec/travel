@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { scaffoldTitle } from '@xinutec/ui-scaffold';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { ScaffoldActions, scaffoldTitle } from '@xinutec/ui-scaffold';
 
 import { Itinerary } from '../../itinerary';
 import { dayLine, daysOf } from '../../line';
@@ -13,7 +16,7 @@ import { dayIn, longDay } from '../../when';
 @Component({
   selector: 'app-trip-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayLine, LoadState],
+  imports: [RouterLink, MatButtonModule, MatIconModule, ScaffoldActions, DayLine, LoadState],
   templateUrl: './trip-page.html',
   styleUrl: './trip-page.scss',
 })

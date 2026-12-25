@@ -2,6 +2,7 @@
   "routes": [
     "/",
     "/trip/:id",
+    "/trip/:id/walk",
     "/settings",
     "/unread"
   ]

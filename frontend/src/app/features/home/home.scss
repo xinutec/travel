@@ -70,7 +70,6 @@ h2 {
   }
 }
 
-.wrong,
 .note {
   display: flex;
   align-items: center;
@@ -79,19 +78,13 @@ h2 {
   font: var(--type-fact);
   color: var(--mat-sys-on-surface-variant);
   text-decoration: none;
+
+  button {
+    margin-left: auto;
+  }
 }
 
-.wrong {
-  font-weight: 500;
-  color: var(--mat-sys-error);
-}
-
-.note button {
-  margin-left: auto;
-}
-
-// A seat, or a ticket with no day, and the ticket beside it.
-.seat {
+.undated {
   display: flex;
   align-items: center;
   justify-content: space-between;

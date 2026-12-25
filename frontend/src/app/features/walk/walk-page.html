@@ -1,0 +1,23 @@
+<app-load-state
+  [loading]="it.loading()"
+  [failed]="it.failed()"
+  failedText="Could not load your trips."
+  [empty]="!step()"
+  emptyText="This trip is no longer booked."
+  (retry)="it.reload()"
+/>
+@if (step(); as s) {
+  <app-moment [moment]="s.moment" [now]="s.at" [reader]="s.reader" />
+  <footer>
+    <button mat-icon-button aria-label="The moment before" [disabled]="index() === 0" (click)="go(-1)">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <p>
+      {{ when() }}
+      <small>{{ index() + 1 }} of {{ steps().length }}</small>
+    </p>
+    <button mat-icon-button aria-label="The moment after" [disabled]="index() === steps().length - 1" (click)="go(1)">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </footer>
+}
