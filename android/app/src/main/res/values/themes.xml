@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Full-bleed window, no action bar — the WebView is the whole UI. A framework
-         theme so this module needs no AppCompat/Material dependency. Black behind the
-         bars + on launch to match the dark UI (no white flash). -->
-    <style name="Theme.Travel" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+         theme so this module needs no AppCompat/Material dependency.
+
+         Light here and dark in values-night, so the app follows the phone: a
+         WebView tells its page `prefers-color-scheme` by whether the app's theme
+         is a light one, and by nothing else. On light paper the bars' icons are
+         dark. -->
+    <style name="Theme.Travel" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 </resources>

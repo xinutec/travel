@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.view.WindowManager
 import android.webkit.CookieManager
@@ -28,8 +29,8 @@ import java.net.URL
  * fleet's shared [WebShellActivity]. Reachable over the VPN only and behind a
  * Nextcloud sign-in; the WebView keeps the session cookie, so it is a one-time login.
  *
- * Adds one thing the shell does not: the page's location, so the Next card can
- * tell when you are already at the station. It goes to travel's own page only,
+ * Adds one thing the shell does not: the page's location, so it can tell when
+ * you are already at the station. It goes to travel's own page only,
  * stays on the phone (the page compares it with the station; nothing is sent),
  * and refusing it leaves the app working as before.
  *
@@ -55,6 +56,15 @@ class MainActivity : WebShellActivity() {
             pendingLocation = null
             callback.invoke(origin, granted.values.any { it }, false)
         }
+
+    /** The page's paper from the start, light or dark as the phone is; the shell's
+     *  black would flash before a light page. */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val paper = getColor(R.color.paper)
+        web.setBackgroundColor(paper)
+        root.setBackgroundColor(paper)
+    }
 
     override fun createWebChromeClient() = TravelWebChromeClient()
 

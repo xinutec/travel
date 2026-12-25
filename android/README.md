@@ -20,18 +20,19 @@ Nothing but the address and the login hop; everything else is the shell's.
   app can never sign in. Every other link opens in the real browser.
 - The shell handles insets, bars painted from the page's surface colour, Back
   through the SPA history, and reopening on the last in-app page.
+- Light or dark follows the phone: a WebView tells its page
+  `prefers-color-scheme` by whether the app's theme is a light one, so the theme
+  is light in `values` and dark in `values-night`.
 
 Runs on any Android 8+ (minSdk 26) device.
 
 ## The icon
 
-A suitcase on travel's red (`#C62828`), the colour of its theme and the one
-launcher colour no other fleet app uses. The
-launcher icon is the source: `frontend/public/icon.svg` is generated from it
-(`nix run ../dev-lint#dev-lint -- --icons .`), and the page's `theme-color`
-matches.
+A suitcase on travel's red (`#C62828`), the one launcher colour no other fleet
+app uses. The launcher icon is the source: `frontend/public/icon.svg` is
+generated from it (`nix run ../dev-lint#dev-lint -- --icons .`).
 
 ## Install
 
 The Pixel's install plan builds and installs it when its version is behind:
-`plan-run android-pixel9 --settings plan/settings.json --apply` in xinutec-infra.
+`plan-run android-pixel11 --settings plan/settings.json --apply` in xinutec-infra.
