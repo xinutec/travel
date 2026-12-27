@@ -35,6 +35,7 @@ pub mod state;
 pub mod station_geo;
 pub mod stations;
 pub mod status;
+pub mod swiss;
 pub mod tfl;
 pub mod token;
 pub mod towns;

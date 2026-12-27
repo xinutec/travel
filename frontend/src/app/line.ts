@@ -1,6 +1,6 @@
 import { lineColour, rideColour } from './colour';
 import { Call, Leave, Leg, Walk } from './models';
-import { legId, legName, placeName } from './names';
+import { gatesClose, legId, legName, placeName } from './names';
 import { duration, isRide, onwardOf, samePlace } from './timeline';
 import {
   Clock,
@@ -107,7 +107,7 @@ function across(way: Leave, id: string, zone: string, facts: Fact[], end: Omit<D
 function deadlines(leg: Leg, zone: string): Fact[] {
   const due = leg.be_there;
   if (!due || due.source === 'departure') return [];
-  const gates = due.gates ? [soft(`gates close ${clockIn(due.gates, zone)}`)] : [];
+  const gates = due.gates ? [soft(`${gatesClose(leg).toLowerCase()} ${clockIn(due.gates, zone)}`)] : [];
   return [soft(`be there by ${clockIn(due.utc, zone)}`), ...gates];
 }
 

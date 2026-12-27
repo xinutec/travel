@@ -8,6 +8,7 @@ mod gmail_link;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use base64::Engine;
 use chrono::Utc;
 use http_body_util::BodyExt;
 use serde_json::Value;
@@ -208,6 +209,43 @@ async fn a_eurostar_confirmation_kitinerary_cannot_read_is_read_and_shown() {
             .iter()
             .all(|m| m["gmail_id"] != "m5")
     );
+}
+
+/// SWISS's confirmation says what is booked in a calendar file, sent as mail
+/// sends files.
+#[tokio::test]
+async fn a_swiss_booking_is_read_from_its_calendar_file() {
+    let (pool, _guard) = common::setup(OWNER).await;
+    let calendar = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20300307T111000Z\r\n\
+        DTEND:20300307T124000Z\r\nDESCRIPTION:Booking reference: TESTLX \\n Flight number: LX 9999 \
+        \\n Departure - Date: 07 Mar 2030 \\n Time: 12:10 \\n From: Geneva (GVA) \\n Arrival \\n \
+        Date: 07 Mar 2030 \\n Time: 13:40 \\n At: Rome (FCO) \\n\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let raw = format!(
+        "From: SWISS Booking <booking@information.swiss.com>\r\n\
+         Subject: Thank you for booking with us | From Geneva to Rome on 7 March 2030\r\n\
+         MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n\
+         --b\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Thank you</p>\r\n\
+         --b\r\nContent-Type: text/X-vCalendar\r\nContent-Transfer-Encoding: base64\r\n\
+         Content-Disposition: attachment; filename=\"1_GVA-FCO.ics\"\r\n\r\n{}\r\n--b--\r\n",
+        base64::engine::general_purpose::STANDARD.encode(calendar)
+    );
+    let id = store(
+        &pool,
+        OWNER,
+        &Message {
+            id: "m6".into(),
+            received_at: Utc::now(),
+            raw: raw.into_bytes(),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(extract_one(&pool, &stub(), "stub 1", id).await.unwrap());
+    let legs = get(&app(pool.clone()), &pool, OWNER, "/api/itinerary").await;
+    let flight = &legs[0];
+    assert_eq!(flight["name"], "LX 9999", "{legs}");
+    assert_eq!(flight["starts"]["utc"], "2030-03-07T11:10:00Z");
+    assert_eq!(flight["be_there"]["utc"], "2030-03-07T09:10:00Z");
 }
 
 /// Alerts go to the owner, and Settings points them at the topic to

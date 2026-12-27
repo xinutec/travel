@@ -1,5 +1,5 @@
 import { Bound, Commute, Leave, Leg, Walk } from './models';
-import { legId, legName, placeName } from './names';
+import { gatesClose, legId, legName, placeName } from './names';
 import { Fix, Next, duration, isRide, next, riding, until } from './timeline';
 import { LONDON, Track, commuteTrack, homeTrack, rideTrack } from './track';
 import { Trip, isOver } from './trips';
@@ -154,7 +154,7 @@ function gateAnswer(n: Next, now: Date, reader: string): Answer {
   const gates = n.stage === 'gates';
   const verb = isRide(leg) ? 'Leaves' : 'Starts';
   return {
-    say: gates ? 'Gates close' : `${verb} at`,
+    say: gates ? gatesClose(leg) : `${verb} at`,
     value: gates ? clockIn(n.at, zone) : departs,
     lead: countdown(n.at, now, zone, reader),
     rest: list(gates && `leaves ${departs}`, leaves(leg)),

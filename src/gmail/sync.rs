@@ -14,7 +14,7 @@ use sqlx::MySqlPool;
 use super::{GmailError, access_token, message, search, sender_and_subject};
 use crate::config::GmailConfig;
 use crate::state::AppState;
-use crate::{booking, eurostar, extract, sncf, trainline};
+use crate::{booking, eurostar, extract, sncf, swiss, trainline};
 
 /// Between messages, so a first run's hundreds of fetches stay polite. Gmail
 /// also meters a per-user quota a minute; hitting it waits (`super::get`).
@@ -111,6 +111,9 @@ pub async fn extract_one(
         Ok(json) if json == "[]" && trainline::applies(&sender, &subject) => {
             (Some(read_trainline(&raw).unwrap_or(json)), None)
         }
+        Ok(json) if json == "[]" && swiss::applies(&sender, &subject) => {
+            (Some(read_swiss(&subject, &raw).unwrap_or(json)), None)
+        }
         Ok(json) => (Some(json), None),
         Err(e) => (None, Some(format!("{e:#}"))),
     };
@@ -157,16 +160,24 @@ fn read_trainline(raw: &[u8]) -> Option<String> {
     serde_json::to_string(&[found]).ok()
 }
 
+/// Flights booked with SWISS, or one's delay, read by [`swiss::read_message`].
+fn read_swiss(subject: &str, raw: &[u8]) -> Option<String> {
+    let msg = mail_parser::MessageParser::default().parse(raw)?;
+    let found = swiss::read_message(subject, &msg.body_html(0)?, &swiss::calendars(&msg))?;
+    serde_json::to_string(&found).ok()
+}
+
 /// What reads the mail, as stored beside each result: kitinerary and this
 /// app's own readers. A change to either reads every message again.
 pub async fn readers(binary: &str) -> Result<String> {
     Ok(format!(
-        "{} + {} + {} + {} + {}",
+        "{} + {} + {} + {} + {} + {}",
         extract::version(binary).await?,
         eurostar::VERSION,
         trainline::VERSION,
         sncf::VERSION,
-        booking::VERSION
+        booking::VERSION,
+        swiss::VERSION
     ))
 }
 

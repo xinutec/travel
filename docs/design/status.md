@@ -51,7 +51,8 @@ names for phase 2; a MOTIS server at `api.transitous.org`):
 | Trainline `comms.trainline.com` | "Your train is delayed": the journey's day, each end's booked time and station, and its new time | HTML in English (the plain-text part is French and says less), no booking reference or train number |
 | SNCF `infos.sncf-voyageurs.com` | train number, date, and either a new time or a note ("about 15 minutes longer") | bilingual prose |
 | DB `deutschebahn.com` | train, station, scheduled and new time, platform, for every leg of the journey | structured text |
-| SWISS, Air Canada | flight delays | prose |
+| SWISS `information.swiss.com` | "Delay of your flight": the flight, its old times and its new ones | HTML, each value after its label |
+| Air Canada | flight delays | prose |
 
 Email is late (it is sent when someone at the operator decides to) and says
 less. It is the source where the open data is wrong or absent: Eurostar now,
@@ -97,11 +98,11 @@ and flights.
 itinerary merge). Of an email and a look-up, the newer word on how the train
 runs wins (`status::newer`). A timetable without real-time data, all that
 Transitous has of Eurostar, is no such word: looked up every two minutes, it
-only adds its platforms to what the email said. Eurostar's and Trainline's are read now. Trainline's
-names no booking: its HTML gives the journey's day, each end's booked wall
-time and station and the new time; it attaches to the one train booked then,
-between those stations, with the new times placed in that train's zones, or
-to none.
+only adds its platforms to what the email said. Eurostar's, Trainline's and
+SWISS's are read now. Trainline's names no booking: its HTML gives the journey's
+day, each end's booked wall time and station and the new time; it attaches to
+the one train booked then, between those stations, with the new times placed in
+that train's zones, or to none.
 
 **Messages** (`src/alerts.rs`). Each minute, what is known of a train being
 followed, by a look-up or an email, is held against what the owner was last

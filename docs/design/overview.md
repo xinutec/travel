@@ -81,7 +81,10 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   Eurostar's booking and exchange confirmations: reference, class, date,
   stations, times and seat, in the order the email always gives them. A value
   that does not read gives nothing, and the message stays under "Not
-  understood". A time gets a zone only from a station it knows. The stored
+  understood". A time gets a zone only from a station it knows. Others read
+  Trainline's delays, SNCF's bookings, Booking.com's stays, and SWISS's flights
+  (`src/swiss.rs`): its confirmation carries a calendar file for each, with the
+  times a boarding pass lacks, and long before one is issued. The stored
   version is kitinerary's plus each reader's, so a change to either re-reads
   every message.
 - **A newer statement replaces an older one.** A Eurostar confirmation states
@@ -92,7 +95,9 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   as advice and folded into its leg (matched by reference, day and departure
   station, so a day trip's two legs each get their own), the newer of two
   winning. Without one, the server's rules apply (`src/be_there.rs`): per
-  operator, departure zone and fare, each with its source. Each leg carries
+  operator, departure zone, fare and how far a flight goes, each with its
+  source. Between two flights the gate counts, not the hours an airport asks
+  of those who come from the town. Each leg carries
   the result, so the screen and the leave-time planner agree; the booking's
   details say which it used.
 - **When to leave.** The owner's newest OwnTracks position is read from

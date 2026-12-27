@@ -5,7 +5,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde_json::json;
 use travel::be_there::be_there;
 use travel::change::{meeting, pairs};
-use travel::itinerary::{Geo, Leg, legs};
+use travel::itinerary::{Geo, Kind, Leg, legs};
 use travel::leave::Leave;
 use travel::status::{Call, Status};
 use travel::walks::Walk;
@@ -216,6 +216,33 @@ fn it_is_missed_when_its_last_moment_is_past() {
     on.leave = Some(leave("12:42"));
     assert!(!missed(&late(into.clone(), 70), &on));
     assert!(missed(&late(into, 71), &on));
+}
+
+#[test]
+fn between_two_flights_it_is_until_the_gate_not_the_hours_an_airport_asks() {
+    let flight = |mut leg: Leg| {
+        leg.kind = Kind::Flight;
+        leg.provider = Some("SWISS".into());
+        leg.be_there = be_there(&leg);
+        leg
+    };
+    let into = flight(train(
+        "LX 1",
+        ("Rome", "08:30"),
+        ("Zürich Airport", "10:00"),
+    ));
+    let on = flight(train(
+        "LX 2",
+        ("Zürich Airport", "11:00"),
+        ("Oslo", "13:20"),
+    ));
+    assert_eq!(on.be_there.as_ref().unwrap().utc, utc("09:00"));
+    assert_eq!(spare(&into, &on), Some(45));
+    assert!(
+        meeting(&late(into, 46), &on, Duration::zero())
+            .unwrap()
+            .missed()
+    );
 }
 
 #[test]

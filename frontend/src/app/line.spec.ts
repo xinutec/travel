@@ -11,6 +11,7 @@ import {
   concert,
   eurostar,
   eurostarBack,
+  flight,
   hotel,
   lateBy,
   leg,
@@ -88,6 +89,13 @@ describe('a day as a line', () => {
     // There already: only the train.
     const there = [eurostar, { ...tgvSouth, here_until: '2030-03-08T14:55:00Z' }];
     expect(line(there, FRIDAY)[2].title).toBe('TGV 6619');
+  });
+
+  it('is due at an airport, and at one gate', () => {
+    expect(line([flight], '2030-04-05').map(says)).toEqual([
+      '12:10 LX 9999 | from Geneva Airport | Seat 14C | be there by 10:10 | gate closes 11:55 | >ride',
+      '13:40 Rome–Fiumicino Leonardo da Vinci | >end',
+    ]);
   });
 
   it('says how the trains run', () => {

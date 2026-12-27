@@ -279,7 +279,12 @@ fn place(v: Option<&Value>) -> Option<Place> {
     let v = v?;
     if let Some(a) = text(v, "iataCode").and_then(|c| crate::airports::by_code(&c)) {
         return Some(Place {
-            name: a.name.to_string(),
+            // Named after its town alone, it says that it is the airport.
+            name: if a.name == a.town {
+                format!("{} Airport", a.name)
+            } else {
+                a.name.to_string()
+            },
             town: Some(a.town.to_string()),
             country: Some(a.country.to_string()),
             geo: Some(a.geo),

@@ -21,8 +21,8 @@ start, of which about 10 must stay (see "Out of scope").
 ### Done — see what is booked, and when to go
 
 Bookings from Gmail (kitinerary, and travel's own readers for Eurostar,
-Trainline, SNCF and Booking.com); tickets offline, from PDF tickets and Wallet
-passes; one screen that says what matters now, and each trip as a line
+Trainline, SNCF, Booking.com and SWISS); tickets offline, from PDF tickets and
+Wallet passes; one screen that says what matters now, and each trip as a line
 ([`design/screens.md`](design/screens.md)): where to be by when, from the
 operator's own advice or a rule, then gates, then departure, and whether a
 change still fits; live status for trains from Transitous, the boarding
@@ -40,9 +40,10 @@ by sender.
 
 So the operators' apps can go.
 
-- Readers for the senders that give nothing yet: Marriott, the airlines; and
-  the operators' own delay emails (DB, SNCF) as a status.
-- Live status for flights.
+- Readers for the senders that give nothing yet: the airlines but SWISS; and
+  the operators' own delay emails (DB, SNCF, Air Canada) as a status.
+- Flights as trains are: when to leave for the airport, live status, and
+  messages. A SWISS delay is on the screen from its email.
 - Trips in the calendar, over Nextcloud's CalDAV (parked: the view first).
 
 ### 2. Plan

@@ -11,6 +11,7 @@ import {
   concert,
   eurostar,
   eurostarBack,
+  flight,
   hotel,
   lateBy,
   leg,
@@ -137,6 +138,16 @@ describe('a trip, moment by moment', () => {
       'in 36 min',
       '!45 min late',
     ]);
+  });
+});
+
+describe('a flight', () => {
+  it('is hours at the airport, with the pass in hand, and its own gate', () => {
+    const at = (t: string) => moment(`2030-04-05T${t}:00Z`, [flight], null, 'Europe/Zurich');
+    expect(says(at('06:30'))).toEqual(['Rome', 'Be at Geneva Airport by 10:10', 'in 1 h 40', 'LX 9999 at 12:10']);
+    expect(says(at('08:15'))).toEqual(['Geneva Airport', 'Gate closes 11:55', 'in 1 h 40', 'leaves 12:10']);
+    expect(at('08:15').ticket).toBe(flight);
+    expect(says(at('09:56')).slice(0, 2)).toEqual(['Geneva Airport', 'Leaves at 12:10']);
   });
 });
 

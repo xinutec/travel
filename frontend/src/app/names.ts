@@ -21,6 +21,11 @@ export function placeName(place: Place | null | undefined): string {
   return place?.name.replace(/ Int['’]l$/, '') ?? '';
 }
 
+/** What shuts before a ride leaves: a station's gates, or a flight's own. */
+export function gatesClose(leg: Leg): string {
+  return leg.kind === 'flight' ? 'Gate closes' : 'Gates close';
+}
+
 /** Names a leg across refreshes. */
 export function legId(leg: Leg): string {
   return [leg.kind, leg.reference, leg.name, leg.starts.utc ?? leg.starts.local].join('|');

@@ -106,3 +106,48 @@ fn without_a_booked_instant_there_is_nothing_to_say() {
     leg.starts.utc = None;
     assert_eq!(be_there(&leg), None);
 }
+
+/// A SWISS flight from Geneva at 12:10 there (11:10Z).
+fn swiss(to: &str) -> Leg {
+    let one = json!([{
+        "@type": "FlightReservation",
+        "reservationNumber": "TESTLX",
+        "reservationFor": {
+            "@type": "Flight",
+            "flightNumber": "9999",
+            "airline": {"@type": "Airline", "iataCode": "LX", "name": "SWISS"},
+            "departureAirport": {"@type": "Airport", "iataCode": "GVA"},
+            "arrivalAirport": {"@type": "Airport", "iataCode": to},
+            "departureTime": {"@type": "QDateTime", "@value": "2030-03-07T12:10:00+01:00", "timezone": "Europe/Zurich"}
+        }
+    }]);
+    legs(&one.to_string(), travel::ids::SourceMessageId(1))
+        .unwrap()
+        .remove(0)
+}
+
+#[test]
+fn a_flight_is_two_hours_or_three_by_how_far_it_goes() {
+    let says = |to: &str| {
+        let b = be_there(&swiss(to)).unwrap();
+        // Whichever it is, its gate closes a quarter of an hour before.
+        assert_eq!(b.gates, Some(utc("2030-03-07T10:55:00Z")), "{to}");
+        (b.utc, b.says.unwrap())
+    };
+    let short = (
+        utc("2030-03-07T09:10:00Z"),
+        "SWISS’s usual for a short flight".to_string(),
+    );
+    let long = (
+        utc("2030-03-07T08:10:00Z"),
+        "SWISS’s usual for a long flight".to_string(),
+    );
+    for (to, usual) in [
+        ("FCO", &short),
+        ("CAI", &short),
+        ("DXB", &long),
+        ("JFK", &long),
+    ] {
+        assert_eq!(&says(to), usual, "{to}");
+    }
+}

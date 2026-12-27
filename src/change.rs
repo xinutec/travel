@@ -7,7 +7,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::be_there::Source;
-use crate::itinerary::{Leg, Place};
+use crate::itinerary::{Kind, Leg, Place};
 use crate::leave::{JOURNEY_GAP, OFF_THE_TRAIN, THERE_M, arrives, delay_moves, target};
 use crate::status::transitous::metres;
 
@@ -104,13 +104,15 @@ pub fn meeting(a: &Leg, b: &Leg, later: Duration) -> Option<Meeting> {
     let by = b.be_there.as_ref()?;
     // Due as advised for it, or else when it leaves as things stand.
     let planned = by.utc + delay_moves(b);
-    let due = match by.source {
-        Source::Departure => leaves(b)?,
-        Source::Operator | Source::Rule => planned,
-    };
     let closes = match by.gates {
         Some(gates) => gates + delay_moves(b),
         None => leaves(b)?,
+    };
+    let due = match by.source {
+        Source::Departure => leaves(b)?,
+        // Hours at an airport are for getting in from the town.
+        _ if b.kind == Kind::Flight => closes,
+        Source::Operator | Source::Rule => planned,
     };
     let out = arrives + OFF_THE_TRAIN;
     let (there, left) = if let Some(walk) = &b.walk {

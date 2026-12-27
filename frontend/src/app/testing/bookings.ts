@@ -133,6 +133,26 @@ export const eurostarBack = leg({
 });
 export const TRIP = [eurostar, tgv, hotel, tgvBack, eurostarBack];
 
+/** A flight to Rome, two hours of Geneva Airport before it. */
+export const flight = leg({
+  kind: 'flight',
+  reference: 'TESTLX',
+  provider: 'SWISS',
+  name: 'LX 9999',
+  from: place('Geneva Airport', 'Geneva', 46.2381, 6.109),
+  to: place('Rome–Fiumicino Leonardo da Vinci', 'Rome', 41.8045, 12.252),
+  starts: at('2030-04-05T12:10', 'Europe/Zurich', '2030-04-05T10:10:00Z'),
+  ends: at('2030-04-05T13:40', 'Europe/Rome', '2030-04-05T11:40:00Z'),
+  seat: 'Seat 14C',
+  be_there: {
+    utc: '2030-04-05T08:10:00Z',
+    source: 'rule',
+    says: 'SWISS’s usual for a short flight',
+    gates: '2030-04-05T09:55:00Z',
+  },
+  trip: { id: '2030-04-05', title: 'Rome' },
+});
+
 export const concert = leg({
   kind: 'event',
   name: 'The Example Players',

@@ -8,6 +8,7 @@ import {
   concert,
   eurostar,
   eurostarBack,
+  flight,
   hotel,
   lateBy,
   leg,
@@ -169,6 +170,20 @@ export const MOMENTS: Record<string, Moment> = {
     says: ['TGV 9575 at 15:55 is cancelled'],
   },
   'arrived, for days': { time: '2030-03-08T18:00:00Z', legs: TICKETED, says: ['In Strasbourg until', 'Sunday', 'TGV 9578 at 12:46', 'check in from 15:00'] },
+  'at the airport, the flight late': {
+    time: '2030-04-05T08:15:00Z',
+    legs: [
+      {
+        ...flight,
+        tickets: [ticket],
+        status: {
+          ...looked('2030-04-05T08:00:00Z', call('2030-04-05T10:10:00Z', '2030-04-05T11:00:00Z'), call('2030-04-05T11:40:00Z', '2030-04-05T12:25:00Z')),
+          source: 'SWISS email',
+        },
+      },
+    ],
+    says: ['Geneva Airport', 'Gate closes', '11:55', 'leaves 13:00', '50 min late', 'Rome–Fiumicino Leonardo da Vinci', '14:25'],
+  },
   'going home': { time: '2030-03-10T18:40:00Z', legs: last({ home_way: toHome }), says: ['Home by', '19:31', 'by car 19:22', 'Metropolitan, then Bus 182'] },
   'a concert': { time: '2030-02-21T18:45:00Z', legs: [concert, tgvBack], says: ['Example Hall', 'Starts at', '19:30', 'hold no ticket code'] },
   'long names, on board': { time: '2030-03-08T11:40:00Z', legs: LONG, says: ['Without a date', 'platform 5'] },
