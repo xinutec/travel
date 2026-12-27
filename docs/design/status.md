@@ -94,12 +94,27 @@ and flights.
 
 **Email.** Operators' delay mails are read like other mail into a status
 (`x-travel-status`, folded onto the leg with the same booking and day by the
-itinerary merge). Of an email and a look-up, the newer word wins
-(`status::newer`). Eurostar's and Trainline's are read now. Trainline's
+itinerary merge). Of an email and a look-up, the newer word on how the train
+runs wins (`status::newer`). A timetable without real-time data, all that
+Transitous has of Eurostar, is no such word: looked up every two minutes, it
+only adds its platforms to what the email said. Eurostar's and Trainline's are read now. Trainline's
 names no booking: its HTML gives the journey's day, each end's booked wall
 time and station and the new time; it attaches to the one train booked then,
 between those stations, with the new times placed in that train's zones, or
 to none.
+
+**Messages** (`src/alerts.rs`). Each minute, what is known of a train being
+followed, by a look-up or an email, is held against what the owner was last
+told of it (`leg_status.notified`): a delay that has moved five minutes, another
+platform, a cancellation. A delay's message goes on to what one asks next,
+whether the change after it is still made. When that turns, it is the message:
+"You'll probably miss" the next train, which leaves, or closes its gates, before
+the owner can be there; "You may miss" one they reach later than it asks for;
+and that they make it after all, once it holds with five minutes in hand. The
+minutes are the screen's own ([overview](overview.md), a change of trains). A
+delay with no word on the arrival promises nothing. Which train to take instead
+is not said: the planner does not know of check-in, nor what a ticket is good
+for.
 
 **Frontend.** One time per leg for everything that counts down (`leavesAt`,
 `arrivesAt` in `when.ts`): what is next, the ride under way, the day's line and
@@ -112,4 +127,4 @@ said ("Train times as of …").
 ## Open work
 
 In the task system: `task list`, subjects starting `travel:` (more delay
-mails, flights, a short change warned of, a stale status marked, notices).
+mails, flights, notices).

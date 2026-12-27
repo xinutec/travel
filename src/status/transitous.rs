@@ -541,11 +541,11 @@ impl Transitous<'_> {
         Ok(choose(&answer, train, booked))
     }
 
-    /// How `run` is going, for `leg`.
-    pub async fn follow(&self, run: &Run, leg: &Leg) -> Result<Option<Status>> {
+    /// How `run` is going at `now`, for `leg`.
+    pub async fn follow(&self, run: &Run, leg: &Leg, now: DateTime<Utc>) -> Result<Option<Status>> {
         let trip = self
             .get("/api/v5/trip", &[("tripId", run.trip_id.clone())])
             .await?;
-        Ok(read(&trip, run, leg, Utc::now()))
+        Ok(read(&trip, run, leg, now))
     }
 }

@@ -4,13 +4,13 @@
 //! three hours before until it has arrived, every two minutes. Never after.
 //! A few calls per train: fair use of a community-run service.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use sqlx::MySqlPool;
 
 use super::Status;
 use super::transitous::{Run, Transitous};
-use crate::alerts::{Ntfy, Told, changes};
+use crate::alerts::Ntfy;
 use crate::history::{self, Entry};
 use crate::itinerary::Leg;
 use crate::state::AppState;
@@ -33,25 +33,21 @@ fn ends(leg: &Leg, dep: DateTime<Utc>) -> DateTime<Utc> {
         .unwrap_or(dep + Duration::hours(12))
 }
 
+/// Whether `leg` is a train looked up and told of at `now`: from the day
+/// before it leaves until it is in.
+pub fn followed(leg: &Leg, now: DateTime<Utc>) -> bool {
+    leg.key().is_some()
+        && leg
+            .starts
+            .instant()
+            .is_some_and(|dep| now >= dep - AHEAD && now <= ends(leg, dep) + AFTER)
+}
+
 /// Whether `leg` is due a look-up, `last` being the previous one.
 pub fn due(leg: &Leg, last: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
-    if leg.key().is_none() {
-        return false;
-    }
-    let Some(dep) = leg.starts.instant() else {
-        return false;
-    };
-    if now > ends(leg, dep) + AFTER {
-        return false;
-    }
-    let every = if now >= dep - NEAR {
-        OFTEN
-    } else if now >= dep - AHEAD {
-        HOURLY
-    } else {
-        return false;
-    };
-    last.is_none_or(|l| now - l >= every)
+    let near = leg.starts.instant().is_some_and(|dep| now >= dep - NEAR);
+    let every = if near { OFTEN } else { HOURLY };
+    followed(leg, now) && last.is_none_or(|l| now - l >= every)
 }
 
 struct Followed {
@@ -183,9 +179,9 @@ async fn look_up(
         },
         None => None,
     };
-    let main = client.follow(&run, leg).await;
+    let main = client.follow(&run, leg, now).await;
     let status = match (main, &board) {
-        (Ok(Some(m)), Some(b)) => match client.follow(b, leg).await {
+        (Ok(Some(m)), Some(b)) => match client.follow(b, leg, now).await {
             Ok(local) => Ok(Some(super::transitous::combine(m, local))),
             // The boarding run failing leaves the main run's reading.
             Err(e) => {
@@ -204,19 +200,19 @@ async fn look_up(
 
 /// One pass over the owner's trains; returns how many were looked up.
 /// `legs` is the owner's itinerary: the minute loop builds one per tick for all
-/// its steps.
+/// its steps, and what is found here is in it for the next.
 pub async fn once(
     app: &AppState,
     user: &str,
     now: DateTime<Utc>,
-    legs: &[crate::itinerary::Leg],
+    legs: &mut [Leg],
 ) -> Result<usize> {
     let client = Transitous {
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
     let mut done = 0;
-    for leg in legs {
+    for leg in legs.iter_mut() {
         let Some(key) = leg.key() else { continue };
         let prev = row(&app.pool, user, &key).await?;
         if !due(leg, prev.as_ref().map(|r| r.checked_at), now) {
@@ -249,58 +245,69 @@ pub async fn once(
             now,
         )
         .await?;
-        if let (Ok(Some(status)), Some(cfg)) = (&found, &app.cfg.ntfy) {
-            let to = Ntfy {
-                http: &app.http,
-                base: &cfg.url,
-                token: &cfg.token,
-            };
-            // A failed message is not recorded as told: the next look-up says it.
-            if let Err(e) = tell(&app.pool, &to, user, &key, leg, status, now).await {
-                tracing::warn!(leg = %key, "alert not sent: {e:#}");
-            }
+        if let Ok(Some(status)) = found {
+            leg.status = super::newer(leg.status.take(), Some(status));
         }
         done += 1;
     }
+    crate::change::attach(legs);
     Ok(done)
 }
 
-/// Tells the owner what changed about a leg since they were last told, and
-/// records what they now know. Nothing is recorded unless every message went.
-async fn tell(
-    pool: &MySqlPool,
-    to: &Ntfy<'_>,
-    user: &str,
-    key: &str,
-    leg: &Leg,
-    status: &Status,
-    now: DateTime<Utc>,
-) -> Result<()> {
-    let stored: Option<Option<String>> =
-        sqlx::query_scalar("SELECT notified FROM leg_status WHERE user_id = ? AND leg_key = ?")
-            .bind(user)
-            .bind(key)
-            .fetch_optional(pool)
-            .await?;
-    // Never told is the default; a stored value that does not read is a fault.
-    let before: Told = match stored.flatten() {
-        Some(j) => serde_json::from_str(&j).context("what the owner was last told")?,
-        None => Told::default(),
+/// One minute's work for `owner`, each step on what those before it found. One
+/// failing does not stop the others: the next minute tries again.
+pub async fn minute(app: &AppState, owner: &str, now: DateTime<Utc>) {
+    // One itinerary for the whole tick: every step reads the same legs, and
+    // the mail is read and merged once a minute, not once a step. A plan one
+    // step writes, the others see next tick.
+    let mut legs = match crate::trips::itinerary(&app.pool, owner).await {
+        Ok(legs) => legs,
+        Err(e) => {
+            tracing::warn!("itinerary not built: {e:#}");
+            return;
+        }
     };
-    let (alerts, told) = changes(leg, status, &before, now);
-    for alert in &alerts {
-        to.send(alert).await?;
-        history::add(pool, user, now, &Entry::Alert { about: key, alert }).await;
+    // Where the owner is, first: every step below reads it.
+    if let Some(cfg) = &app.cfg.health {
+        let health = crate::health::Health {
+            http: &app.http,
+            cfg,
+        };
+        if let Err(e) = crate::health::pull_position(&app.pool, &health, owner).await {
+            tracing::warn!("position not read from health: {e:#}");
+        }
     }
-    if told != before {
-        sqlx::query("UPDATE leg_status SET notified = ? WHERE user_id = ? AND leg_key = ?")
-            .bind(serde_json::to_string(&told)?)
-            .bind(user)
-            .bind(key)
-            .execute(pool)
-            .await?;
+    if let Err(e) = crate::prune::old(&app.pool, now).await {
+        tracing::warn!("old rows not pruned: {e:#}");
     }
-    Ok(())
+    if let Err(e) = once(app, owner, now, &mut legs).await {
+        tracing::warn!("status pass failed: {e:#}");
+    }
+    if let Err(e) = crate::leave::plan_due(app, owner, now, &legs).await {
+        tracing::warn!("leave planning failed: {e:#}");
+    }
+    if let Err(e) = crate::walks::ensure(app, &legs).await {
+        tracing::warn!("walk planning failed: {e:#}");
+    }
+    if let Err(e) = crate::homeward::plan_due(app, owner, now, &legs).await {
+        tracing::warn!("planning the way home failed: {e:#}");
+    }
+    if let Err(e) = crate::commute::plan_due(app, owner, now).await {
+        tracing::warn!("planning the commute failed: {e:#}");
+    }
+    if let Some(cfg) = &app.cfg.ntfy {
+        let to = Ntfy {
+            http: &app.http,
+            base: &cfg.url,
+            token: &cfg.token,
+        };
+        if let Err(e) = crate::alerts::tell_due(&app.pool, &to, owner, now, &legs).await {
+            tracing::warn!("changes not told: {e:#}");
+        }
+        if let Err(e) = crate::leave::tell_due(app, &to, owner, now, &legs).await {
+            tracing::warn!("leave alert not sent: {e:#}");
+        }
+    }
 }
 
 /// Every minute, for the Gmail owner.
@@ -308,57 +315,8 @@ pub async fn periodic(app: AppState) {
     let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
     loop {
         tick.tick().await;
-        let Some(owner) = app.cfg.gmail.as_ref().map(|g| g.owner.clone()) else {
-            continue;
-        };
-        // One itinerary for the whole tick: every step reads the same legs,
-        // and the mail is read and merged once a minute, not once a step.
-        // What a step writes (a status, a plan) the others see next tick.
-        let legs = match crate::trips::itinerary(&app.pool, &owner).await {
-            Ok(legs) => legs,
-            Err(e) => {
-                tracing::warn!("itinerary not built: {e:#}");
-                continue;
-            }
-        };
-        // Where the owner is, first: every step below reads it.
-        if let Some(cfg) = &app.cfg.health {
-            let health = crate::health::Health {
-                http: &app.http,
-                cfg,
-            };
-            if let Err(e) = crate::health::pull_position(&app.pool, &health, &owner).await {
-                tracing::warn!("position not read from health: {e:#}");
-            }
-        }
-        let now = Utc::now();
-        if let Err(e) = crate::prune::old(&app.pool, now).await {
-            tracing::warn!("old rows not pruned: {e:#}");
-        }
-        if let Err(e) = once(&app, &owner, now, &legs).await {
-            tracing::warn!("status pass failed: {e:#}");
-        }
-        if let Err(e) = crate::leave::plan_due(&app, &owner, now, &legs).await {
-            tracing::warn!("leave planning failed: {e:#}");
-        }
-        if let Err(e) = crate::walks::ensure(&app, &legs).await {
-            tracing::warn!("walk planning failed: {e:#}");
-        }
-        if let Err(e) = crate::homeward::plan_due(&app, &owner, now, &legs).await {
-            tracing::warn!("planning the way home failed: {e:#}");
-        }
-        if let Err(e) = crate::commute::plan_due(&app, &owner, now).await {
-            tracing::warn!("planning the commute failed: {e:#}");
-        }
-        if let Some(cfg) = &app.cfg.ntfy {
-            let to = Ntfy {
-                http: &app.http,
-                base: &cfg.url,
-                token: &cfg.token,
-            };
-            if let Err(e) = crate::leave::tell_due(&app, &to, &owner, now, &legs).await {
-                tracing::warn!("leave alert not sent: {e:#}");
-            }
+        if let Some(gmail) = &app.cfg.gmail {
+            minute(&app, &gmail.owner, Utc::now()).await;
         }
     }
 }

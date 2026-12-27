@@ -114,7 +114,7 @@ export function samePlace(a: Place | null | undefined, b: Place | null | undefin
 export function onwardOf(leg: Leg, legs: Leg[]): Leg | null {
   const rides = legs.filter((l) => isRide(l) && !isCancelled(l));
   const onward = rides.includes(leg) ? rides.at(rides.indexOf(leg) + 1) : null;
-  return onward && onward.spare !== null ? onward : null;
+  return onward?.change ? onward : null;
 }
 
 /** The leg under way: left, not yet arrived. */

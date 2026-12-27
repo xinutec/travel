@@ -4,7 +4,7 @@
 use chrono::{DateTime, Duration, Utc};
 use serde_json::json;
 use travel::be_there::be_there;
-use travel::change::{pairs, spare};
+use travel::change::{meeting, pairs};
 use travel::itinerary::{Geo, Leg, legs};
 use travel::leave::Leave;
 use travel::status::{Call, Status};
@@ -80,6 +80,10 @@ fn names(all: &[Leg]) -> Vec<(&str, &str)> {
         .into_iter()
         .map(|(a, b)| (name(a), name(b)))
         .collect()
+}
+
+fn spare(a: &Leg, b: &Leg) -> Option<i64> {
+    meeting(a, b, Duration::zero()).map(|m| m.spare)
 }
 
 #[test]
@@ -159,11 +163,11 @@ fn on_foot_it_is_from_door_to_door() {
     assert_eq!(spare(&into, &plain), Some(34));
 }
 
-/// The last ride across that is there in time.
+/// The last ride across that is there in time, a quarter of an hour's.
 fn leave(at: &str) -> Leave {
     Leave {
         at: utc(at),
-        arrives: None,
+        arrives: Some(utc(at) + Duration::minutes(15)),
         ride: None,
         then: vec![],
         by_car: None,
@@ -190,6 +194,51 @@ fn across_town_it_is_until_the_last_ride_that_is_there_in_time() {
     plain.leave = Some(leave("12:32"));
     assert_eq!(spare(&into, &plain), Some(27));
     assert_eq!(spare(&into, &late(plain, 15)), Some(42));
+}
+
+#[test]
+fn it_is_missed_when_its_last_moment_is_past() {
+    let missed = |a: &Leg, b: &Leg| meeting(a, b, Duration::zero()).unwrap().missed();
+    assert!(!missed(&late(ice(), 20), &onward()));
+    assert!(missed(&late(ice(), 21), &onward()));
+    // Late for the hour Eurostar asks for, and in time for the train itself.
+    let into = train("ICE 1", ("Karlsruhe Hbf", "09:00"), ("Paris Est", "12:00"));
+    let mut on = eurostar("14:00");
+    on.walk = Some(walk(11));
+    assert!(!missed(&late(into.clone(), 104), &on));
+    assert!(missed(&late(into.clone(), 105), &on));
+    // Where its gates close before that, not later than they do.
+    on.be_there.as_mut().unwrap().gates = Some(utc("13:30"));
+    assert!(!missed(&late(into.clone(), 74), &on));
+    assert!(missed(&late(into.clone(), 75), &on));
+    // Across town: a quarter of an hour's ride, whenever the owner gets to it.
+    on.walk = None;
+    on.leave = Some(leave("12:42"));
+    assert!(!missed(&late(into.clone(), 70), &on));
+    assert!(missed(&late(into, 71), &on));
+}
+
+#[test]
+fn a_late_start_with_no_word_on_the_arrival_says_nothing() {
+    let mut a = late(ice(), 25);
+    a.status
+        .as_mut()
+        .unwrap()
+        .arrival
+        .as_mut()
+        .unwrap()
+        .expected = None;
+    assert_eq!(spare(&a, &onward()), None);
+    // On time, the timetable is as good a word as any.
+    let mut a = late(ice(), 2);
+    a.status
+        .as_mut()
+        .unwrap()
+        .arrival
+        .as_mut()
+        .unwrap()
+        .expected = None;
+    assert_eq!(spare(&a, &onward()), Some(20));
 }
 
 #[test]

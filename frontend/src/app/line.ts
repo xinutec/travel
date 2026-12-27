@@ -74,8 +74,9 @@ function running(call: Call | null | undefined): Fact[] {
 
 /** The change to a ride: "11 min walk", then what is left over, "1 h 40 to
  *  spare". */
-function margin({ walk, spare }: Leg): Fact[] {
-  if (spare === null) return [];
+function margin({ walk, change }: Leg): Fact[] {
+  if (!change) return [];
+  const { spare } = change;
   return [
     ...(walk ? [soft(`${duration(walk.minutes)} walk`)] : []),
     spare < 0 ? { text: `${duration(-spare)} short`, tone: 'act' } : { text: `${duration(spare)} to spare`, tone: 'ok' },
@@ -126,7 +127,7 @@ function ride(leg: Leg, above: Leg['to'], legs: Leg[], now: Date, reader: string
   const toGo = !cancelled && !leg.here_until && !!from.at && now < new Date(from.at);
   const planned = toGo ? leg.leave : null;
   // At a change the minutes to spare say it, but for one across town.
-  const due = planned || leg.spare === null ? deadlines(leg, zone) : [];
+  const due = planned || !leg.change ? deadlines(leg, zone) : [];
   const approach = planned
     ? across(planned, `${id}|to`, zone, [soft(`leave at ${clockIn(planned.at, zone)}`)], {
         id: `${id}|there`,

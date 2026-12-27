@@ -4,6 +4,7 @@
 // so they can't drift — do not hand-edit ./generated. The gate regenerates and
 // fails if the committed output is stale.
 export type { Call } from './generated/Call';
+export type { Change } from './generated/Change';
 export type { Geo } from './generated/Geo';
 export type { AlertsStatus } from './generated/AlertsStatus';
 export type { BeThere } from './generated/BeThere';

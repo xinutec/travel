@@ -20,11 +20,11 @@ the client secret nor the token goes in this repository.
 
 ## Messages
 
-Trouble on the commute, "time to leave", delays, cancellations and platform
-changes go to the owner through ntfy (`NTFY_URL`, `NTFY_TOKEN`;
-`NTFY_PUBLIC_URL` gives Settings its link). They are found on the server (the
-leave time from where the owner is, by OwnTracks), so ntfy carries them;
-offline, the app still shows the last plan it had.
+Trouble on the commute, "time to leave", delays (and the change of trains one
+breaks), cancellations and platform changes go to the owner through ntfy
+(`NTFY_URL`, `NTFY_TOKEN`; `NTFY_PUBLIC_URL` gives Settings its link). They are
+found on the server (the leave time from where the owner is, by OwnTracks), so
+ntfy carries them; offline, the app still shows the last plan it had.
 
 In a browser, ntfy's web app needs three things once: sign in before opening the
 topic (after signing in it shows its start page, not the topic), allow

@@ -236,6 +236,54 @@ fn of_an_email_and_a_look_up_the_newer_word_wins() {
     assert_eq!(newer(Some(at(9)), None), Some(at(9)));
 }
 
+#[test]
+fn a_timetable_looked_up_later_does_not_silence_an_email_but_adds_its_platforms() {
+    use travel::status::newer;
+    let mut leg = eurostar();
+    leg.to = Some(place("Paris Gare du Nord", Some((48.8809, 2.3553))));
+    let run = pick(
+        &json(include_str!("fixtures/transitous/eurostar_stoptimes.json")),
+        Train::Number("9998"),
+        utc("2030-03-07T11:31:00Z"),
+    )
+    .unwrap();
+    // Eurostar's feed has the platforms, and never a word on a delay.
+    let trip = json(include_str!("fixtures/transitous/eurostar_trip.json"));
+    let timetable = read(&trip, &run, &leg, utc("2030-03-07T11:30:00Z")).unwrap();
+    assert!(!timetable.real_time);
+    let mut email = timetable.clone();
+    email.source = "Eurostar email".into();
+    email.checked_at = utc("2030-03-07T11:00:00Z");
+    email.real_time = true;
+    let (leaves, arrives) = (utc("2030-03-07T11:56:00Z"), utc("2030-03-07T14:16:00Z"));
+    let departure = email.departure.as_mut().unwrap();
+    departure.expected = Some(leaves);
+    departure.track = None;
+    email.arrival.as_mut().unwrap().expected = Some(arrives);
+
+    let both = newer(Some(email.clone()), Some(timetable.clone())).unwrap();
+    assert_eq!(
+        newer(Some(timetable.clone()), Some(email.clone())).unwrap(),
+        both
+    );
+    assert_eq!(
+        (both.source.as_str(), both.real_time),
+        ("Eurostar email", true)
+    );
+    let departure = both.departure.unwrap();
+    assert_eq!(
+        (departure.expected, departure.track.as_deref()),
+        (Some(leaves), Some("9"))
+    );
+    assert_eq!(both.arrival.unwrap().expected, Some(arrives));
+
+    // A delay that began on the way: the email says only when it is in.
+    email.departure = None;
+    let both = newer(Some(email), Some(timetable.clone())).unwrap();
+    assert_eq!(both.departure, timetable.departure);
+    assert_eq!(both.arrival.unwrap().expected, Some(arrives));
+}
+
 /// Eurostar's 9998 as booked: 11:31 London to 14:51 Paris (13:51Z).
 fn eurostar() -> Leg {
     let one = json!([{

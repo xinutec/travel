@@ -121,8 +121,10 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   spare between them, as the trains run; below zero, the change is too short. At
   one station they are from the arrival to when to be there, or to the
   departure where nobody advises. To another station they are from door to door:
-  five minutes off the train, the way there, and ten to the next train. A way
-  nobody knows gives no number.
+  five minutes off the train, the way there, and ten to the next train. Missed
+  is another matter: the owner there after its gates close, or it leaves. A way
+  nobody knows gives no answer. A delay that breaks a change is told
+  ([status](status.md)).
 - **The way between stations.** Up to 25 minutes it is on foot (Paris Est →
   Gare du Nord), walked once with Transitous and kept per pair of stations
   (`src/walks.rs`): minutes, metres, the named streets, stairs, and the line
@@ -192,9 +194,9 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   for false claims. A rule that reads well can still never fire: each minute
   plans anew, so the train planned is always minutes away.
 - **One pass a minute.** The loop builds the itinerary once per tick and
-  hands it to every step (live status, leave plan and alert, walks, the way
-  home), so they read the same legs; what a step writes the others see next
-  tick. Rules live on the server, which sends answers the screen only compares
+  hands it to every step (live status, leave plan, walks, the way home,
+  messages), so they read the same legs: how the trains run as just looked up,
+  and what a step plans, next tick. Rules live on the server, which sends answers the screen only compares
   (`here_until`, the way home's `until`, the gates). Plans untouched for 30
   days are dropped (`src/prune.rs`); walks and station places stay, keyed by
   name and country.

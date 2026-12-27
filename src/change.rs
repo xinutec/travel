@@ -1,21 +1,72 @@
-//! A change of trains: the ride a ride leads to on the same journey, and the
-//! minutes left over between the two, which the screens say ([`Leg::spare`]).
+//! A change of trains: the ride a ride leads to on the same journey, and
+//! whether it is made. The screens say it ([`Leg::change`]), and a delay that
+//! breaks it is told (`alerts.rs`).
 
 use chrono::{DateTime, Duration, Utc};
+use serde::Serialize;
+use ts_rs::TS;
 
 use crate::be_there::Source;
 use crate::itinerary::{Leg, Place};
 use crate::leave::{JOURNEY_GAP, OFF_THE_TRAIN, THERE_M, arrives, delay_moves, target};
 use crate::status::transitous::metres;
 
+/// How the change to a ride from the one before it stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct Change {
+    /// The minutes left over before being due at its station; below zero, the
+    /// change is too short.
+    #[ts(type = "number")]
+    pub spare: i64,
+    /// Too short even for its last moment: its gates close, or it leaves,
+    /// before the owner is there.
+    pub missed: bool,
+}
+
+/// The owner on their way from one ride to the next, as things stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Meeting {
+    /// When they are at the next one's station.
+    pub there: DateTime<Utc>,
+    /// The minutes left over before they are due there.
+    pub spare: i64,
+    /// Its last moment: when its gates close, or it leaves.
+    pub closes: DateTime<Utc>,
+}
+
+impl Meeting {
+    pub fn missed(&self) -> bool {
+        self.there > self.closes
+    }
+}
+
 /// When a leg leaves: as expected, else as booked.
-fn leaves(leg: &Leg) -> Option<DateTime<Utc>> {
+pub fn leaves(leg: &Leg) -> Option<DateTime<Utc>> {
     leg.status
         .as_ref()
         .and_then(|s| s.departure.as_ref())
         .map(|c| c.expected.unwrap_or(c.scheduled))
         .or_else(|| leg.starts.instant())
 }
+
+/// When a leg is in, to change from it. `None` when it leaves late and nobody
+/// says how late it will be in: that it makes up the time is not to be counted
+/// on.
+fn comes_in(leg: &Leg) -> Option<DateTime<Utc>> {
+    let status = leg.status.as_ref();
+    let late = status
+        .and_then(|s| s.departure.as_ref())
+        .is_some_and(|d| d.expected.is_some_and(|e| e - d.scheduled >= LATE));
+    let foretold = status
+        .and_then(|s| s.arrival.as_ref())
+        .is_some_and(|a| a.expected.is_some());
+    (foretold || !late).then_some(())?;
+    arrives(leg)
+}
+
+/// Off the timetable by less than this is on time.
+const LATE: Duration = Duration::minutes(3);
 
 /// The changes in `legs`, by index: a ride, and the one it leads to. That is
 /// the next one booked to leave once it is in, if on the same journey: within
@@ -45,12 +96,11 @@ fn one_station(a: &Place, b: &Place) -> bool {
         || matches!((a.geo, b.geo), (Some(a), Some(b)) if metres(a, b) <= THERE_M)
 }
 
-/// The minutes left over at the change from `a` to `b`: from `a`'s arrival as
-/// expected, by the way across town where `b` leaves from another station, to
-/// when the owner is due there. Below zero, it is too short. `None` where the
-/// way across is not known.
-pub fn spare(a: &Leg, b: &Leg) -> Option<i64> {
-    let arrives = arrives(a)?;
+/// The change from `a` to `b`: off `a` as expected, or `later`, and by the way
+/// across town where `b` leaves from another station. `None` where the way
+/// across is not known, or when `a` is in.
+pub fn meeting(a: &Leg, b: &Leg, later: Duration) -> Option<Meeting> {
+    let arrives = comes_in(a)? + later;
     let by = b.be_there.as_ref()?;
     // Due as advised for it, or else when it leaves as things stand.
     let planned = by.utc + delay_moves(b);
@@ -58,22 +108,39 @@ pub fn spare(a: &Leg, b: &Leg) -> Option<i64> {
         Source::Departure => leaves(b)?,
         Source::Operator | Source::Rule => planned,
     };
+    let closes = match by.gates {
+        Some(gates) => gates + delay_moves(b),
+        None => leaves(b)?,
+    };
     let out = arrives + OFF_THE_TRAIN;
-    let left = if let Some(walk) = &b.walk {
+    let (there, left) = if let Some(walk) = &b.walk {
+        let there = out + Duration::minutes(walk.minutes.into());
         let to_the_train = by.utc - target(by);
-        due - to_the_train - Duration::minutes(walk.minutes.into()) - out
+        (there, due - to_the_train - there)
     } else if one_station(a.to.as_ref()?, b.from.as_ref()?) {
-        due - arrives
+        (arrives, due - arrives)
     } else {
         // The last way that is there in time was planned for `planned`.
-        b.leave.as_ref()?.at + (due - planned) - out
+        let way = b.leave.as_ref()?;
+        (
+            out + (way.arrives? - way.at),
+            way.at + (due - planned) - out,
+        )
     };
-    Some(left.num_seconds().div_euclid(60))
+    Some(Meeting {
+        there,
+        spare: left.num_seconds().div_euclid(60),
+        closes,
+    })
 }
 
-/// Gives each ride a change leads to its minutes to spare.
+/// Says of each ride a change leads to how that change stands.
 pub fn attach(legs: &mut [Leg]) {
     for (a, b) in pairs(legs) {
-        legs[b].spare = spare(&legs[a], &legs[b]);
+        let met = meeting(&legs[a], &legs[b], Duration::zero());
+        legs[b].change = met.map(|m| Change {
+            spare: m.spare,
+            missed: m.missed(),
+        });
     }
 }

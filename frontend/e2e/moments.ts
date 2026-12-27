@@ -120,7 +120,7 @@ export const MOMENTS: Record<string, Moment> = {
   },
   'on board': {
     time: '2030-03-08T11:40:00Z',
-    legs: [{ ...lateBy(12), tickets: [ticket] }, { ...on, spare: 88 }, hotel, back],
+    legs: [{ ...lateBy(12), tickets: [ticket] }, { ...on, change: { spare: 88, missed: false } }, hotel, back],
     says: [
       'Eurostar 9014',
       'In Paris at',
@@ -145,13 +145,13 @@ export const MOMENTS: Record<string, Moment> = {
   },
   'on board, too late to cross town': {
     time: '2030-03-08T13:00:00Z',
-    legs: [{ ...lateBy(97), tickets: [ticket] }, { ...tgvSouth, spare: -5 }],
+    legs: [{ ...lateBy(97), tickets: [ticket] }, { ...tgvSouth, change: { spare: -5, missed: false } }],
     says: ['You may miss your next train', '5 min too late for RER D at 15:29 to Paris Gare de Lyon'],
   },
   'on board, too late for the next train': {
     time: '2030-03-08T13:00:00Z',
-    legs: [{ ...lateBy(112), tickets: [ticket] }, { ...on, spare: -12 }, hotel, back],
-    says: ['15:41', '1 h 52 late', 'You may miss your next train', '12 min short after walking'],
+    legs: [{ ...lateBy(112), tickets: [ticket] }, { ...on, change: { spare: -12, missed: true } }, hotel, back],
+    says: ['15:41', '1 h 52 late', 'You’ll probably miss your next train', '12 min short after walking'],
   },
   'between trains': {
     time: '2030-03-08T13:10:00Z',

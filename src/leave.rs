@@ -144,8 +144,9 @@ fn is_car(leg: &Value) -> bool {
 fn line(leg: &Value, mode: Mode) -> Option<String> {
     let word = mode.word()?;
     let text = |key| leg.get(key).and_then(Value::as_str);
-    let name = text("routeShortName")
-        .or_else(|| text("displayName"))
+    // The other name of an ICE is "79", of a Eurostar "FRPNO -> GBSPX".
+    let name = text("displayName")
+        .or_else(|| text("routeShortName"))
         .unwrap_or("");
     let network = text("agencyName").filter(|a| mode == Mode::Rail && !a.is_empty());
     Some(match name.chars().next() {

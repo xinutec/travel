@@ -30,7 +30,7 @@ export function leg(p: Partial<Leg> = {}): Leg {
     leave: null,
     here_until: null,
     walk: null,
-    spare: null,
+    change: null,
     home_way: null,
     messages: [],
     status: null,
@@ -75,10 +75,10 @@ export const tgv = leg({
   seat: 'Coach 12, seat 61',
   be_there: { utc: '2030-03-08T14:45:00Z', source: 'rule', says: 'Doors close ten minutes before', gates: null },
   walk: { from: 'Paris Gare du Nord', minutes: 11, metres: 780, via: ['Rue d’Alsace'], stairs: true, line: [] },
-  spare: 100,
+  change: { spare: 100, missed: false },
 });
 /** The same after a Eurostar `minutes` late. */
-export const tgvAfter = (minutes: number): Leg => ({ ...tgv, spare: 100 - minutes });
+export const tgvAfter = (minutes: number): Leg => ({ ...tgv, change: { spare: 100 - minutes, missed: minutes > 110 } });
 /** Or on from a station too far to walk to: the RER D at 15:29 there is the
  *  last that is in time. */
 export const tgvSouth = leg({
@@ -87,7 +87,7 @@ export const tgvSouth = leg({
   from: LYON,
   to: place('Lyon Part Dieu', 'Lyon'),
   walk: null,
-  spare: 92,
+  change: { spare: 92, missed: false },
   leave: {
     at: '2030-03-08T14:26:00Z',
     arrives: '2030-03-08T14:41:00Z',
@@ -129,7 +129,7 @@ export const eurostarBack = leg({
   ends: at('2030-03-10T18:32', LONDON, '2030-03-10T18:32:00Z'),
   be_there: { utc: '2030-03-10T14:58:00Z', source: 'operator', says: null, gates: '2030-03-10T15:43:00Z' },
   walk: { from: 'Paris Est', minutes: 11, metres: 734, via: ['Rue d’Alsace'], stairs: true, line: [] },
-  spare: 68,
+  change: { spare: 68, missed: false },
 });
 export const TRIP = [eurostar, tgv, hotel, tgvBack, eurostarBack];
 

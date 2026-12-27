@@ -15,6 +15,7 @@ use axum::extract::{Query, State};
 use axum::routing::{get, post};
 use chrono::{DateTime, Duration, Utc};
 use travel::alerts::Ntfy;
+use travel::change::Change;
 use travel::config::Config;
 use travel::itinerary::Leg;
 use travel::state::AppState;
@@ -144,7 +145,7 @@ async fn a_change_across_town_goes_by_public_transport() {
     // Nine days ahead. Until the walk is known, nobody says it is too far.
     let now = utc("2026-12-20T09:00:00Z");
     assert_eq!(minute(&app, now).await, (0, 1));
-    assert_eq!(itinerary(&app).await[1].spare, None);
+    assert_eq!(itinerary(&app).await[1].change, None);
     assert_eq!(minute(&app, now + Duration::minutes(1)).await, (1, 0));
     // Daily from then on.
     assert_eq!(minute(&app, now + Duration::hours(23)).await, (0, 0));
@@ -169,8 +170,9 @@ async fn a_change_across_town_goes_by_public_transport() {
     );
     assert_eq!(way.at, utc("2026-12-29T15:42:00Z"));
     // Off the TGV at 13:35, and 15:42 is the last to set off.
-    assert_eq!(on.spare, Some(127));
-    assert_eq!(legs[0].spare, None);
+    let change = |spare, missed| Some(Change { spare, missed });
+    assert_eq!(on.change, change(127, false));
+    assert_eq!(legs[0].change, None);
 
     // On board, and so late that the last way there will be missed.
     let to = Ntfy {
@@ -180,7 +182,7 @@ async fn a_change_across_town_goes_by_public_transport() {
     };
     runs(&app, &legs[0], "2026-12-29T16:00:00Z").await;
     let legs = itinerary(&app).await;
-    assert_eq!(legs[1].spare, Some(-23));
+    assert_eq!(legs[1].change, change(-23, false));
     // Nobody can set off from a train.
     let leave_time = utc("2026-12-29T15:41:00Z");
     let told = |legs| travel::leave::tell_due(&app, &to, OWNER, leave_time, legs);

@@ -45,11 +45,33 @@ pub struct Status {
     pub real_time: bool,
 }
 
-/// Of two statuses for one leg (an operator's email, a Transitous look-up),
-/// the one checked last: the newer word wins.
+/// One status from two for one leg (an operator's email, a Transitous
+/// look-up): the newer word on how it runs, which a timetable is not. The
+/// other adds what that leaves unsaid, as an email does the platforms.
 pub fn newer(a: Option<Status>, b: Option<Status>) -> Option<Status> {
     match (a, b) {
-        (Some(a), Some(b)) => Some(if b.checked_at > a.checked_at { b } else { a }),
+        (Some(a), Some(b)) => {
+            let word = |s: &Status| (s.real_time, s.checked_at);
+            let (lead, other) = if word(&b) > word(&a) { (b, a) } else { (a, b) };
+            Some(Status {
+                departure: both(lead.departure, other.departure),
+                arrival: both(lead.arrival, other.arrival),
+                cancelled: lead.cancelled || other.cancelled,
+                ..lead
+            })
+        }
         (a, b) => a.or(b),
+    }
+}
+
+/// One end of a leg from two: the first's, with a platform only the other has.
+fn both(lead: Option<Call>, other: Option<Call>) -> Option<Call> {
+    match (lead, other) {
+        (Some(lead), Some(other)) if lead.track.is_none() => Some(Call {
+            track: other.track,
+            scheduled_track: other.scheduled_track,
+            ..lead
+        }),
+        (lead, other) => lead.or(other),
     }
 }

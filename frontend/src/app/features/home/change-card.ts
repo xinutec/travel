@@ -12,8 +12,8 @@ const TIGHT_MIN = 5;
 
 /** The minutes behind the answer: "1 h 40 to spare after walking 11 min to
  *  Paris Est", "5 min too late for RER D at 15:29 to Paris Gare de Lyon". */
-function why({ spare, walk, leave, from, starts }: Leg, reader: string): string {
-  const left = spare ?? 0;
+function why({ change, walk, leave, from, starts }: Leg, reader: string): string {
+  const left = change?.spare ?? 0;
   const minutes = duration(Math.abs(left));
   const to = ` to ${placeName(from)}`;
   if (!walk && leave) {
@@ -37,7 +37,8 @@ export class ChangeCard {
   readonly reader = input.required<string>();
 
   readonly says = computed(() => {
-    const spare = this.onward().spare ?? 0;
+    const { spare, missed } = this.onward().change ?? { spare: 0, missed: false };
+    if (missed) return { tone: 'act', icon: 'warning', answer: 'You’ll probably miss your next train' };
     if (spare < 0) return { tone: 'act', icon: 'warning', answer: 'You may miss your next train' };
     return spare < TIGHT_MIN
       ? { tone: 'soft', icon: 'directions_walk', answer: 'Walk straight to your next train' }

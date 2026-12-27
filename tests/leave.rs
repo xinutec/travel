@@ -76,7 +76,7 @@ fn fewer_changes_win_unless_more_leave_later_by_enough() {
 }
 
 #[test]
-fn a_line_named_by_a_letter_is_said_with_what_it_is() {
+fn a_line_is_called_what_its_passengers_call_it() {
     let now = utc("2026-12-29T08:00:00Z");
     let mut p: serde_json::Value = serde_json::from_str(ACROSS).unwrap();
     let mut line = |key: &str, value: &str| {
@@ -86,7 +86,16 @@ fn a_line_named_by_a_letter_is_said_with_what_it_is() {
     };
     assert_eq!(line("headsign", "Creil"), "RER D");
     assert_eq!(line("mode", "SUBWAY"), "Metro D");
-    assert_eq!(line("routeShortName", "S8"), "S8");
+    assert_eq!(line("displayName", "S8"), "S8");
+    // Where a long-distance train's line has a number of its own, nobody
+    // knows it.
+    p["itineraries"][4]["legs"][1]["routeShortName"] = "79".into();
+    let mut line = |name: &str| {
+        p["itineraries"][4]["legs"][1]["displayName"] = name.into();
+        let l = pick(&p, utc("2026-12-29T16:02:00Z"), now, now).unwrap();
+        l.ride.unwrap().line
+    };
+    assert_eq!(line("ICE 314"), "ICE 314");
 }
 
 #[test]

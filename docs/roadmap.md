@@ -27,13 +27,14 @@ passes; one screen that says what matters now, and each trip as a line
 operator's own advice or a rule, then gates, then departure, and whether a
 change still fits; live status for trains from Transitous, the boarding
 country's feed for the departure ([`design/status.md`](design/status.md));
-messages through ntfy for delays, platforms, cancellations and the time to
-leave; when to leave and how, from where the owner is (OwnTracks, read from
-health), and the way between two stations, on foot or across town by metro;
-the way home after a journey's last train, to a home set in Settings; the
-commute on working days both ways, between home and a work set in Settings, by
-TfL's live trains, timed by the owner's own walk from health, with a message
-when it is in trouble; the mail nothing was found in, by sender.
+messages through ntfy for delays, platforms, cancellations, a change they
+break and the time to leave; when to leave and how, from where the owner is
+(OwnTracks, read from health), and the way between two stations, on foot or
+across town by metro; the way home after a journey's last train, to a home set
+in Settings; the commute on working days both ways, between home and a work
+set in Settings, by TfL's live trains, timed by the owner's own walk from
+health, with a message when it is in trouble; the mail nothing was found in,
+by sender.
 
 ### 1. Complete the view
 
