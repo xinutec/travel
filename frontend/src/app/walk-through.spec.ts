@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { LONDON, PARIS, TRIP, eurostarBack, hotel, toHome, when } from './testing/bookings';
 import { tripsOf } from './trips';
@@ -42,7 +42,7 @@ describe('a walk through a trip', () => {
     expect(clockIn(between.at, between.reader) > '13:49').toBe(true);
   });
 
-  it('is quick over weeks of hotels', () => {
+  it('makes each clock once, not each time it tells one, over weeks of hotels', () => {
     const night = (n: number) => `2030-03-${String(n).padStart(2, '0')}`;
     const beds = Array.from({ length: 20 }, (_, i) => ({
       ...hotel,
@@ -50,9 +50,14 @@ describe('a walk through a trip', () => {
       starts: when({ local: night(i + 1) }),
       ends: when({ local: night(i + 2) }),
     }));
-    const from = performance.now();
+    const Clock = Intl.DateTimeFormat;
+    const clocks = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locale, options) {
+      return new Clock(locale, options);
+    });
     stepsOf(tripsOf([...beds, eurostarBack], LONDON)[0], LONDON);
-    expect(performance.now() - from).toBeLessThan(1_000);
+    // It tells some twenty thousand times.
+    expect(clocks.mock.calls.length).toBeLessThan(20);
+    clocks.mockRestore();
   });
 
   it('is what little there is for a bed alone', () => {

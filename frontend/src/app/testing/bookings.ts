@@ -30,6 +30,7 @@ export function leg(p: Partial<Leg> = {}): Leg {
     leave: null,
     here_until: null,
     walk: null,
+    spare: null,
     home_way: null,
     messages: [],
     status: null,
@@ -48,6 +49,7 @@ export const place = (name: string, town: string | null, lat?: number, lon?: num
 export const ST_PANCRAS = place('London St Pancras Int’l', 'London', 51.53, -0.12528);
 export const NORD = place('Paris Gare du Nord', 'Paris', 48.8809, 2.3553);
 export const EST = place('Paris Est', 'Paris', 48.8768, 2.3591);
+export const LYON = place('Paris Gare de Lyon', 'Paris', 48.8443, 2.3744);
 export const STRASBOURG = place('Strasbourg', 'Strasbourg');
 
 /** Friday: out at 10:31, in Paris at 13:49 there, and on at 15:55. */
@@ -73,6 +75,30 @@ export const tgv = leg({
   seat: 'Coach 12, seat 61',
   be_there: { utc: '2030-03-08T14:45:00Z', source: 'rule', says: 'Doors close ten minutes before', gates: null },
   walk: { from: 'Paris Gare du Nord', minutes: 11, metres: 780, via: ['Rue d’Alsace'], stairs: true, line: [] },
+  spare: 100,
+});
+/** The same after a Eurostar `minutes` late. */
+export const tgvAfter = (minutes: number): Leg => ({ ...tgv, spare: 100 - minutes });
+/** Or on from a station too far to walk to: the RER D at 15:29 there is the
+ *  last that is in time. */
+export const tgvSouth = leg({
+  ...tgv,
+  name: 'TGV 6619',
+  from: LYON,
+  to: place('Lyon Part Dieu', 'Lyon'),
+  walk: null,
+  spare: 92,
+  leave: {
+    at: '2030-03-08T14:26:00Z',
+    arrives: '2030-03-08T14:41:00Z',
+    ride: { line: 'RER D', from: 'Gare du Nord', at: '2030-03-08T14:29:00Z' },
+    then: [],
+    by_car: '2030-03-08T14:33:00Z',
+    car_arrives: '2030-03-08T14:45:00Z',
+    until: null,
+    planned_at: '2030-03-08T08:00:00Z',
+    position_at: '2030-03-08T08:00:00Z',
+  },
 });
 export const hotel = leg({
   kind: 'lodging',
@@ -102,6 +128,8 @@ export const eurostarBack = leg({
   starts: at('2030-03-10T17:13', PARIS, '2030-03-10T16:13:00Z'),
   ends: at('2030-03-10T18:32', LONDON, '2030-03-10T18:32:00Z'),
   be_there: { utc: '2030-03-10T14:58:00Z', source: 'operator', says: null, gates: '2030-03-10T15:43:00Z' },
+  walk: { from: 'Paris Est', minutes: 11, metres: 734, via: ['Rue d’Alsace'], stairs: true, line: [] },
+  spare: 68,
 });
 export const TRIP = [eurostar, tgv, hotel, tgvBack, eurostarBack];
 

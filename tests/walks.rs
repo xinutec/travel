@@ -3,9 +3,10 @@
 
 use serde_json::json;
 use travel::itinerary::{Geo, legs};
-use travel::walks::{changes, decode, read};
+use travel::walks::{Known, Walk, crossings, decode, far, read};
 
 const EST_NORD: &str = include_str!("fixtures/transitous/walk_est_nord.json");
+const LYON_NORD: &str = include_str!("fixtures/transitous/walk_lyon_nord.json");
 
 #[test]
 fn the_encoded_line_decodes_as_google_documents_it() {
@@ -76,18 +77,56 @@ fn a_change_of_station_on_one_journey_is_walked_and_one_station_is_not() {
         "2030-03-09T12:20:00Z",
     );
     let all = [ice, es, back];
-    let found: Vec<(String, String)> = changes(&all)
-        .iter()
-        .map(|(from, onward)| {
-            (
-                from.name.clone(),
-                onward.from.as_ref().unwrap().name.clone(),
-            )
-        })
+    let found: Vec<_> = crossings(&all)
+        .into_iter()
+        .map(|c| (c.from, c.to, c.onward))
         .collect();
     // Est → Nord, the same day; not St Pancras → St Pancras, nor two days on.
     assert_eq!(
         found,
-        [("Paris Est".to_string(), "Paris Gare du Nord".to_string())]
+        [("Paris Est".to_string(), "Paris Gare du Nord".to_string(), 1)]
     );
+
+    // How long it takes to get out of an airport, nobody says.
+    let mut flown = all;
+    flown[0].kind = travel::itinerary::Kind::Flight;
+    assert_eq!(crossings(&flown), []);
+}
+
+#[test]
+fn an_hour_on_foot_is_too_far_and_so_is_no_way_at_all() {
+    let tgv = train(
+        "TGV 1",
+        "Lyon Part Dieu",
+        "Paris Gare de Lyon",
+        "2030-03-07T11:00:00Z",
+        "2030-03-07T13:00:00Z",
+    );
+    let es = train(
+        "ES 2",
+        "Paris Gare du Nord",
+        "London St Pancras",
+        "2030-03-07T16:00:00Z",
+        "2030-03-07T17:30:00Z",
+    );
+    let all = [tgv, es];
+    let on_foot = |walk: Option<Walk>| -> bool {
+        let pair = ("Paris Gare de Lyon".into(), "Paris Gare du Nord".into());
+        far(&all, &Known::from([(pair, walk)])).is_empty()
+    };
+    let walk = read(
+        &serde_json::from_str(LYON_NORD).unwrap(),
+        "Paris Gare de Lyon",
+    )
+    .unwrap();
+    assert_eq!((walk.minutes, walk.metres), (65, 4660));
+    let short = Walk {
+        minutes: 11,
+        ..walk.clone()
+    };
+    assert!(on_foot(Some(short)));
+    assert!(!on_foot(Some(walk)));
+    assert!(!on_foot(None));
+    // Not known yet is not far.
+    assert_eq!(far(&all, &Known::new()), []);
 }

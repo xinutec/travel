@@ -102,25 +102,37 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   day before, hourly, and every ten minutes in the last
   three hours, a journey's first train (and a connection, once the train
   before it has arrived) is planned from there with Transitous
-  (`src/leave.rs`), aiming ten minutes before a train nobody advised on: the
+  (`src/leave.rs`), aiming ten minutes before a train nobody advised on; of
+  two ways that set off within five minutes, the one with fewer changes. The
   screen says when to set off by public transport and by car, and ntfy says
-  "time to leave" once, two minutes before.
-  Connections are not planned: they start from the train. Once the owner is
+  "time to leave" once, two minutes before. Once the owner is
   at the station, any plan still shown is cleared; a plan that moves the
   leave time later than told sends a "no rush" correction, and "time to
   leave" comes again at the new time. A station a ticket does not place is
   looked up once by name and remembered (`src/station_geo.rs`).
 - **Where you are is the server's call.** "At the station" is a fresh
-  OwnTracks position within 300 m of the boarding station before the train
-  leaves (`leave::here`), sent with each leg with the fix's time. The screen
+  OwnTracks position within 300 m of the boarding station in the three hours
+  before the train leaves (`leave::here`; passing through it on the way to work
+  is not being there for it), sent with each leg with the fix's time. The screen
   follows it online; the device's own location stands in only offline, when
   the itinerary is a kept copy (a Mac at home is never where you are).
-- **The walk between stations.** A change of station within a journey (Paris
-  Est → Gare du Nord) is walked once with Transitous and kept per pair of
-  stations (`src/walks.rs`): minutes, metres, the named streets, stairs, and
-  the line thinned to 80 points. The next train carries it, so it is kept
-  offline; the screen shows it between trains with a small sketch (no map
-  tiles), and the change's margin counts the routed walk.
+- **A change of trains.** A ride leads to the next one booked to leave once it
+  is in, within six hours (`src/change.rs`). The server says the minutes to
+  spare between them, as the trains run; below zero, the change is too short. At
+  one station they are from the arrival to when to be there, or to the
+  departure where nobody advises. To another station they are from door to door:
+  five minutes off the train, the way there, and ten to the next train. A way
+  nobody knows gives no number.
+- **The way between stations.** Up to 25 minutes it is on foot (Paris Est →
+  Gare du Nord), walked once with Transitous and kept per pair of stations
+  (`src/walks.rs`): minutes, metres, the named streets, stairs, and the line
+  thinned to 80 points. The next train carries it, so it is kept offline, and
+  the screen shows it between trains with a small sketch (no map tiles).
+  Farther (Gare de Lyon → Gare du Nord), it is the last ride that is there in
+  time, planned as the way from home is (`src/leave.rs`) but from the station
+  the train before comes in at: from the booking on, once a day, as a city's
+  timetable reaches about four weeks ahead; and once that train is in, from
+  where the owner is.
 - **The owner's places.** Home and work are set in Settings, never inferred:
   an address searched (Transitous's geocoder, ranked near the phone), or the
   phone's own position pinned, and named as the owner likes (`src/saved.rs`).

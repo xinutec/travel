@@ -29,7 +29,7 @@ by_car: string | null, car_arrives: string | null,
  */
 until: string | null, 
 /**
- * When it was planned, and how old the position was then: a plan is as
- * good as where it started.
+ * When it was planned, and when the owner was seen where it starts (the
+ * same, for a station): a plan is as good as where it started.
  */
 planned_at: string, position_at: string, };

@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { PARIS, ST_PANCRAS, TRIP, at as wall, call, eurostar, hotel, lateBy, leg, looked, tgv } from './testing/bookings';
-import { at, connection, duration, metres, next, onwardOf, riding, until } from './timeline';
+import {
+  PARIS,
+  ST_PANCRAS,
+  TRIP,
+  at as wall,
+  eurostar,
+  eurostarBack,
+  hotel,
+  lateBy,
+  leg,
+  looked,
+  tgv,
+  tgvSouth,
+} from './testing/bookings';
+import { at, duration, metres, next, onwardOf, riding, until } from './timeline';
 
 const on = (time: string) => new Date(`2030-03-08T${time}:00Z`);
 
@@ -74,6 +87,9 @@ describe('at the station', () => {
     expect(told('2030-03-08T09:10:00Z')).toEqual([true, 'gates']);
     expect(told('2030-03-08T08:40:00Z')).toEqual([false, 'arrive']);
     expect(told(null, fix(51.5312, -0.1262))).toEqual([true, 'gates']);
+    // Passing through on the way to work is not being there for it.
+    const passing = next([eurostar], on('07:20'), fix(51.5312, -0.1262))!;
+    expect([passing.here, passing.stage]).toEqual([false, 'arrive']);
   });
 });
 
@@ -98,38 +114,18 @@ describe('on board', () => {
   });
 
   it('says whether the next train is still made', () => {
-    expect(riding(TRIP, on('11:40'))!.then).toMatchObject({ onward: tgv, spare: 105 });
+    expect(riding(TRIP, on('11:40'))!.then).toBe(tgv);
   });
 });
 
 describe('a change of trains', () => {
-  it('has to fit the walk and being there on time', () => {
-    // In at 12:49, there by 14:45, and the 11 minutes the server routed.
-    expect(connection(eurostar, tgv)).toEqual({ walk: 11, routed: true, spare: 105, onward: tgv });
-    // Estimated until it has: about 530 m as the crow flies.
-    expect(connection(eurostar, { ...tgv, walk: null })).toMatchObject({ walk: 9, routed: false, spare: 107 });
-  });
-
-  it('is on foot nowhere at one station', () => {
-    const onward = { ...tgv, from: eurostar.to, walk: null };
-    expect(connection(eurostar, onward)).toMatchObject({ walk: null, spare: 116 });
-  });
-
-  it('is too short once the first train runs late enough, and still to the train booked', () => {
-    expect(connection(lateBy(112), tgv)!.spare).toBe(-7);
-    // In after the other has left: missed, not another change.
-    const late = lateBy(140);
-    expect(onwardOf(late, [late, tgv])).toBe(tgv);
-    expect(connection(late, tgv)!.spare).toBe(-35);
-  });
-
-  it('is not the train back in the evening, nor a cancelled one', () => {
-    const evening = {
-      ...tgv,
-      starts: wall('2030-03-08T20:10', PARIS, '2030-03-08T19:10:00Z'),
-      status: looked('2030-03-08T12:00:00Z', call('2030-03-08T19:10:00Z', null), null),
-    };
-    expect(onwardOf(eurostar, [eurostar, evening])).toBeNull();
-    expect(onwardOf(eurostar, [eurostar, { ...tgv, cancelled: true }])).toBeNull();
+  it('is to the next ride still going, when the server says how it fits', () => {
+    expect(onwardOf(eurostar, TRIP)).toBe(tgv);
+    expect(onwardOf(eurostar, [eurostar, { ...tgv, cancelled: true }, tgvSouth])).toBe(tgvSouth);
+    // Two days of Strasbourg between: no change.
+    expect(onwardOf(tgv, TRIP)).toBeNull();
+    expect(onwardOf(eurostarBack, TRIP)).toBeNull();
+    // One of another trip leads nowhere in this one.
+    expect(onwardOf(tgvSouth, TRIP)).toBeNull();
   });
 });

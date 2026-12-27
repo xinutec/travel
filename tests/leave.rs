@@ -5,6 +5,8 @@ use chrono::{DateTime, Utc};
 use travel::leave::{FirstRide, pick};
 
 const PLAN: &str = include_str!("fixtures/transitous/plan.json");
+/// From Paris Gare de Lyon to Gare du Nord, there by 16:02Z.
+const ACROSS: &str = include_str!("fixtures/transitous/across_lyon_nord.json");
 
 fn utc(s: &str) -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
@@ -50,6 +52,41 @@ fn a_change_is_named() {
     let l = pick(&p, utc("2026-12-06T10:30:00Z"), now, now).unwrap();
     assert_eq!(l.ride.unwrap().line, "Tram 2");
     assert_eq!(l.then, ["Bus 62"]);
+}
+
+#[test]
+fn fewer_changes_win_unless_more_leave_later_by_enough() {
+    let now = utc("2026-12-29T08:00:00Z");
+    let mut p: serde_json::Value = serde_json::from_str(ACROSS).unwrap();
+    let mut without = |i: usize| {
+        p["itineraries"].as_array_mut().unwrap().remove(i);
+        let l = pick(&p, utc("2026-12-29T16:02:00Z"), now, now).unwrap();
+        (l.at, l.ride.unwrap().line, l.then)
+    };
+    // Without the last train: by two at 15:37, or by one at 15:36.
+    let direct = (utc("2026-12-29T15:36:00Z"), "RER D".to_string(), vec![]);
+    assert_eq!(without(4), direct);
+    // Without that one too, the next by one train is at 15:26.
+    let by_two = (
+        utc("2026-12-29T15:37:00Z"),
+        "RER A".to_string(),
+        vec!["RER B".to_string()],
+    );
+    assert_eq!(without(2), by_two);
+}
+
+#[test]
+fn a_line_named_by_a_letter_is_said_with_what_it_is() {
+    let now = utc("2026-12-29T08:00:00Z");
+    let mut p: serde_json::Value = serde_json::from_str(ACROSS).unwrap();
+    let mut line = |key: &str, value: &str| {
+        p["itineraries"][4]["legs"][1][key] = value.into();
+        let l = pick(&p, utc("2026-12-29T16:02:00Z"), now, now).unwrap();
+        l.ride.unwrap().line
+    };
+    assert_eq!(line("headsign", "Creil"), "RER D");
+    assert_eq!(line("mode", "SUBWAY"), "Metro D");
+    assert_eq!(line("routeShortName", "S8"), "S8");
 }
 
 #[test]
@@ -111,8 +148,9 @@ mod journeys {
     use travel::be_there::{BeThere, Source};
     use travel::itinerary::Geo;
     use travel::itinerary::legs;
-    use travel::leave::{due, firsts, fresh, here, plannable, target};
+    use travel::leave::{Start, due, fresh, here, plannable, target};
     use travel::position::Position;
+    use travel::walks::{Crossing, crossings};
 
     use super::utc;
 
@@ -130,17 +168,17 @@ mod journeys {
             .remove(0)
     }
 
-    #[test]
-    fn a_connection_is_not_a_journeys_first_leg() {
-        let ice = train("ICE 1", "2030-03-07T09:00:00Z", "2030-03-07T12:00:00Z");
-        let onward = train("ES 2", "2030-03-07T13:30:00Z", "2030-03-07T15:00:00Z");
-        let home = train("RE 3", "2030-03-09T10:00:00Z", "2030-03-09T11:00:00Z");
-        let all = [ice, onward, home];
-        let names: Vec<_> = firsts(&all)
-            .iter()
-            .map(|l| l.name.clone().unwrap())
-            .collect();
-        assert_eq!(names, ["ICE 1", "RE 3"]);
+    const PARIS: Geo = Geo {
+        lat: 48.8443,
+        lon: 2.3744,
+    };
+
+    /// What is planned at `now`, and from where.
+    fn starts(all: &[travel::itinerary::Leg], far: &[Crossing], now: &str) -> Vec<(String, Start)> {
+        plannable(all, far, utc(now))
+            .into_iter()
+            .map(|(l, start)| (l.name.clone().unwrap(), start))
+            .collect()
     }
 
     #[test]
@@ -166,6 +204,11 @@ mod journeys {
         // A kilometre away; or there, but forty minutes ago: not there.
         assert_eq!(here(&leg, at(49.0035, 8.4022, 2), now), None);
         assert_eq!(here(&leg, at(48.9944, 8.4022, 40), now), None);
+        // Passing through it on the way to work is not being there for it.
+        assert_eq!(
+            here(&leg, at(48.9944, 8.4022, 242), utc("2030-03-07T06:40:00Z")),
+            None
+        );
         // Once the train has left, nobody is "at" its station for it.
         assert_eq!(
             here(&leg, at(48.9944, 8.4022, 2), utc("2030-03-07T11:01:00Z")),
@@ -180,31 +223,78 @@ mod journeys {
     fn a_connection_is_planned_once_the_train_before_it_has_arrived() {
         let ice = train("ICE 1", "2030-03-07T09:00:00Z", "2030-03-07T12:00:00Z");
         let onward = train("ES 2", "2030-03-07T15:00:00Z", "2030-03-07T16:30:00Z");
-        let all = [ice, onward];
-        let names = |now: &str| -> Vec<String> {
-            plannable(&all, utc(now))
-                .iter()
-                .map(|l| l.name.clone().unwrap())
-                .collect()
-        };
-        // On the first train: only the journey's first is plannable.
-        assert_eq!(names("2030-03-07T11:00:00Z"), ["ICE 1"]);
+        let home = train("RE 3", "2030-03-09T10:00:00Z", "2030-03-09T11:00:00Z");
+        let mut all = [ice, onward, home];
+        let owner = |name: &str| (name.to_string(), Start::Owner);
+        // On the first train: only what begins a journey.
+        assert_eq!(
+            starts(&all, &[], "2030-03-07T11:00:00Z"),
+            [owner("ICE 1"), owner("RE 3")]
+        );
         // Off it, in a café: the connection is planned too.
-        assert_eq!(names("2030-03-07T12:30:00Z"), ["ICE 1", "ES 2"]);
+        assert_eq!(starts(&all, &[], "2030-03-07T12:30:00Z").len(), 3);
+
+        // Still on it at three, so late that the next has left: nobody sets
+        // off from a train.
+        all[0].status = Some(travel::status::Status {
+            source: "Transitous".into(),
+            checked_at: utc("2030-03-07T14:00:00Z"),
+            departure: None,
+            arrival: Some(travel::status::Call {
+                scheduled: utc("2030-03-07T12:00:00Z"),
+                expected: Some(utc("2030-03-07T15:20:00Z")),
+                track: None,
+                scheduled_track: None,
+                cancelled: false,
+            }),
+            cancelled: false,
+            real_time: true,
+        });
+        assert_eq!(starts(&all, &[], "2030-03-07T14:30:00Z").len(), 2);
+    }
+
+    #[test]
+    fn a_change_across_town_is_planned_from_its_station_until_the_train_is_in() {
+        let mut tgv = train("TGV 1", "2030-03-07T09:00:00Z", "2030-03-07T12:00:00Z");
+        let mut onward = train("ES 2", "2030-03-07T15:00:00Z", "2030-03-07T16:30:00Z");
+        tgv.to.as_mut().unwrap().geo = Some(PARIS);
+        onward.from.as_mut().unwrap().geo = Some(Geo {
+            lat: 48.8809,
+            lon: 2.3553,
+        });
+        let all = [tgv, onward];
+        let far = crossings(&all);
+        let at = |now: &str| starts(&all, &far, now).remove(1).1;
+        assert_eq!(at("2030-02-01T09:00:00Z"), Start::Station(PARIS));
+        assert_eq!(at("2030-03-07T11:59:00Z"), Start::Station(PARIS));
+        assert_eq!(at("2030-03-07T12:00:00Z"), Start::Owner);
     }
 
     #[test]
     fn planned_hourly_from_the_day_before_and_every_ten_minutes_near_it() {
         let by = utc("2030-03-07T10:00:00Z");
-        assert!(!due(by, None, by - Duration::hours(25)));
-        assert!(due(by, None, by - Duration::hours(20)));
-        let far = by - Duration::hours(20);
-        assert!(!due(by, Some(far), far + Duration::minutes(59)));
-        assert!(due(by, Some(far), far + Duration::hours(1)));
-        let near = by - Duration::hours(2);
-        assert!(!due(by, Some(near), near + Duration::minutes(9)));
-        assert!(due(by, Some(near), near + Duration::minutes(10)));
-        assert!(!due(by, None, by));
+        for start in [Start::Owner, Start::Station(PARIS)] {
+            let due = |last, now| due(by, start, last, now);
+            assert!(due(None, by - Duration::hours(20)));
+            let far = by - Duration::hours(20);
+            assert!(!due(Some(far), far + Duration::minutes(59)));
+            assert!(due(Some(far), far + Duration::hours(1)));
+            let near = by - Duration::hours(2);
+            assert!(!due(Some(near), near + Duration::minutes(9)));
+            assert!(due(Some(near), near + Duration::minutes(10)));
+            assert!(!due(None, by));
+        }
+    }
+
+    #[test]
+    fn from_a_station_it_is_planned_once_booked_and_then_daily() {
+        let by = utc("2030-03-07T10:00:00Z");
+        let weeks = by - Duration::days(30);
+        assert!(!due(by, Start::Owner, None, weeks));
+        assert!(due(by, Start::Station(PARIS), None, weeks));
+        let again = |after| due(by, Start::Station(PARIS), Some(weeks), weeks + after);
+        assert!(!again(Duration::hours(23)));
+        assert!(again(Duration::hours(24)));
     }
 
     #[test]

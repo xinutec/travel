@@ -9,8 +9,8 @@ use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use sqlx::MySqlPool;
 
 use crate::history::{self, Entry};
-use crate::itinerary::{Geo, Kind, Leg};
-use crate::leave::{FRESH_NEAR, JOURNEY_GAP, Leave, THERE_M, arrives, pick_soonest};
+use crate::itinerary::{Geo, Leg};
+use crate::leave::{FRESH_NEAR, JOURNEY_GAP, Leave, OFF_THE_TRAIN, THERE_M, arrives, pick_soonest};
 use crate::position::Position;
 use crate::state::AppState;
 use crate::status::transitous::{Transitous, metres};
@@ -19,14 +19,11 @@ use crate::status::transitous::{Transitous, metres};
 const AGAIN: Duration = Duration::minutes(10);
 /// How long after the train arrives the way home is still worth planning.
 pub const AFTER: Duration = Duration::hours(3);
-/// From the train to the station's door.
-const OFF_THE_TRAIN: Duration = Duration::minutes(5);
-
 /// The legs that end a journey: a train, bus or flight with no other leg
 /// starting within [`JOURNEY_GAP`] after it arrives.
 pub fn lasts(legs: &[Leg]) -> Vec<&Leg> {
     legs.iter()
-        .filter(|l| matches!(l.kind, Kind::Train | Kind::Bus | Kind::Flight) && !l.cancelled)
+        .filter(|l| l.is_ride() && !l.cancelled)
         .filter(|l| {
             let Some(end) = arrives(l) else { return false };
             !legs.iter().any(|o| {

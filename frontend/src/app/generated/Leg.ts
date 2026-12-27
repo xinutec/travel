@@ -52,8 +52,9 @@ arrive_by: When,
  */
 be_there: BeThere | null, 
 /**
- * When to set off for it from where the owner is, for a journey's first
- * train, near the time (`leave.rs`).
+ * When to set off for its station: from where the owner is, near the time,
+ * or before a change across town, from where the train before comes in
+ * (`leave.rs`).
  */
 leave: Leave | null, 
 /**
@@ -65,9 +66,15 @@ leave: Leave | null,
 here_until: string | null, 
 /**
  * The walk to it from the station the train before arrives at, when
- * that is another station on the same journey (`walks.rs`).
+ * that is another station near by (`walks.rs`).
  */
 walk: Walk | null, 
+/**
+ * The minutes left over at the change to it from the ride before, below
+ * zero when that is too short (`change.rs`); none when it is no change,
+ * or the way between the stations is not known.
+ */
+spare: number | null, 
 /**
  * The way home after it, when it ends a journey and home is set
  * (`homeward.rs`).

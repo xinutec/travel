@@ -15,6 +15,7 @@ import {
   place,
   tgv,
   tgvBack,
+  tgvSouth,
   toHome,
   toStation,
   when,
@@ -110,7 +111,7 @@ export const MOMENTS: Record<string, Moment> = {
   'setting off': {
     time: '2030-03-08T07:44:00Z',
     legs: [{ ...out, leave: toStation }, ...TICKETED.slice(1)],
-    says: ['Leave at', '08:06', 'in 22 min', 'from Example Park', '1 h 45 to spare', 'Hôtel Exemple'],
+    says: ['Leave at', '08:06', 'in 22 min', 'from Example Park', '1 h 40 to spare', 'Hôtel Exemple'],
   },
   'at the station': {
     time: '2030-03-08T09:12:00Z',
@@ -119,18 +120,48 @@ export const MOMENTS: Record<string, Moment> = {
   },
   'on board': {
     time: '2030-03-08T11:40:00Z',
-    legs: [{ ...lateBy(12), tickets: [ticket] }, ...TICKETED.slice(1)],
-    says: ['Eurostar 9014', 'In Paris at', '14:01', 'Paris time', '12 min late', 'You’ll make your next train', 'Coach 4, seat 32'],
+    legs: [{ ...lateBy(12), tickets: [ticket] }, { ...on, spare: 88 }, hotel, back],
+    says: [
+      'Eurostar 9014',
+      'In Paris at',
+      '14:01',
+      'Paris time',
+      '12 min late',
+      'You’ll make your next train',
+      '1 h 28 to spare after walking 11 min to Paris Est',
+      'Coach 4, seat 32',
+    ],
+  },
+  'on board, the next train across town': {
+    time: '2030-03-08T11:40:00Z',
+    legs: [out, { ...tgvSouth, tickets: [ticket] }],
+    says: [
+      'You’ll make your next train',
+      '1 h 32 to spare before RER D at 15:29 to Paris Gare de Lyon',
+      'RER D',
+      'leave at 15:26',
+      'be there by 15:45',
+    ],
+  },
+  'on board, too late to cross town': {
+    time: '2030-03-08T13:00:00Z',
+    legs: [{ ...lateBy(97), tickets: [ticket] }, { ...tgvSouth, spare: -5 }],
+    says: ['You may miss your next train', '5 min too late for RER D at 15:29 to Paris Gare de Lyon'],
   },
   'on board, too late for the next train': {
     time: '2030-03-08T13:00:00Z',
-    legs: [{ ...lateBy(112), tickets: [ticket] }, ...TICKETED.slice(1)],
-    says: ['15:41', '1 h 52 late', 'You may miss your next train', '7 min short'],
+    legs: [{ ...lateBy(112), tickets: [ticket] }, { ...on, spare: -12 }, hotel, back],
+    says: ['15:41', '1 h 52 late', 'You may miss your next train', '12 min short after walking'],
   },
   'between trains': {
     time: '2030-03-08T13:10:00Z',
     legs: [out, { ...on, walk: { ...tgv.walk!, line: [[48.8809, 2.3553], [48.8795, 2.3568], [48.878, 2.357], [48.8768, 2.3591]] } }, hotel, back],
     says: ['Be at Paris Est by', '15:45', '11 min walk', 'by Rue d’Alsace, with stairs'],
+  },
+  'between trains, across town': {
+    time: '2030-03-08T13:10:00Z',
+    legs: [out, { ...tgvSouth, tickets: [ticket] }],
+    says: ['Leave at', '15:26', 'by car 15:33', 'RER D', 'Paris Gare de Lyon'],
   },
   'the next train cancelled': {
     time: '2030-03-08T07:44:00Z',

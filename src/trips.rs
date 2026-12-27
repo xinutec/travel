@@ -83,6 +83,7 @@ pub async fn itinerary(pool: &MySqlPool, user_id: &str) -> Result<Vec<Leg>> {
             crate::leave::here(leg, pos, Utc::now()).map(|t| t + crate::leave::FRESH_NEAR);
     }
     crate::walks::attach(&mut all, &crate::walks::known(pool).await?);
+    crate::change::attach(&mut all);
     let home = crate::saved::get(pool, user_id, crate::saved::Role::Home).await?;
     crate::away::name(&mut all, home.map(|h| h.geo()));
     Ok(all)

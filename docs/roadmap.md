@@ -29,11 +29,11 @@ change still fits; live status for trains from Transitous, the boarding
 country's feed for the departure ([`design/status.md`](design/status.md));
 messages through ntfy for delays, platforms, cancellations and the time to
 leave; when to leave and how, from where the owner is (OwnTracks, read from
-health), and the walk between two stations; the way home after a journey's last
-train, to a home set in Settings; the commute on working days both ways, between
-home and a work set in Settings, by TfL's live trains, timed by the owner's own
-walk from health, with a message when it is in trouble; the mail nothing was
-found in, by sender.
+health), and the way between two stations, on foot or across town by metro;
+the way home after a journey's last train, to a home set in Settings; the
+commute on working days both ways, between home and a work set in Settings, by
+TfL's live trains, timed by the owner's own walk from health, with a message
+when it is in trouble; the mail nothing was found in, by sender.
 
 ### 1. Complete the view
 
@@ -42,7 +42,6 @@ So the operators' apps can go.
 - Readers for the senders that give nothing yet: Marriott, the airlines; and
   the operators' own delay emails (DB, SNCF) as a status.
 - Live status for flights.
-- A change across town planned by metro or bus, not only on foot.
 - Trips in the calendar, over Nextcloud's CalDAV (parked: the view first).
 
 ### 2. Plan

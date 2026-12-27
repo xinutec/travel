@@ -17,6 +17,8 @@ import {
   looked,
   place,
   tgv,
+  tgvAfter,
+  tgvSouth,
   toHome,
   toStation,
   when,
@@ -37,7 +39,7 @@ describe('a day as a line', () => {
   it('goes from stop to stop, each on the clock of its place, and ends in bed', () => {
     expect(line(TRIP, FRIDAY).map(says)).toEqual([
       '10:31 Eurostar 9014 | from London St Pancras | Coach 4, seat 32 | be there by 09:01 | gates close 10:01 | >ride',
-      '13:49 Paris Gare du Nord | 11 min walk | 1 h 45 to spare | >walk',
+      '13:49 Paris Gare du Nord | 11 min walk | 1 h 40 to spare | >walk',
       '15:55 TGV 9575 | from Paris Est | Coach 12, seat 61 | >ride',
       '17:42 Strasbourg | >walk',
       'Hôtel Exemple | until Sunday | check in from 15:00 | 1 Rue Exemple, Strasbourg | >end',
@@ -49,7 +51,7 @@ describe('a day as a line', () => {
     expect(line(legs, SUNDAY).map(says)).toEqual([
       'Hôtel Exemple | check out by 11:00 | >walk',
       '12:46 TGV 9578 | from Strasbourg | >ride',
-      '14:34 Paris Est | about 9 min walk | 1 h 15 to spare | >walk',
+      '14:34 Paris Est | 11 min walk | 1 h 08 to spare | >walk',
       '17:13 Eurostar 9045 | from Paris Gare du Nord | >ride',
       '18:32 London St Pancras | >walk',
       '18:55 Metropolitan, then Bus 182 | from Example Cross | >ride',
@@ -75,11 +77,24 @@ describe('a day as a line', () => {
     expect(line(planned, FRIDAY, new Date('2030-03-08T11:00:00Z'))).toHaveLength(2);
   });
 
+  it('crosses town by the last ride that is there in time', () => {
+    const legs = [eurostar, tgvSouth];
+    expect(line(legs, FRIDAY).map(says).slice(1, 5)).toEqual([
+      '13:49 Paris Gare du Nord | 1 h 32 to spare | >walk',
+      '15:29 RER D | from Gare du Nord | leave at 15:26 | >ride',
+      '15:41 Paris Gare de Lyon | be there by 15:45 | >walk',
+      '15:55 TGV 6619 | Coach 12, seat 61 | >ride',
+    ]);
+    // There already: only the train.
+    const there = [eurostar, { ...tgvSouth, here_until: '2030-03-08T14:55:00Z' }];
+    expect(line(there, FRIDAY)[2].title).toBe('TGV 6619');
+  });
+
   it('says how the trains run', () => {
     const late = lateBy(112);
-    const rows = line([late, tgv], FRIDAY);
+    const rows = line([late, tgvAfter(112)], FRIDAY);
     expect(says(rows[0])).toContain('12:23 Eurostar 9014 | from London St Pancras | !1 h 52 late');
-    expect(says(rows[1])).toBe('15:41 Paris Gare du Nord | !1 h 52 late | platform 5 | 11 min walk | !7 min short | >walk');
+    expect(says(rows[1])).toBe('15:41 Paris Gare du Nord | !1 h 52 late | platform 5 | 11 min walk | !12 min short | >walk');
     expect(rows[1].moved).toBe(true);
     const moved = { ...tgv, status: looked('2030-03-08T14:00:00Z', call('2030-03-08T14:55:00Z', null, '10', '9'), null) };
     expect(says(line([moved], FRIDAY)[0])).toContain('!platform 10, not 9');

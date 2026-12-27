@@ -7,6 +7,7 @@ pub mod alerts;
 pub mod away;
 pub mod be_there;
 pub mod booking;
+pub mod change;
 pub mod commute;
 pub mod config;
 pub mod db;

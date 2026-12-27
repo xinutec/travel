@@ -1,24 +1,25 @@
 //! The walk between two stations on one journey (Paris Est to Gare du Nord),
 //! as Transitous routes it on foot: planned once per pair of stations and
 //! kept, as stations do not move, and sent with the leg it leads to, so the
-//! phone has it offline.
+//! phone has it offline. One too [`far`] is no way to change trains, and the
+//! way is planned by public transport instead (`leave.rs`).
 
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use chrono::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::MySqlPool;
 use ts_rs::TS;
 
-use crate::itinerary::{Leg, Place};
+use crate::change::pairs;
+use crate::itinerary::{Geo, Kind, Leg};
 use crate::state::AppState;
 use crate::status::transitous::Transitous;
 
-/// A change of station is part of one journey when the next train leaves
-/// within this of the last one arriving.
-const CHANGE_WITHIN: Duration = Duration::hours(6);
+/// Longer than this on foot, in minutes, is too far: with a suitcase, and a
+/// train to catch.
+const FAR: u32 = 25;
 /// Points kept of the route's line: plenty for a sketch on a phone.
 const LINE_POINTS: usize = 80;
 
@@ -121,36 +122,54 @@ pub fn read(plan: &Value, from: &str) -> Option<Walk> {
     })
 }
 
-/// The changes of station within a journey: the place a train arrives and
-/// the place the next one leaves from, when they differ, both placed.
-pub fn changes(legs: &[Leg]) -> Vec<(&Place, &Leg)> {
-    let mut out = Vec::new();
-    for pair in legs.windows(2) {
-        let (a, b) = (&pair[0], &pair[1]);
-        let (Some(end), Some(start)) = (a.ends.instant(), b.starts.instant()) else {
-            continue;
-        };
-        let (Some(to), Some(from)) = (a.to.as_ref(), b.from.as_ref()) else {
-            continue;
-        };
-        if a.cancelled || start < end || start - end > CHANGE_WITHIN {
-            continue;
-        }
-        if to.name.eq_ignore_ascii_case(&from.name) || to.geo.is_none() || from.geo.is_none() {
-            continue;
-        }
-        out.push((to, b));
-    }
-    out
+/// A change of station on one journey, both stations placed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Crossing {
+    /// The station the train before comes in at.
+    pub from: String,
+    pub from_at: Geo,
+    /// The station the next one leaves from.
+    pub to: String,
+    pub to_at: Geo,
+    /// The next one, by index.
+    pub onward: usize,
 }
 
-fn pair_key(from: &str, to: &str) -> (String, String) {
-    (from.to_string(), to.to_string())
+impl Crossing {
+    fn between(a: &Leg, b: &Leg, onward: usize) -> Option<Self> {
+        // How long it takes to get out of an airport, nobody says.
+        if [a, b].iter().any(|l| l.kind == Kind::Flight) {
+            return None;
+        }
+        let (from, to) = (a.to.as_ref()?, b.from.as_ref()?);
+        (!from.name.eq_ignore_ascii_case(&to.name)).then_some(())?;
+        Some(Self {
+            from: from.name.clone(),
+            from_at: from.geo?,
+            to: to.name.clone(),
+            to_at: to.geo?,
+            onward,
+        })
+    }
+
+    fn key(&self) -> (String, String) {
+        (self.from.clone(), self.to.clone())
+    }
+}
+
+/// The changes of station in `legs`.
+pub fn crossings(legs: &[Leg]) -> Vec<Crossing> {
+    pairs(legs)
+        .into_iter()
+        .filter_map(|(a, b)| Crossing::between(&legs[a], &legs[b], b))
+        .collect()
 }
 
 /// The walks known, by (from station, to station). A pair planned with no
 /// way on foot is kept as none, so it is not asked again.
-pub async fn known(pool: &MySqlPool) -> Result<HashMap<(String, String), Option<Walk>>> {
+pub type Known = HashMap<(String, String), Option<Walk>>;
+
+pub async fn known(pool: &MySqlPool) -> Result<Known> {
     let rows: Vec<(String, String, Option<String>)> =
         sqlx::query_as("SELECT from_name, to_name, route FROM walk_route")
             .fetch_all(pool)
@@ -166,45 +185,44 @@ pub async fn known(pool: &MySqlPool) -> Result<HashMap<(String, String), Option<
         .collect()
 }
 
-/// Gives each leg reached by a change of station its walk, where known.
-pub fn attach(legs: &mut [Leg], known: &HashMap<(String, String), Option<Walk>>) {
-    let found: Vec<(usize, Walk)> = changes(legs)
-        .into_iter()
-        .filter_map(|(from, onward)| {
-            let to = onward.from.as_ref()?;
-            let walk = known.get(&pair_key(&from.name, &to.name))?.clone()?;
-            let i = legs.iter().position(|l| std::ptr::eq(l, onward))?;
-            Some((i, walk))
-        })
-        .collect();
-    for (i, walk) in found {
-        legs[i].walk = Some(walk);
+/// Gives each leg reached by a change of station its walk, where it is one.
+pub fn attach(legs: &mut [Leg], known: &Known) {
+    for c in crossings(legs) {
+        let walk = known.get(&c.key()).cloned().flatten();
+        legs[c.onward].walk = walk.filter(|w| w.minutes <= FAR);
     }
+}
+
+/// The changes of station in `legs` that are too far to walk. One whose walk
+/// is not planned yet is not among them.
+pub fn far(legs: &[Leg], known: &Known) -> Vec<Crossing> {
+    crossings(legs)
+        .into_iter()
+        .filter(|c| {
+            known
+                .get(&c.key())
+                .is_some_and(|w| w.as_ref().is_none_or(|w| w.minutes > FAR))
+        })
+        .collect()
 }
 
 /// Plans, once, each change of station in `legs`, the owner's itinerary, that is not
 /// planned yet.
-pub async fn ensure(app: &AppState, legs: &[crate::itinerary::Leg]) -> Result<usize> {
+pub async fn ensure(app: &AppState, legs: &[Leg]) -> Result<usize> {
     let known = known(&app.pool).await?;
     let client = Transitous {
         http: &app.http,
         base: &app.cfg.transitous_base_url,
     };
     let mut done = 0;
-    for (from, onward) in changes(legs) {
-        let Some(to) = onward.from.as_ref() else {
-            continue;
-        };
-        if known.contains_key(&pair_key(&from.name, &to.name)) {
+    for c in crossings(legs) {
+        if known.contains_key(&c.key()) {
             continue;
         }
-        let (Some(a), Some(b)) = (from.geo, to.geo) else {
-            continue;
-        };
-        let walk = read(&client.walk(a, b).await?, &from.name);
+        let walk = read(&client.walk(c.from_at, c.to_at).await?, &c.from);
         sqlx::query("REPLACE INTO walk_route (from_name, to_name, route) VALUES (?, ?, ?)")
-            .bind(&from.name)
-            .bind(&to.name)
+            .bind(&c.from)
+            .bind(&c.to)
             .bind(walk.as_ref().map(serde_json::to_string).transpose()?)
             .execute(&app.pool)
             .await?;

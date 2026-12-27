@@ -43,6 +43,10 @@ const AT_STATION_M = 400;
 /** A fix vaguer than this says nothing about which building you are in. */
 const USEFUL_FIX_M = 1_000;
 
+/** From this long before a train, being at its station is being there for it
+ *  (`leave::here`). */
+const FOR_IT_MS = 3 * 3_600_000;
+
 /** Whether a fix puts the phone at a place. Unknown counts as not there. */
 export function at(place: Geo | null | undefined, fix: Fix | null): boolean {
   if (!place || !fix || fix.accuracy > USEFUL_FIX_M) return false;
@@ -85,7 +89,8 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
     const departs = new Date(leaves);
     const source = leg.be_there?.source ?? 'departure';
     const beThere = leg.be_there && source !== 'departure' ? new Date(leg.be_there.utc) : departs;
-    const here = serverSaysHere(leg, now) || at(leg.from?.geo, fix);
+    const near = departs.getTime() - now.getTime() <= FOR_IT_MS;
+    const here = serverSaysHere(leg, now) || (near && at(leg.from?.geo, fix));
     // A passed deadline gives way to the next: never "be there 12 minutes ago";
     // and once you are there, being there is done.
     const deadlines: [Stage, Date | null][] = [
@@ -99,61 +104,17 @@ export function next(legs: Leg[], now: Date, fix: Fix | null = null): Next | nul
   return null;
 }
 
-/** Whether a change of trains fits. */
-export interface Connection {
-  /** The walk between two stations, in minutes; `null` at one station, or
-   *  where a station is not placed. */
-  walk: number | null;
-  /** The walk is the server's route, not the straight-line estimate. */
-  routed: boolean;
-  /** Minutes left after arriving (as expected) and walking, before being due
-   *  at the next train; below zero, the change is too short. */
-  spare: number;
-  /** The ride it connects to. */
-  onward: Leg;
-}
-
-/** Walking between stations: the straight line, ×1.4 for the streets, at
- *  5 km/h. An estimate, and said as one. */
-const STREETS = 1.4;
-const WALK_M_PER_MIN = 5_000 / 60;
-
 /** Whether one place is the other. */
 export function samePlace(a: Place | null | undefined, b: Place | null | undefined): boolean {
   return !!a && a.name.toLowerCase() === b?.name.toLowerCase();
 }
 
-/**
- * Whether a change from `a` to `b` is long enough: from `a`'s expected
- * arrival, less the walk between stations, to when to be at `b`'s. `null` when
- * either time is unknown.
- */
-export function connection(a: Leg, b: Leg): Connection | null {
-  const arrives = arrivesAt(a);
-  if (!arrives || !b.be_there) return null;
-  const [x, y] = [a.to?.geo, b.from?.geo];
-  const estimate = samePlace(a.to, b.from) || !x || !y ? null : Math.ceil((metres(x, y) * STREETS) / WALK_M_PER_MIN);
-  const walk = b.walk?.minutes ?? estimate;
-  const spare = Math.floor((Date.parse(b.be_there.utc) - Date.parse(arrives)) / 60_000) - (walk ?? 0);
-  return { walk, routed: !!b.walk, spare, onward: b };
-}
-
-/** Rides further apart than this are two journeys, not a change of trains. */
-const CHANGE_MS = 6 * 3_600_000;
-
-/** The ride `leg` changes to, if one follows on the same journey. */
+/** The ride `leg` changes to, when the server says how that fits
+ *  (`change.rs`): the next one still going. */
 export function onwardOf(leg: Leg, legs: Leg[]): Leg | null {
-  const arrives = arrivesAt(leg);
-  if (!arrives) return null;
-  const from = Date.parse(arrives);
-  const follows = legs.find((l) => {
-    const leaves = leavesAt(l);
-    if (l === leg || !leaves || !isRide(l) || isCancelled(l)) return false;
-    // A ride missed by the delay of this one is still the one it changes to.
-    const booked = Date.parse(l.starts.utc ?? leaves);
-    return booked > Date.parse(leg.starts.utc ?? arrives) && Math.max(Date.parse(leaves), booked) - from < CHANGE_MS;
-  });
-  return follows ?? null;
+  const rides = legs.filter((l) => isRide(l) && !isCancelled(l));
+  const onward = rides.includes(leg) ? rides.at(rides.indexOf(leg) + 1) : null;
+  return onward && onward.spare !== null ? onward : null;
 }
 
 /** The leg under way: left, not yet arrived. */
@@ -164,8 +125,8 @@ export interface Ride {
   arrives: Date;
   /** How much of it is behind you, 0 to 1. */
   done: number;
-  /** The change after it, when one follows. */
-  then: Connection | null;
+  /** The ride it changes to, when one follows. */
+  then: Leg | null;
 }
 
 /** The ride you are on now, by its expected times. */
@@ -175,13 +136,12 @@ export function riding(legs: Leg[], now: Date): Ride | null {
     if (!isRide(leg) || !leaves || !arrives || isCancelled(leg)) continue;
     const [from, to, t] = [Date.parse(leaves), Date.parse(arrives), now.getTime()];
     if (from > t || t >= to) continue;
-    const onward = onwardOf(leg, legs);
     return {
       leg,
       left: new Date(from),
       arrives: new Date(to),
       done: (t - from) / (to - from),
-      then: onward && connection(leg, onward),
+      then: onwardOf(leg, legs),
     };
   }
   return null;

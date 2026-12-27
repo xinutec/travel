@@ -23,8 +23,8 @@
 @if (m.ticket; as leg) {
   <app-ticket-card class="wide" [leg]="leg" />
 }
-@if (m.change; as change) {
-  <app-change-card class="wide" [change]="change" />
+@if (m.onward; as onward) {
+  <app-change-card class="wide" [onward]="onward" [reader]="reader()" />
 }
 @if (m.walk; as walk) {
   <app-walk-sketch [walk]="walk" [fix]="fix()" />

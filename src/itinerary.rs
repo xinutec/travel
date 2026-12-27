@@ -95,8 +95,9 @@ pub struct Leg {
     /// When to be at the station, by the booked time (`be_there.rs`); filled
     /// once the copies are merged, as the advice may come from another message.
     pub be_there: Option<crate::be_there::BeThere>,
-    /// When to set off for it from where the owner is, for a journey's first
-    /// train, near the time (`leave.rs`).
+    /// When to set off for its station: from where the owner is, near the time,
+    /// or before a change across town, from where the train before comes in
+    /// (`leave.rs`).
     pub leave: Option<crate::leave::Leave>,
     /// The owner is at its boarding station, by their phone's last position
     /// (`leave::here`), and until when that answer stands: a copy kept
@@ -105,8 +106,13 @@ pub struct Leg {
     #[ts(type = "string | null")]
     pub here_until: Option<DateTime<Utc>>,
     /// The walk to it from the station the train before arrives at, when
-    /// that is another station on the same journey (`walks.rs`).
+    /// that is another station near by (`walks.rs`).
     pub walk: Option<crate::walks::Walk>,
+    /// The minutes left over at the change to it from the ride before, below
+    /// zero when that is too short (`change.rs`); none when it is no change,
+    /// or the way between the stations is not known.
+    #[ts(type = "number | null")]
+    pub spare: Option<i64>,
     /// The way home after it, when it ends a journey and home is set
     /// (`homeward.rs`).
     pub home_way: Option<crate::leave::Leave>,
@@ -410,6 +416,7 @@ pub fn leg(r: &Value, message: crate::ids::SourceMessageId) -> Option<Leg> {
         leave: None,
         here_until: None,
         walk: None,
+        spare: None,
         home_way: None,
         advice: r
             .get(crate::eurostar::ADVICE)
@@ -792,8 +799,16 @@ fn sort_key(l: &Leg) -> String {
 }
 
 impl Leg {
-    /// The train's number, the digits that end its name ("TGV INOUI 9577" →
-    /// "9577"); `None` for a leg that is not a train or names none.
+    /// Going somewhere, rather than being there.
+    pub fn is_ride(&self) -> bool {
+        matches!(self.kind, Kind::Train | Kind::Bus | Kind::Flight)
+    }
+
+    /// Cancelled by the booking, or by the operator's live word.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled || self.status.as_ref().is_some_and(|s| s.cancelled)
+    }
+
     /// A train named by its number alone ("9047", as Eurostar's passes give
     /// it) is called by its operator and number ("Eurostar 9047"), as a
     /// ticket that names its kind is ("ICE 9590"). The number is unchanged.
@@ -807,6 +822,8 @@ impl Leg {
         }
     }
 
+    /// The train's number, the digits that end its name ("TGV INOUI 9999" →
+    /// "9999"); `None` for a leg that is not a train or names none.
     pub fn train_number(&self) -> Option<&str> {
         if self.kind != Kind::Train {
             return None;

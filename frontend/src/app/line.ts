@@ -1,7 +1,7 @@
 import { lineColour, rideColour } from './colour';
 import { Call, Leave, Leg, Walk } from './models';
 import { legId, legName, placeName } from './names';
-import { Connection, connection, duration, isRide, onwardOf, samePlace } from './timeline';
+import { duration, isRide, onwardOf, samePlace } from './timeline';
 import {
   Clock,
   city,
@@ -72,14 +72,13 @@ function running(call: Call | null | undefined): Fact[] {
   return facts;
 }
 
-/** "11 min walk", then what is left over: "1 h 45 to spare". */
-function margin(c: Connection): Fact[] {
-  const walk = c.walk ? [soft(`${c.routed ? '' : 'about '}${duration(c.walk)} walk`)] : [];
+/** The change to a ride: "11 min walk", then what is left over, "1 h 40 to
+ *  spare". */
+function margin({ walk, spare }: Leg): Fact[] {
+  if (spare === null) return [];
   return [
-    ...walk,
-    c.spare < 0
-      ? { text: `${duration(-c.spare)} short`, tone: 'act' }
-      : { text: `${duration(c.spare)} to spare`, tone: 'ok' },
+    ...(walk ? [soft(`${duration(walk.minutes)} walk`)] : []),
+    spare < 0 ? { text: `${duration(-spare)} short`, tone: 'act' } : { text: `${duration(spare)} to spare`, tone: 'ok' },
   ];
 }
 
@@ -103,7 +102,7 @@ function across(way: Leave, id: string, zone: string, facts: Fact[], end: Omit<D
   return [start, { colour: start.colour ?? null, ...end, clock: clock(way.arrives, zone) }];
 }
 
-/** When a journey's first station expects you: "be there by 09:01". */
+/** When a station expects you: "be there by 09:01". */
 function deadlines(leg: Leg, zone: string): Fact[] {
   const due = leg.be_there;
   if (!due || due.source === 'departure') return [];
@@ -111,9 +110,9 @@ function deadlines(leg: Leg, zone: string): Fact[] {
   return [soft(`be there by ${clockIn(due.utc, zone)}`), ...gates];
 }
 
-/** A ride: the way to it when planned, its two ends, the change after it, and
- *  the way home once it is the journey's last. `above` is the station the line
- *  is at already. */
+/** A ride: the way to its station when planned, its two ends, the change after
+ *  it, and the way home once it is the journey's last. `above` is the station
+ *  the line is at already. */
 function ride(leg: Leg, above: Leg['to'], legs: Leg[], now: Date, reader: string): Draft[] {
   const id = legId(leg);
   const colour = rideColour(leg);
@@ -122,12 +121,12 @@ function ride(leg: Leg, above: Leg['to'], legs: Leg[], now: Date, reader: string
   const zone = from.zone ?? reader;
   const cancelled = isCancelled(leg);
   const there = cancelled ? null : leg.to;
-  const first = !legs.some((l) => onwardOf(l, legs) === leg);
-  const due = first ? deadlines(leg, zone) : [];
 
   // The way there matters until it is behind: at the station, or gone.
   const toGo = !cancelled && !leg.here_until && !!from.at && now < new Date(from.at);
   const planned = toGo ? leg.leave : null;
+  // At a change the minutes to spare say it, but for one across town.
+  const due = planned || leg.spare === null ? deadlines(leg, zone) : [];
   const approach = planned
     ? across(planned, `${id}|to`, zone, [soft(`leave at ${clockIn(planned.at, zone)}`)], {
         id: `${id}|there`,
@@ -155,7 +154,6 @@ function ride(leg: Leg, above: Leg['to'], legs: Leg[], now: Date, reader: string
   if (!there) return [...approach, starts];
 
   const onward = onwardOf(leg, legs);
-  const change = onward && connection(leg, onward);
   const day = dayKey(leg.starts, reader);
   const overnight = to.at && dayIn(to.at, to.zone ?? reader) > day;
   const ends: Draft = {
@@ -166,7 +164,7 @@ function ride(leg: Leg, above: Leg['to'], legs: Leg[], now: Date, reader: string
     facts: [
       ...(overnight ? [plain('the next day')] : []),
       ...running(leg.status?.arrival),
-      ...(change ? margin(change) : []),
+      ...(onward ? margin(onward) : []),
     ],
     colour,
     walk: onward?.walk ?? null,

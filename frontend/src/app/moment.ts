@@ -1,6 +1,6 @@
 import { Bound, Commute, Leave, Leg, Walk } from './models';
 import { legId, legName, placeName } from './names';
-import { Connection, Fix, Next, duration, isRide, next, riding, until } from './timeline';
+import { Fix, Next, duration, isRide, next, riding, until } from './timeline';
 import { LONDON, Track, commuteTrack, homeTrack, rideTrack } from './track';
 import { Trip, isOver } from './trips';
 import {
@@ -48,8 +48,8 @@ export interface Moment {
   ticket: Leg | null;
   /** The ride under way. */
   aboard: Leg | null;
-  /** The change after it. */
-  change: Connection | null;
+  /** The ride it changes to. */
+  onward: Leg | null;
   /** The walk to the next station. */
   walk: Walk | null;
   commute: Commute | null;
@@ -66,7 +66,7 @@ const NOTHING: Moment = {
   track: null,
   ticket: null,
   aboard: null,
-  change: null,
+  onward: null,
   walk: null,
   commute: null,
   trip: null,
@@ -302,7 +302,7 @@ export function momentOf(
       },
       track: rideTrack(ride, reader),
       aboard: leg,
-      change: ride.then,
+      onward: ride.then,
       trip: tripOf(leg),
       day: dayKey(leg.starts, reader),
       after: `${legId(leg)}|end`,

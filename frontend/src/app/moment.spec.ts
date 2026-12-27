@@ -17,7 +17,9 @@ import {
   looked,
   place,
   tgv,
+  tgvAfter,
   tgvBack,
+  tgvSouth,
   toHome,
   toStation,
   when,
@@ -86,9 +88,10 @@ describe('a trip, moment by moment', () => {
   });
 
   it('on board: when it is in, by the clock there, how late, and whether the change is made', () => {
-    const m = moment('2030-03-08T11:40:00Z', [lateBy(12), tgv]);
+    const next = tgvAfter(12);
+    const m = moment('2030-03-08T11:40:00Z', [lateBy(12), next]);
     expect(says(m)).toEqual(['Eurostar 9014', 'In Paris at 14:01', 'Paris time, in 1 h 21', '!12 min late']);
-    expect(m.change).toMatchObject({ onward: tgv, spare: 93 });
+    expect(m.onward).toBe(next);
     expect(m.track?.stretches[0].at).toBe('London');
     // By a clock in Paris, the same time needs no naming.
     expect(says(moment('2030-03-08T11:40:00Z', [lateBy(12), tgv], null, PARIS))[2]).toBe('in 1 h 21');
@@ -99,6 +102,11 @@ describe('a trip, moment by moment', () => {
     const m = moment('2030-03-08T13:10:00Z', TRIP);
     expect(says(m)).toEqual(['Strasbourg', 'Be at Paris Est by 15:45', 'Paris time, in 1 h 35', '11 min walk']);
     expect(m.walk).toBe(tgv.walk);
+  });
+
+  it('between trains across town: when to set off', () => {
+    const m = moment('2030-03-08T13:10:00Z', [eurostar, tgvSouth]);
+    expect(says(m).slice(1)).toEqual(['Leave at 15:26', 'Paris time, in 1 h 16', 'by car 15:33']);
   });
 
   it('in between days: where you are, and until when', () => {
