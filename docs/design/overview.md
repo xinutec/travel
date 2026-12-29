@@ -177,21 +177,22 @@ turns an email, PDF, pkpass or ticket barcode into schema.org JSON-LD
   with what to do (`src/commute/warn.rs`): once it has stood three minutes, to
   work from 07:30 until aboard, home once they have left. Another message comes
   only when what to do changes, and one when it has been clear for ten minutes.
-- **Following it.** Leaving starts the commute, and the loop follows it while
-  it keeps planning: on the way (the rest of the walk by the distance left), at
-  the station (within 300 m; on the platform two minutes after reaching it, and
-  from then on the train pulling in is still one to catch), and aboard. Aboard
-  is being farther from the last good fix than a walk could take them, in
-  whatever direction and on whichever train, or health's account of now
-  (`/internal/v1/now`, when no more than five minutes behind), which also sees
-  the walk begin before a radius does. The board drops a train as it leaves,
-  so the screen then says when the ride ends by when it began and how long the
-  plan's first train takes, until the owner is seen at the end or a quarter of
-  an hour after. It ends there, after two hours, or when the loop has not
-  planned it for fifteen minutes. A phone without signal (a station, a
-  tunnel) uploads its fixes late, in a batch, and guesses from masts
-  meanwhile: a fix vaguer than 250 m is no news, and the loop catches up when
-  good ones arrive.
+- **Following it.** Leaving starts the commute, once a fix or health shows it:
+  a silent phone has not left (at night it reports once an hour). The loop
+  follows it while it keeps planning: on the way (the rest of the walk by the
+  distance left), at the station (within 300 m; on the platform two minutes
+  after reaching it, and from then on the train pulling in is still one to
+  catch), and aboard. Aboard is being farther from the last good fix than a
+  walk could take them, in whatever direction and on whichever train, or
+  health's account of now (`/internal/v1/now`, when no more than five minutes
+  behind), which also sees the walk begin before a radius does. The board drops
+  a train as it leaves, so the screen then says when the ride ends by when it
+  began and how long the plan's first train takes, until the owner is seen at
+  the end or a quarter of an hour after. It ends there, after two hours, or
+  when the loop has not planned it for fifteen minutes. A phone without signal
+  (a station, a tunnel) uploads its fixes late, in a batch, and guesses from
+  masts meanwhile: a fix vaguer than 250 m is no news, and the loop catches up
+  when good ones arrive.
 - **The commute's rules are measured, not guessed.** Each distance and speed
   in `src/commute/following.rs` and `src/position.rs` was scored by replaying
   the owner's recorded commutes through the rules, minute by minute, with only

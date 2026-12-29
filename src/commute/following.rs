@@ -189,6 +189,9 @@ pub fn phase(before: Option<&Before>, here: Here, due: bool, now: DateTime<Utc>)
         _ if here.boarded_at(now).is_some() => Some(Phase::Aboard),
         _ if here.at_station.is_some() => Some(Phase::Station),
         Phase::Station if !here.fresh => Some(Phase::Station),
+        // Leaving is seen, by a fix or by health, and never taken from
+        // silence: at night the phone reports once an hour.
+        Phase::Start if !here.fresh && !moving => due.then_some(Phase::Start),
         _ => Some(Phase::Way),
     }
 }

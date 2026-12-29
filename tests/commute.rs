@@ -190,6 +190,34 @@ mod under_way {
     }
 
     #[test]
+    fn a_silent_phone_has_not_left() {
+        // At night it reports once an hour: for half of it, no fix is fresh.
+        let silent = Here {
+            fresh: false,
+            to_station_m: None,
+            ..AWAY
+        };
+        let now = utc("2026-12-07T18:42:00Z");
+        let start = before(Phase::Start, "2026-12-07T18:41:00Z");
+        assert_eq!(phase(Some(&start), silent, true, now), Some(Phase::Start));
+        // With its hours over there is nothing to show, as when seen there.
+        assert_eq!(phase(Some(&start), silent, false, now), None);
+        // Health sees them walk, by fixes too vague to go by here: left.
+        let walking = Here {
+            health: told(
+                Doing::Walking,
+                "2026-12-07T18:38:00Z",
+                "2026-12-07T18:41:00Z",
+            ),
+            ..silent
+        };
+        assert_eq!(phase(Some(&start), walking, true, now), Some(Phase::Way));
+        // Silent once under way: still under way.
+        let way = before(Phase::Way, "2026-12-07T18:41:00Z");
+        assert_eq!(phase(Some(&way), silent, true, now), Some(Phase::Way));
+    }
+
+    #[test]
     fn at_the_station_the_owner_stays_until_they_ride_or_walk_off() {
         let there = Here {
             to_station_m: Some(120.0),

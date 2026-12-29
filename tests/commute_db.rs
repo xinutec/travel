@@ -415,21 +415,25 @@ async fn posted(
     axum::http::StatusCode::OK
 }
 
-/// The evening of the recorded trouble, with the line suspended where it is
-/// ridden, minute by minute from the station: told once it has stood, again
-/// after a post that failed, and then no more.
-#[tokio::test]
-async fn trouble_on_the_way_is_posted_once_and_kept_as_told() {
-    const WHO: &str = "commute-warned-owner";
-    let (pool, _guard) = common::setup(WHO).await;
+/// An app for `who`, between `ends`, on the day of the recorded trouble: its
+/// rides moved to `hour`, the line suspended where they are, and an ntfy that
+/// refuses the first `refuse` posts.
+async fn in_trouble(
+    pool: &sqlx::MySqlPool,
+    who: &str,
+    ends: [(Role, (f64, f64)); 2],
+    hour: &str,
+    refuse: usize,
+) -> (AppState, Arc<Posts>) {
     let posts = Arc::new(Posts::default());
-    posts.refuse.store(1, Ordering::SeqCst);
+    posts.refuse.store(refuse, Ordering::SeqCst);
     let json = |body: String| {
         move || {
             let body = body.clone();
             async move { ([("content-type", "application/json")], body) }
         }
     };
+    let rides = DISRUPTED.replace("2026-12-24T23:", &format!("2026-12-24T{hour}:"));
     let mut lines: serde_json::Value = serde_json::from_str(DISRUPTED_STATUS).unwrap();
     for line in lines.as_array_mut().unwrap() {
         if line["id"] == "jubilee" {
@@ -438,10 +442,7 @@ async fn trouble_on_the_way_is_posted_once_and_kept_as_told() {
         }
     }
     let stand_in = Router::new()
-        .route(
-            "/Journey/JourneyResults/{from}/to/{to}",
-            get(json(DISRUPTED.into())),
-        )
+        .route("/Journey/JourneyResults/{from}/to/{to}", get(json(rides)))
         .route("/StopPoint/{stop}/Arrivals", get(json("[]".into())))
         .route("/Line/{lines}/Status", get(json(lines.to_string())))
         .route("/", post(posted))
@@ -449,27 +450,35 @@ async fn trouble_on_the_way_is_posted_once_and_kept_as_told() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, stand_in).await.unwrap() });
-    let app = AppState::new(
-        pool.clone(),
-        Config {
-            tfl_base_url: base.clone(),
-            ntfy: Some(NtfyConfig {
-                url: base,
-                token: "t".into(),
-                public_url: None,
-            }),
-            ..app_config::config()
-        },
-        reqwest::Client::new(),
-    );
-    for (role, (lat, lon)) in [(Role::Home, FAR_HOME), (Role::Work, OFFICE)] {
+    let cfg = Config {
+        tfl_base_url: base.clone(),
+        ntfy: Some(NtfyConfig {
+            url: base,
+            token: "t".into(),
+            public_url: None,
+        }),
+        ..app_config::config()
+    };
+    for (role, (lat, lon)) in ends {
         let place = SavedPlace {
             label: "Example".into(),
             lat,
             lon,
         };
-        travel::saved::set(&pool, WHO, role, &place).await.unwrap();
+        travel::saved::set(pool, who, role, &place).await.unwrap();
     }
+    let app = AppState::new(pool.clone(), cfg, reqwest::Client::new());
+    (app, posts)
+}
+
+/// The evening of the recorded trouble, minute by minute from the station:
+/// told once it has stood, again after a post that failed, and then no more.
+#[tokio::test]
+async fn trouble_on_the_way_is_posted_once_and_kept_as_told() {
+    const WHO: &str = "commute-warned-owner";
+    let (pool, _guard) = common::setup(WHO).await;
+    let ends = [(Role::Home, FAR_HOME), (Role::Work, OFFICE)];
+    let (app, posts) = in_trouble(&pool, WHO, ends, "23", 1).await;
     // Ten minutes from the office to the station, then waiting there.
     let mut told_at = Vec::new();
     for m in 0..15 {
@@ -494,4 +503,34 @@ async fn trouble_on_the_way_is_posted_once_and_kept_as_told() {
     assert_eq!(history.len(), 1);
     assert_eq!(history[0].0, "home");
     assert_eq!(history[0].1["alert"]["title"], "Jubilee: suspended");
+}
+
+/// The same trouble early in the morning. At night the phone reports once an
+/// hour, and that is no leaving: the message waits for half past seven.
+#[tokio::test]
+async fn trouble_before_the_morning_wakes_nobody_whose_phone_is_silent() {
+    const WHO: &str = "commute-asleep-owner";
+    let (pool, _guard) = common::setup(WHO).await;
+    // The two places the other way round: home is near the station.
+    let ends = [(Role::Home, OFFICE), (Role::Work, FAR_HOME)];
+    let (app, posts) = in_trouble(&pool, WHO, ends, "07", 0).await;
+    let mut told_at = Vec::new();
+    let mut phases = Vec::new();
+    for m in 0..=155 {
+        let now = utc("2026-12-24T05:00:00Z") + chrono::Duration::minutes(m);
+        if m % 62 == 0 {
+            position::store(&pool, WHO, fix(OFFICE, now)).await.unwrap();
+        }
+        plan_due(&app, WHO, now).await.unwrap();
+        phases.push(shown(&pool, WHO, now).await.unwrap().unwrap().phase);
+        let sent = posts.got.lock().unwrap().len();
+        if sent > told_at.len() {
+            told_at.push(now.format("%H:%M").to_string());
+        }
+    }
+    phases.dedup();
+    assert_eq!(
+        (phases, told_at),
+        (vec![Phase::Start], vec!["07:30".into()])
+    );
 }
