@@ -33,6 +33,9 @@ const STAMP = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
+/** Android has ntfy's app, and only ntfy's own links open it. */
+const NTFY_APP = navigator.userAgent.includes('Android');
+
 /** The owner's places, where alerts go, and the Gmail link and its reading. */
 @Component({
   selector: 'app-settings',
@@ -57,6 +60,14 @@ export class Settings {
   readonly alerts = httpResource<AlertsStatus>(() => '/api/alerts');
   readonly busy = signal(false);
   readonly problem = signal<string | null>(null);
+
+  readonly inNtfyApp = NTFY_APP;
+  /** Where the messages are: the app on a phone, as its page opened there
+   *  offers to install itself beside the app, and then each comes twice. */
+  readonly ntfy = computed(() => {
+    const page = this.alerts.hasValue() ? this.alerts.value().subscribe : null;
+    return page && NTFY_APP ? page.replace(/^https:/, 'ntfy:') : page;
+  });
 
   readonly syncing = computed(() => (this.status.hasValue() ? this.status.value().syncing : null));
   readonly percent = computed(() => {

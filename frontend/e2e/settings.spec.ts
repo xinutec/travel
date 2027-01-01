@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { expectCleanLayout } from '@xinutec/ui-harness';
 
 import type { SavedPlace, Unread } from '../src/app/models';
@@ -23,14 +23,28 @@ test('settings — not linked says so @ phone width', async ({ page }, testInfo)
   await expect(page.getByText('This server reads no Gmail for you')).toBeVisible();
 });
 
-test('settings — messages point at the topic to subscribe to @ phone width', async ({ page }, testInfo) => {
+test('settings — messages on a phone are in the ntfy app @ phone width', async ({ page }, testInfo) => {
   await mock(page, {});
   await page.goto('/settings');
+  // An https link there opens the browser, and its copy doubles each message.
   const open = page.getByRole('link', { name: 'Open in ntfy' });
-  await expect(open).toHaveAttribute('href', 'https://alerts.example/travel');
+  await expect(open).toHaveAttribute('href', 'ntfy://alerts.example/travel');
+  await expect(page.getByText('through the ntfy app')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('settings.png'), fullPage: true });
   await expectCleanLayout(page, testInfo);
   await expectReadable(page);
+});
+
+test.describe('on a computer', () => {
+  test.use({ userAgent: devices['Desktop Chrome'].userAgent });
+
+  test('settings — messages are on the page of the topic', async ({ page }) => {
+    await mock(page, {});
+    await page.goto('/settings');
+    const open = page.getByRole('link', { name: 'Open in ntfy' });
+    await expect(open).toHaveAttribute('href', 'https://alerts.example/travel');
+    await expect(open).toHaveAttribute('target', '_blank');
+  });
 });
 
 test('settings — no messages says so @ phone width', async ({ page }, testInfo) => {

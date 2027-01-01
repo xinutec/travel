@@ -26,6 +26,9 @@ breaks), cancellations and platform changes go to the owner through ntfy
 found on the server (the leave time from where the owner is, by OwnTracks), so
 ntfy carries them; offline, the app still shows the last plan it had.
 
+On an Android phone they come in the ntfy app, which Settings' link opens
+(`ntfy://`). The web app installed beside it gets its own copy of each.
+
 In a browser, ntfy's web app needs three things once: sign in before opening the
 topic (after signing in it shows its start page, not the topic), allow
 notifications, and turn on Background notifications in its settings, or

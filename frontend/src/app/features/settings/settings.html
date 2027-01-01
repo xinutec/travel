@@ -20,10 +20,10 @@
       } @else {
         <p>
           Trouble on your commute, when to leave for a booked train, and its delays, cancellations and platform changes
-          are sent to you through ntfy. A normal day is silent.
+          are sent to you through {{ inNtfyApp ? 'the ntfy app' : 'ntfy' }}. A normal day is silent.
         </p>
-        @if (a.subscribe; as url) {
-          <a mat-stroked-button [href]="url" target="_blank" rel="noopener">Open in ntfy</a>
+        @if (ntfy(); as url) {
+          <a mat-stroked-button [href]="url" [attr.target]="inNtfyApp ? null : '_blank'" rel="noopener">Open in ntfy</a>
         }
       }
     }
